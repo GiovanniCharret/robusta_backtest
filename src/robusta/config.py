@@ -60,7 +60,12 @@ PARAM_GRIDS = {
     "alto_volume":  {"window": [20], "mult": [1.5, 2.0], "tol": [0.0, 0.005], "persist": [0], "confirm": [0, 1, 2, 3, 4]},
     "exaustao_atr": {"atr_period": [14], "mult": [1.5, 2.0], "tol": [0.0, 0.005], "persist": [0], "confirm": [0, 1, 2, 3, 4]},
     "rsi":          {"window": [14], "low": [30], "persist": PERSISTENCES},
-    # Com o setup abaixo apresentou resultados irrevelantes para todos os tickers testados; desativado (persist=[0] só para não quebrar o run_all).
+    # Por que o macd não tem tol: a tol do projeto é multiplicativa, e banda multiplicativa
+    # só funciona quando a referência é um nível de preço (sempre positivo). O macd oscila em
+    # torno de zero — sinal·(1+tol) inverte o sentido quando o sinal é negativo e a banda
+    # evapora perto de zero (onde os cruzamentos acontecem). Uma tol correta para o macd seria
+    # aditiva/normalizada, ex.: (macd − sinal)/Close > tol. O mesmo vale para o obv (cumsum).
+    # Com o setup abaixo apresentou resultados irrelevantes para todos os tickers testados; desativado.
     # "macd":         {"fast": [12], "slow": [26], "sig": [9], "persist": PERSISTENCES},
     "donchian":     {"N": [20, 55], "persist": PERSISTENCES},
     "bollinger":    {"window": [20], "n_std": [2.0], "persist": PERSISTENCES},
