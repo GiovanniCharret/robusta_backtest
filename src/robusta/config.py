@@ -44,8 +44,9 @@ OUTPUT_DIR = "src/output"
 
 # === Roster multi-indicador (run_all) ===
 # Nomes dos módulos em src/robusta/indicators/ a rodar no run_all.
+# "macd" desativado em 2026-07-12 (ver PARAM_GRIDS abaixo e planning/conclusoes_iniciais.md §5).
 INDICATORS = ["mma", "mme", "obv", "vwap", "alto_volume",
-              "exaustao_atr", "rsi", "macd", "donchian", "bollinger"]
+              "exaustao_atr", "rsi", "donchian", "bollinger"]
 
 # Grid de parâmetros por indicador (painel único; ajuste manual).
 # Regras: indicadores de REGIME varrem PERSISTENCES; os de EVENTO pontual
@@ -59,7 +60,8 @@ PARAM_GRIDS = {
     "alto_volume":  {"window": [20], "mult": [1.5, 2.0], "tol": [0.0, 0.005], "persist": [0], "confirm": [0, 1, 2, 3, 4]},
     "exaustao_atr": {"atr_period": [14], "mult": [1.5, 2.0], "tol": [0.0, 0.005], "persist": [0], "confirm": [0, 1, 2, 3, 4]},
     "rsi":          {"window": [14], "low": [30], "persist": PERSISTENCES},
-    "macd":         {"fast": [12], "slow": [26], "sig": [9], "persist": PERSISTENCES},
+    # Com o setup abaixo apresentou resultados irrevelantes para todos os tickers testados; desativado (persist=[0] só para não quebrar o run_all).
+    # "macd":         {"fast": [12], "slow": [26], "sig": [9], "persist": PERSISTENCES},
     "donchian":     {"N": [20, 55], "persist": PERSISTENCES},
     "bollinger":    {"window": [20], "n_std": [2.0], "persist": PERSISTENCES},
 }
