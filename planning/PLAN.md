@@ -11,6 +11,8 @@
 - **Plano de implementação:** `planning/2026-06-29-robusta-rebuild-plan.md`
 - **Apoio visual (Fase 3):** `planning/fase3-plan-explainer.html` (os explainers das fases 1–2 foram removidos)
 - **Mapa de testes:** `planning/TESTES.md` (cobertura das 7 fases + lacunas priorizadas)
+- **Conclusões iniciais (Fases 3–4):** `planning/conclusoes_iniciais.md` (régua estatística,
+  17 descobertas FDR, achados por replicação, auditoria por indicador e tese central)
 
 ## Decisões travadas (2026-06-29)
 
