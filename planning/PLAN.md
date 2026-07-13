@@ -14,7 +14,8 @@
 - **Conclusões iniciais (Fases 3–4):** `planning/conclusoes_iniciais.md` (régua estatística,
   17 descobertas FDR, achados por replicação, auditoria por indicador e tese central)
 - **Revisão web de indicadores/setups:** `planning/REVISAO_WEB_INDICARDORES.md` (o que falta
-  testar, com parametrizações canônicas verificadas e priorização em 5 tiers)
+  testar, com parametrizações canônicas verificadas e priorização em 5 tiers) + apoio visual
+  `planning/revisao-web-indicadores.html`
 
 ## Decisões travadas (2026-06-29)
 
