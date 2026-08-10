@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Revisão Adversarial — summary_ALL.xlsx como guia de timing</title>
+  <style>
+    :root {
+      --ivory:    #FAF9F5;
+      --slate:    #141413;
+      --clay:     #D97757;
+      --oat:      #E3DACC;
+      --olive:    #788C5D;
+      --red:      #A8321E;
+      --red-soft: #F4E4DF;
+      --gray-150: #F0EEE6;
+      --gray-300: #D1CFC5;
+      --gray-500: #87867F;
+      --gray-700: #3D3D3A;
+      --white:    #FFFFFF;
+
+      --serif: ui-serif, Georgia, 'Times New Roman', serif;
+      --sans:  system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --mono:  ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--ivory);
+      color: var(--gray-700);
+      line-height: 1.58;
+      padding: 56px 32px 120px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page { max-width: 1080px; margin: 0 auto; }
+
+    header.page-head { margin-bottom: 44px; max-width: 900px; }
+
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--red);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 37px;
+      line-height: 1.16;
+      color: var(--slate);
+      margin-bottom: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle { font-size: 17px; color: var(--gray-700); max-width: 760px; }
+
+    .prompt-box {
+      background: var(--gray-150);
+      border: 1.5px solid var(--gray-300);
+      border-left: 4px solid var(--slate);
+      border-radius: 8px;
+      padding: 18px 22px;
+      margin: 26px 0 8px;
+      font-size: 15px;
+      color: var(--gray-700);
+    }
+    .prompt-box strong { color: var(--slate); }
+
+    .meta-row {
+      display: flex; flex-wrap: wrap; gap: 8px 20px;
+      margin-top: 22px; font-size: 13px; color: var(--gray-500);
+      font-family: var(--mono);
+    }
+    .meta-row span b { color: var(--gray-700); font-weight: 600; }
+
+    /* Verdict banner */
+    .verdict {
+      background: var(--slate);
+      color: var(--ivory);
+      border-radius: 12px;
+      padding: 28px 30px;
+      margin: 40px 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .verdict .stamp {
+      font-family: var(--serif);
+      font-size: 30px;
+      font-weight: 600;
+      color: var(--white);
+      border: 2.5px solid var(--clay);
+      border-radius: 10px;
+      padding: 10px 18px;
+      transform: rotate(-4deg);
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+    .verdict p { font-size: 15.5px; color: #E8E6DF; margin: 0; }
+    .verdict p + p { margin-top: 8px; }
+    .verdict b { color: var(--white); }
+
+    /* Stat tiles */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin: 34px 0 8px;
+    }
+    .stat {
+      background: var(--white);
+      border: 1px solid var(--gray-300);
+      border-radius: 10px;
+      padding: 18px 18px 16px;
+    }
+    .stat .num {
+      font-family: var(--serif);
+      font-size: 30px;
+      color: var(--red);
+      line-height: 1;
+      font-weight: 600;
+    }
+    .stat .num.olive { color: var(--olive); }
+    .stat .lbl { font-size: 12.5px; color: var(--gray-500); margin-top: 8px; }
+
+    section { margin-top: 52px; }
+    h2 {
+      font-family: var(--serif);
+      font-size: 25px;
+      font-weight: 500;
+      color: var(--slate);
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+    h2 .sec-n { color: var(--clay); font-size: 18px; margin-right: 10px; }
+    .sec-lead { color: var(--gray-500); font-size: 14.5px; margin-bottom: 20px; }
+
+    h3 {
+      font-size: 16px; font-weight: 700; color: var(--slate);
+      margin: 26px 0 8px;
+    }
+
+    p { margin-bottom: 14px; font-size: 15.5px; }
+    p:last-child { margin-bottom: 0; }
+
+    ul, ol { margin: 0 0 14px 22px; }
+    li { margin-bottom: 8px; font-size: 15.5px; }
+
+    code {
+      font-family: var(--mono); font-size: 13px;
+      background: var(--gray-150); border: 1px solid var(--gray-300);
+      border-radius: 4px; padding: 1px 5px; color: var(--gray-700);
+    }
+    strong { color: var(--slate); }
+
+    /* Accusation callout */
+    .accuse {
+      background: var(--red-soft);
+      border: 1px solid #E6C6BC;
+      border-left: 4px solid var(--red);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 20px 0;
+      font-size: 15px;
+    }
+    .accuse .tag {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.07em; text-transform: uppercase;
+      color: var(--red); margin-bottom: 6px;
+    }
+    .steel {
+      background: #EDF1E6;
+      border: 1px solid #CBD8B8;
+      border-left: 4px solid var(--olive);
+      border-radius: 8px;
+      padding: 16px 20px; margin: 20px 0; font-size: 15px;
+    }
+    .steel .tag {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.07em; text-transform: uppercase;
+      color: #4d6135; margin-bottom: 6px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 18px 0; border-radius: 8px; border: 1px solid var(--gray-300); }
+    table { border-collapse: collapse; width: 100%; font-size: 13.5px; background: var(--white); }
+    th, td { padding: 9px 13px; text-align: left; border-bottom: 1px solid var(--gray-150); white-space: nowrap; }
+    thead th { background: var(--gray-150); color: var(--slate); font-weight: 600; border-bottom: 1.5px solid var(--gray-300); }
+    tbody tr:last-child td { border-bottom: none; }
+    td.mono, th.mono { font-family: var(--mono); font-size: 12.5px; }
+    .bad { color: var(--red); font-weight: 700; }
+    .good { color: #4d6135; font-weight: 700; }
+    caption { caption-side: bottom; font-size: 12.5px; color: var(--gray-500); padding: 10px 4px 0; text-align: left; }
+
+    /* two-column definition-style table for soft language */
+    .quote-cell { font-style: italic; color: var(--gray-700); }
+
+    /* checklist */
+    .check li { list-style: none; position: relative; padding-left: 30px; }
+    .check { margin-left: 0; }
+    .check li::before {
+      content: "☐"; position: absolute; left: 0; top: -1px;
+      color: var(--clay); font-size: 17px;
+    }
+
+    hr.rule { border: none; border-top: 1px solid var(--gray-300); margin: 44px 0; }
+
+    footer { margin-top: 60px; font-size: 13px; color: var(--gray-500); border-top: 1px solid var(--gray-300); padding-top: 18px; }
+    footer code { background: none; border: none; padding: 0; }
+
+    @media (max-width: 640px) {
+      body { padding: 40px 18px 90px; }
+      h1 { font-size: 29px; }
+      .verdict { grid-template-columns: 1fr; }
+      .verdict .stamp { justify-self: start; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header class="page-head">
+    <div class="eyebrow">Revisão Adversarial</div>
+    <h1><code style="font-size:0.7em;background:none;border:none;padding:0;color:var(--slate)">summary_ALL.xlsx</code> como guia técnico de <em>timing</em> de compra</h1>
+    <p class="subtitle">Uma auditoria hostil do relatório-produto do ROBUSTA, lida da forma mais
+      desfavorável possível — para expor toda ambiguidade, lacuna e formulação suave antes que ela
+      custe dinheiro num pregão.</p>
+
+    <div class="prompt-box">
+      <strong>Papel assumido:</strong> adversário maximamente competente. Não sou autor nem torcedor
+      do sistema. Meu único alvo é a tese de que este relatório serve para <strong>cronometrar a
+      compra de uma ação</strong>. Não avalio fundamentos, macro ou gestão de portfólio —
+      <strong>só <em>timing</em> de entrada, puro</strong>.
+    </div>
+
+    <div class="meta-row">
+      <span><b>Arquivo:</b> src/output/summary_ALL.xlsx</span>
+      <span><b>Ranking:</b> 88.200 linhas × 24 col.</span>
+      <span><b>Escopo:</b> 70 tickers × 9 indicadores × 3 horizontes × 2 famílias</span>
+      <span><b>Fonte:</b> 2026-08-09</span>
+    </div>
+  </header>
+
+  <!-- VERDICT -->
+  <div class="verdict">
+    <div class="stamp">REPROVA</div>
+    <div>
+      <p>Como guia de <em>timing</em> de compra, o relatório <b>reprova</b> — não por um detalhe
+        corrigível, mas por três motivos independentes, cada um fatal sozinho:</p>
+      <p>① Ele <b>não contém uma regra de entrada</b>; mede associação histórica, não gatilho operável.
+        ② O sinal que encontra é <b>indistinguível de ruído</b> sob correção de multiplicidade.
+        ③ A entrega <b>ativa engana</b>: a ordenação-padrão empurra as linhas inválidas para o topo.</p>
+    </div>
+  </div>
+
+  <!-- KEY NUMBERS -->
+  <div class="stats">
+    <div class="stat"><div class="num">29</div><div class="lbl">achados sobrevivem ao Benjamini-Hochberg (FDR 5%) — de <b>42.497</b> testes logit (0,068%)</div></div>
+    <div class="stat"><div class="num">6,08%</div><div class="lbl"><code>fisher_p&lt;0,05</code>, contra <b>~5%</b> esperado só pelo acaso</div></div>
+    <div class="stat"><div class="num">0,992</div><div class="lbl"><code>lift</code> mediano — o evento típico deixa a alta <b>≤ taxa-base</b></div></div>
+    <div class="stat"><div class="num">4&#8202;/&#8202;5</div><div class="lbl">das primeiras linhas do ranking têm <code>status</code> <b>inválido</b></div></div>
+    <div class="stat"><div class="num">0,563</div><div class="lbl"><code>accuracy</code> mediana — e <b>in-sample</b></div></div>
+    <div class="stat"><div class="num olive">0</div><div class="lbl">regras de <b>saída / stop / custo</b> no relatório</div></div>
+  </div>
+
+  <hr class="rule">
+
+  <!-- 1 -->
+  <section id="s1">
+    <h2><span class="sec-n">1</span>O que afirma ser × o que é</h2>
+    <p class="sec-lead">A distância entre "existe associação histórica" e "compre aqui" é o furo que
+      esta revisão inteira explora.</p>
+    <p>O <code>dicionário</code> define <code>family</code> como <span class="quote-cell">"a pergunta que
+      o modelo responde: logit = 'subiu? (0/1)'; ols = 'quanto rendeu? (% contínuo)'"</span>. Isso é um
+      <strong>estudo de evento retrospectivo</strong> sobre um retorno <em>forward</em> de janela fixa.</p>
+    <p>Um guia de <em>timing</em> precisa, no mínimo, de: <strong>gatilho de entrada</strong> com data e
+      preço executáveis; <strong>regra de saída</strong>; <strong>probabilidade de ganho e perda
+      esperada líquidas de custo</strong>; e <strong>robustez fora da amostra</strong>. O relatório não
+      entrega nenhum dos quatro.</p>
+  </section>
+
+  <!-- 2 -->
+  <section id="s2">
+    <h2><span class="sec-n">2</span>Objeções estatísticas fatais</h2>
+    <p class="sec-lead">Cada uma desqualifica o uso operacional por si só.</p>
+
+    <h3>2.1 &nbsp;Testes múltiplos: uma máquina de falsos positivos</h3>
+    <p>Foram <strong>44.100 ajustes logit</strong>. Entre os <code>status == ok</code> (42.497),
+      <code>fisher_p&lt;0,05</code> aparece em <strong>2.583 linhas (6,08%)</strong>. Ao acaso, α=0,05
+      esperaria <strong>~2.125</strong> — o excedente sobre o ruído puro é de ~458 linhas, <em>antes</em>
+      de qualquer correção. Aplicando <strong>Benjamini-Hochberg (FDR 5%)</strong> sobre os 42.497
+      p-valores, sobrevivem <strong>29 linhas</strong> (0,068%). O relatório não aplica correção nem
+      sinaliza o problema no ranking.</p>
+    <div class="accuse">
+      <span class="tag">Acusação</span>
+      O <code>ranking</code> é, majoritariamente, uma coleção de coincidências. Quem "escolhe o melhor"
+      faz <em>p-hacking</em> assistido por planilha. A legenda até sussurra
+      <span class="quote-cell">"com n alto quase tudo fica significativo (exploratório)"</span> — mas
+      isso diz o <strong>oposto</strong> dos dados (aqui o <em>n</em> é alto e quase nada é
+      significativo). A legenda engana nas duas direções.
+    </div>
+
+    <h3>2.2 &nbsp;O efeito típico é nulo ou negativo</h3>
+    <p><code>lift</code> mediano <strong>0,992</strong>, médio <strong>0,987</strong>. Como
+      <code>lift=1</code> é "igual à taxa-base", o evento mediano deixa você <strong>menos</strong>
+      propenso à alta que um dia aleatório. <code>accuracy</code> mediana <strong>0,563</strong> — e
+      <strong>in-sample</strong>, num período de 10 anos predominantemente altista, onde "sempre
+      comprar" pode acertar mais.</p>
+
+    <h3>2.3 &nbsp;Sem taxa-base, o <code>lift</code> é ininterpretável</h3>
+    <p><code>lift = P(alta|onset) / P(alta)</code>, mas o denominador <code>P(alta)</code>
+      <strong>não existe em nenhuma coluna</strong>. Um <code>lift</code> de 1,3 sobre base 0,45 (→0,585)
+      é uma coisa; sobre base 0,70 (→0,91) é outra. <strong>O relatório omite o número que dá sentido à
+      própria chave de ranking.</strong></p>
+
+    <h3>2.4 &nbsp;Tudo é <em>in-sample</em></h3>
+    <p>Não há treino/teste, <em>walk-forward</em> nem <em>hold-out</em>. Todas as métricas descrevem os
+      mesmos dados que as geraram. Para <em>timing</em>, isso é desqualificante: o único número que
+      importa — desempenho fora da amostra — não é reportado.</p>
+  </section>
+
+  <!-- 3 -->
+  <section id="s3">
+    <h2><span class="sec-n">3</span>A entrega ativa engana (não é só omissão)</h2>
+    <p class="sec-lead">O <code>ranking</code> ordena por <code>lift</code>, que vem da tabela 2×2 —
+      <strong>independente do <code>status</code> do ajuste</strong>. O resultado está nas 5 primeiras
+      linhas logit do arquivo:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>ticker</th><th class="mono">setup</th><th>n_eventos</th><th>lift</th><th>fisher_p</th><th>status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>CEAB3</td><td class="mono">mma w200 persist3 h45</td><td>13</td><td>2,107</td><td>0,00006</td><td class="bad">nao_convergiu</td></tr>
+          <tr><td>2</td><td>RDOR3</td><td class="mono">alto_volume w20 h20</td><td>5</td><td>2,103</td><td>0,024</td><td class="bad">nao_convergiu</td></tr>
+          <tr><td>3</td><td>RDOR3</td><td class="mono">alto_volume w20 tol0.005 h20</td><td>5</td><td>2,103</td><td>0,024</td><td class="bad">nao_convergiu</td></tr>
+          <tr><td>4</td><td>NATU3</td><td class="mono">mma w200 h90</td><td>6</td><td>1,994</td><td>0,031</td><td class="bad">nao_convergiu</td></tr>
+          <tr><td>5</td><td>NATU3</td><td class="mono">mma w200 persist1 h90</td><td>5</td><td>1,994</td><td>0,062</td><td class="bad">erro</td></tr>
+        </tbody>
+      </table>
+      <caption>As linhas mais "fortes" pela ordenação são 4 ajustes que não convergiram + 1 que deu erro, todas com 5–13 eventos.</caption>
+    </div>
+    <div class="accuse">
+      <span class="tag">Acusação</span>
+      O relatório coloca o próprio lixo na vitrine. Um usuário apressado compra CEAB3 porque a linha 1
+      grita <code>lift 2,1</code> e nunca rola até a coluna <code>status</code> lá na direita. Marcar
+      <code>nao_convergiu</code> não adianta enquanto essas linhas continuarem <strong>no topo</strong>.
+    </div>
+    <h3>3.1 &nbsp;O que sobra depois das travas documentadas</h3>
+    <p>Aplicando os filtros que o próprio projeto recomenda (<code>status==ok</code>,
+      <code>n_eventos≥20</code>, <code>fisher_p&lt;0,05</code>): <strong>2.223 linhas (5,04%)</strong> —
+      <strong>exatamente o piso de ruído</strong> (~5% ao acaso). E o topo dessa lista filtrada é
+      dominado por poucos tickers (CEAB3 aparece 5× entre os 10 primeiros): cheira a idiossincrasia de
+      um papel, não a padrão técnico generalizável.</p>
+  </section>
+
+  <!-- 4 -->
+  <section id="s4">
+    <h2><span class="sec-n">4</span>Não é um guia de <em>timing</em> — faltam as peças</h2>
+    <p class="sec-lead">Mesmo com estatística impecável, o artefato não instrui uma operação.</p>
+    <ol>
+      <li><strong>Sem preço de entrada.</strong> O <code>onset</code> é detectado no fechamento de <em>t</em>;
+        o alvo mede <code>Close[t+h]/Close[t]−1</code>, a partir do fechamento de <em>t</em>. Você só
+        conhece <code>Close[t]</code> <em>no</em> fechamento — entrar nesse preço é execução no mesmo
+        <em>bar</em>. A entrada realista é a abertura de <em>t+1</em>, que o relatório não modela. Há
+        <strong><em>look-ahead</em> operacional</strong> (não estatístico): compra-se num preço que na
+        prática você não pega.</li>
+      <li><strong>Sem regra de saída.</strong> <code>horizon</code> é uma janela fixa de <em>medição</em>,
+        não um plano de saída. Alvo/stop/tempo deveriam ser variáveis de decisão; aqui o horizonte é
+        imposto.</li>
+      <li><strong>Sem stop nem risco.</strong> Nenhuma coluna fala de <em>drawdown</em> ou perda máxima.
+        A média (<code>ols.coef</code>) esconde a cauda que estoura a conta.</li>
+      <li><strong>Direção e magnitude em linhas separadas.</strong> Para o mesmo setup, "com que
+        frequência sobe" (logit) e "quanto rende" (ols) são duas linhas que o ranking nunca junta.</li>
+      <li><strong>Data de execução ambígua em <code>persist</code>/<code>confirm</code>.</strong> São
+        carimbados no <em>k</em>-ésimo dia após o evento — então a data operável de uma linha
+        <code>persist3</code> não é a do onset, é 3 dias depois. Qual data o trader usa para comprar? O
+        relatório não diz.</li>
+    </ol>
+  </section>
+
+  <!-- 5 -->
+  <section id="s5">
+    <h2><span class="sec-n">5</span>Formulações suaves e ambiguidades</h2>
+    <p class="sec-lead">O adversário lê <em>weasel words</em> como confissões. Citações literais do
+      <code>dicionário</code>:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Texto do relatório</th><th>Leitura adversarial</th></tr></thead>
+        <tbody>
+          <tr><td class="quote-cell">"~0.53 = pouco acima do acaso"</td><td>Admite que o classificador mal supera cara-ou-coroa — e ainda reporta <code>accuracy</code> como métrica.</td></tr>
+          <tr><td class="quote-cell">"com n alto quase tudo fica significativo (exploratório)"</td><td>"Exploratório" é escudo: o relatório nunca é cobrado como conclusivo, mas é entregue como <code>ranking</code>, que convida à conclusão. E contradiz os dados.</td></tr>
+          <tr><td class="quote-cell">"Chave de ranking do logit" (lift)</td><td>Elege como critério a métrica <strong>mais instável em evento raro</strong> e mais fácil de inflar com <code>n_eventos</code> de um dígito.</td></tr>
+          <tr><td class="quote-cell">"NÃO serve para cross-ranking" (r2)</td><td>Reconhece que sua métrica de "poder explicativo" não compara indicadores — mas o produto se chama <code>summary_ALL</code> e é lido como comparação.</td></tr>
+          <tr><td class="quote-cell">"à prova de falha" (fisher_p)</td><td>"Não quebra" ≠ "é confiável". Um p-valor que não lança exceção ainda é 1 entre 42 mil testes.</td></tr>
+          <tr><td class="quote-cell">"Poucos eventos = estimativa frágil; leia junto com r2/coef"</td><td>Empurra a fragilidade para o leitor ("leia junto") em vez de filtrá-la; o ranking premia os frágeis (§3).</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Ambiguidades estruturais não resolvidas</h3>
+    <ul>
+      <li><strong><code>status</code> não filtra o ranking.</strong> <code>nao_convergiu</code>/<code>erro</code>/<code>sem_eventos</code> convivem com <code>ok</code> na mesma aba ordenada. O ranking é "resultados válidos" ou "todos os cálculos tentados"? Na prática o segundo, disfarçado do primeiro.</li>
+      <li><strong>Colunas de parâmetro esparsas.</strong> <code>tol, mult, confirm, atr_period, low, N, n_std</code> pertencem a indicadores diferentes; na maioria das linhas são <code>NaN</code>. Reproduzir uma linha exige saber, de fora da planilha, qual combinação de colunas define o setup.</li>
+      <li><strong><code>accuracy</code> NaN no ols sem aviso na linha.</strong> Metade do arquivo tem <code>accuracy</code> vazio por design; ordenar/filtrar por ela descarta silenciosamente toda a família ols.</li>
+    </ul>
+  </section>
+
+  <!-- 6 -->
+  <section id="s6">
+    <h2><span class="sec-n">6</span>Lacunas</h2>
+    <p class="sec-lead">O que um guia de <em>timing</em> teria e este não tem.</p>
+    <ul>
+      <li><strong>Custos.</strong> Corretagem, emolumentos B3, <em>slippage</em>, <em>spread</em>. Com aresta mediana ≈ 0 e horizontes longos, o custo realista provavelmente apaga o <em>edge</em> dos poucos sobreviventes.</li>
+      <li><strong>Intervalo de confiança</strong> de <code>lift</code>/<code>coef</code>. Só há estimativa pontual; com <code>n_eventos ~13</code> o IC cruza 1 ("não sei se ajuda ou atrapalha").</li>
+      <li><strong>Viés de sobrevivência.</strong> A lista de tickers é a líquida de <em>hoje</em>; deslistados são pulados. Enviesa para papéis que sobreviveram e subiram.</li>
+      <li><strong>Regime único.</strong> 10 anos de uma trajetória, sem partição por regime. O sinal pode ser artefato do período (validação técnica, não macro).</li>
+      <li><strong>Grau de liberdade do horizonte.</strong> Três horizontes por setup, sem correção; escolher "o melhor" é mais um botão de <em>overfit</em>.</li>
+      <li><strong>Sem <em>baseline</em>.</strong> Nenhuma comparação contra "comprar e segurar" ou dia aleatório. Sem baseline, <code>lift</code> e <code>accuracy</code> flutuam no vácuo.</li>
+      <li><strong>Testes correlacionados.</strong> Setups vizinhos (<code>tol</code> 0 vs 0,005; <code>persist</code> 2 vs 3) são quase idênticos — até os 29 sobreviventes de BH estão superestimados.</li>
+    </ul>
+  </section>
+
+  <!-- 7 -->
+  <section id="s7">
+    <h2><span class="sec-n">7</span>Inconsistências documentação × dados</h2>
+    <ul>
+      <li><strong><code>dicionário</code> desatualizado.</strong> Descreve <code>status</code> como <span class="quote-cell">"ok / sem_eventos / separacao / erro"</span>. Os dados reais têm <strong><code>nao_convergiu</code> (48 linhas)</strong> e <strong>zero <code>separacao</code></strong>. A legenda não documenta o status que aparece no <em>topo</em> do ranking — o pior lugar para uma omissão.</li>
+      <li><strong>A legenda contradiz os dados</strong> sobre significância (§5).</li>
+    </ul>
+  </section>
+
+  <!-- 8 -->
+  <section id="s8">
+    <h2><span class="sec-n">8</span><em>Steelman</em> — o que sobrevive</h2>
+    <div class="steel">
+      <span class="tag">Sendo justo com o alvo</span>
+      Existem <strong>29 linhas</strong> que passam por Benjamini-Hochberg a 5%. Uma,
+      <code>BRAV3 rsi14 h90</code> (<code>lift 1,87</code>, <code>fisher_p 0,0004</code>,
+      <code>accuracy 0,59</code>, <code>n_eventos 23</code>), tem aparência decente. E a engenharia é
+      honesta: sem vazamento estatístico, <code>onset</code> exige referência válida em <em>t−1</em>,
+      <code>status</code> classifica ajustes de borda. <strong>O problema não é fraude de cálculo — é
+      interpretação e enquadramento.</strong>
+    </div>
+    <p>Mas mesmo o <em>steelman</em> cai para o mandato de <em>timing</em>: os 29 são <strong>in-sample</strong>,
+      <strong>sem custo</strong>, <strong>sem OOS</strong>, concentrados em poucos tickers, e colhidos de
+      um universo com multiplicidade efetiva ainda maior. Um candidato <em>in-sample</em> não é sinal de
+      compra — é <strong>hipótese a testar fora da amostra</strong>. O relatório entrega a hipótese
+      vestida de conclusão.</p>
+  </section>
+
+  <!-- 9 -->
+  <section id="s9">
+    <h2><span class="sec-n">9</span>O que uma versão defensável exigiria</h2>
+    <p class="sec-lead">Checklist falsificável. Enquanto estes itens não existirem, a leitura honesta é:
+      <strong>um gerador de hipóteses exploratórias com a ergonomia de um guia de compra</strong> — e é
+      essa ergonomia que o torna perigoso.</p>
+    <ul class="check">
+      <li><strong>Filtrar o <code>ranking</code></strong> para <code>status==ok</code> (nunca exibir inválidos no ranking principal).</li>
+      <li><strong>Coluna de taxa-base</strong> <code>P(alta)</code> por (ticker, horizon), ao lado do <code>lift</code>.</li>
+      <li><strong>Correção de multiplicidade</strong> (BH-FDR) aplicada, com coluna <code>q_value</code> e ranking pós-correção.</li>
+      <li><strong>Validação <em>out-of-sample</em></strong> (<em>walk-forward</em>): métrica em dados não usados no ajuste.</li>
+      <li><strong>Regra de execução explícita</strong>: entrada em abertura de <em>t+1</em>, com o preço efetivo usado no cálculo.</li>
+      <li><strong>Saída como variável</strong>: alvo/stop/tempo, com distribuição do retorno (não só a média).</li>
+      <li><strong>Custos</strong> embutidos no retorno reportado.</li>
+      <li><strong>Intervalo de confiança</strong> de <code>lift</code>/<code>coef</code>.</li>
+      <li><strong>Replicação entre tickers</strong> como critério de promoção (um setup só-CEAB3 é idiossincrático, não técnico).</li>
+      <li><strong><code>dicionário</code> sincronizado</strong> com os <code>status</code> realmente presentes.</li>
+    </ul>
+  </section>
+
+  <hr class="rule">
+
+  <!-- APPENDIX -->
+  <section id="apx">
+    <h2><span class="sec-n">A</span>Apêndice — números citados</h2>
+    <p class="sec-lead">Reprodutíveis a partir de <code>src/output/summary_ALL.xlsx</code>, aba <code>ranking</code>.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Métrica</th><th>Valor</th></tr></thead>
+        <tbody>
+          <tr><td>Linhas totais / logit / ols</td><td class="mono">88.200 / 44.100 / 44.100</td></tr>
+          <tr><td><code>status</code>: ok / sem_eventos / nao_convergiu / erro / separacao</td><td class="mono">85.054 / 3.086 / 48 / 12 / 0</td></tr>
+          <tr><td>Logit <code>ok</code> com <code>fisher_p&lt;0,05</code></td><td class="mono">2.583 de 42.497 <span class="bad">(6,08%)</span></td></tr>
+          <tr><td>Esperado ao acaso (α=0,05)</td><td class="mono">~2.125</td></tr>
+          <tr><td>Sobreviventes Benjamini-Hochberg (FDR 5%)</td><td class="mono"><span class="bad">29</span> (0,068%)</td></tr>
+          <tr><td><code>lift</code> mediano / médio (logit ok)</td><td class="mono">0,992 / 0,987</td></tr>
+          <tr><td><code>accuracy</code> mediana / média (logit ok, in-sample)</td><td class="mono">0,563 / 0,574</td></tr>
+          <tr><td><code>ok</code> + <code>n_eventos≥20</code> + <code>fisher_p&lt;0,05</code></td><td class="mono">2.223 (5,04% ≈ piso de ruído)</td></tr>
+          <tr><td>Top-5 do ranking logit com status inválido</td><td class="mono"><span class="bad">4 de 5</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Documento-companheiro de <code>planning/ADVERSARIAL_REVIEW.md</code>. Revisão adversarial do
+    relatório-produto do ROBUSTA, restrita ao mandato de <em>timing</em> técnico de compra.
+    Inspiração de formato: <code>ThariqS/html-effectiveness</code>.
+  </footer>
+
+</div>
+</body>
+</html>

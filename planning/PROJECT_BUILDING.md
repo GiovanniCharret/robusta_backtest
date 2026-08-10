@@ -18,7 +18,7 @@ r - Rollback - falhou
 [X] - Escreva em CLAUDE: Não faça alterações em PROJECT_BULDING.md. As fases e controles de progresso deve ser feitos e registrados em PLAN.md. - **Não faça alterações** em `planning/PROJECT_BUILDING.md`. Todas as decisões vivem em `planning/PLAN.MD`
 [X] - Construir pasta planning E criar arquivo PLAN.md
 [x] - Escrever no CLAUDE.md que toda a documentação estará em `planning` directory e o key document is PLAN.md
-[n] - Criar uma pesquisa do plano equivalente ao texto abaixo:
+[x] - Criar uma pesquisa do plano equivalente ao texto abaixo:
     - "Realize uma pesquisa abrangente(...) e escreva documentos no diretório de planejamento em XXX_API.md"
     - "Pesquise API. Escreva a documentação com exemplos de código"
     - "Use isso para projetar a API em Python que deve ser usada para XXXX. Documente isso em XXX.md"

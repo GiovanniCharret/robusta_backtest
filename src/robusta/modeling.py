@@ -1,11 +1,18 @@
+# warnings para silenciar o ConvergenceWarning cru (substituído pelo status filtrável).
+import warnings
 # numpy para NaN e contagens.
 import numpy as np
 # pandas para manipular as colunas do df.
 import pandas as pd
 # statsmodels fornece Logit/OLS com pseudo-R²/R², p-valores e log-likelihood.
 import statsmodels.api as sm
-# Exceção específica de separação perfeita (modelo não identificável).
-from statsmodels.tools.sm_exceptions import PerfectSeparationError
+# Sinais de borda do statsmodels que tratamos: separação perfeita (erro legado + aviso
+# novo da 0.14.x) e não-convergência (aviso). Cada um vira um status próprio.
+from statsmodels.tools.sm_exceptions import (
+    PerfectSeparationError,
+    PerfectSeparationWarning,
+    ConvergenceWarning,
+)
 # Teste exato de Fisher para o p-valor da tabela de contingência 2×2.
 from scipy.stats import fisher_exact
 
@@ -61,13 +68,29 @@ def fit_logit(df: pd.DataFrame, y_col: str, x_cols: list[str], min_events: int =
     # Fase 3: tenta ajustar, capturando separação e quaisquer erros numéricos.
     try:
         # Ajuste silencioso (disp=0 não imprime o log de iterações).
-        res = sm.Logit(y, X).fit(disp=0)
-    except PerfectSeparationError:
-        # Separação perfeita → modelo não identificável.
+        # Dois avisos crus do statsmodels são tratados aqui, com destinos opostos:
+        with warnings.catch_warnings():
+            # Não-convergência: silencia o aviso; é detectada abaixo via mle_retvals
+            # e vira o status "nao_convergiu" (a informação não se perde).
+            warnings.simplefilter("ignore", ConvergenceWarning)
+            # Separação perfeita: na 0.14.x isso vira ~18 avisos e depois falha no balde
+            # genérico. Promovemos o PRIMEIRO aviso a exceção (simplefilter "error"): corta
+            # o flood na origem e nos deixa marcar o status PRECISO "separacao" abaixo.
+            warnings.simplefilter("error", PerfectSeparationWarning)
+            # Ajusta a logística.
+            res = sm.Logit(y, X).fit(disp=0)
+    except (PerfectSeparationError, PerfectSeparationWarning):
+        # Separação perfeita → modelo não identificável (erro legado OU aviso promovido).
         return _empty("logit", n, n_eventos, "separacao")
     except Exception:
         # Qualquer outra falha numérica → marca erro, não derruba o sweep.
         return _empty("logit", n, n_eventos, "erro")
+    # Fase 3b: não-convergência (separação quase-perfeita) NÃO lança exceção — o coef
+    # diverge e o otimizador estoura o maxiter. Sem isto, coef/p-valor sem sentido sairiam
+    # como "ok". Marca "nao_convergiu" (métricas NaN) para o ranking poder descartá-lo.
+    if not res.mle_retvals.get("converged", True):
+        # Ajuste não confiável → mesmo molde NaN dos demais caminhos de borda.
+        return _empty("logit", n, n_eventos, "nao_convergiu")
     # Fase 4: predição in-sample binarizada em 0.5 para a acurácia de referência.
     pred = (res.predict(X) > 0.5).astype(int)
     # Fase 4: acurácia = fração de acertos in-sample.

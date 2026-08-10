@@ -123,6 +123,8 @@ def run_all_multi(ticker_prices, indicators, param_grids, horizons, min_events: 
     for ticker, prices in ticker_prices:
         # Feedback de progresso no console (execuções longas: ~70 tickers × 10 indicadores).
         print(f"[{ticker}] varrendo {len(indicators)} indicadores em {len(prices)} dias...")
+        # Contadores dos dois motivos de descarte da logística neste ticker (avisos crus trocados por texto).
+        nao_conv, sep = 0, 0
         # Fase 1: percorre o roster para este ticker.
         for name in indicators:
             # Importa o módulo-indicador pelo nome.
@@ -131,8 +133,19 @@ def run_all_multi(ticker_prices, indicators, param_grids, horizons, min_events: 
             _, summary = build_summary(prices, module, param_grids[name], horizons, min_events=min_events)
             # Fase 2: carimba o ticker nas linhas deste summary.
             summary["ticker"] = ticker
+            # Soma as linhas não-convergidas (MLE estourou o maxiter → métricas logit inválidas).
+            nao_conv += int((summary["status"] == "nao_convergiu").sum())
+            # Soma as linhas de separação perfeita (sinal previu 100% → modelo não identificável).
+            sep += int((summary["status"] == "separacao").sum())
             # Guarda o summary para o master.
             summaries.append(summary)
+        # Fase 2b: avisa em linguagem humana (substitui os warnings crus). Cada motivo, sua linha.
+        if nao_conv:
+            # Não-convergência: o ajuste rodou mas não estabilizou; os números não valem.
+            print(f"⚠️ [{ticker}] {nao_conv} logísticas não confiáveis (não convergiram) — descartadas do ranking.")
+        if sep:
+            # Separação perfeita: OUTRO caso — o sinal previu 100% dos dias, modelo nem é identificável.
+            print(f"⚠️ [{ticker}] {sep} logísticas com separação perfeita (outro caso: o sinal previu 100% dos dias, modelo não identificável) — descartadas do ranking.")
     # Fase 3: concatena e ordena com a MESMA regra do modo único (family + lift/coef).
     master = build_master(summaries)
     # Fase 3: traz `ticker` para a primeira coluna (a leitura do master gigante começa por ela).

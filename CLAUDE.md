@@ -18,10 +18,14 @@ mandate is to close them while keeping the model **as simple as possible**:
 
 **nota do usuário** O sistema legado tem furos científicos de testes. Vamos cobrí-los e criar um modelo preditivo as simple as possible, mas eficaz de indicadores técnicos. 
 
-**Current status: Phases 1–2 implemented, Phase 3 in planning.** The `mma` (moving-average
-breakout) pipeline is built and tested (38 tests, e2e-verified on `^BVSP`). Phase 3 (nine more
-indicator plug-ins + a unified ranked summary) is specced but not yet coded. `planning/PLAN.md`
-tracks the live status per phase — read it first.
+**Current status: Phases 1–4 implemented (101 tests passing).** All ten indicator plug-ins are
+built, the unified ranked `summary_ALL.xlsx` works, and Phase 4 added a multi-ticker B3 panel mode
+(`config.MULTI_TICKER`, currently `True` — ~70 tickers, master-only output). `macd` was deactivated
+on 2026-07-12 (irrelevant results; multiplicative `tol` is unsound for a zero-crossing oscillator —
+see the comment in `config.PARAM_GRIDS`), so 9 indicators are active. The current work is
+**analysis of results**, tracked in `planning/conclusoes_iniciais.md` (FDR discoveries, replication
+findings) and `planning/REVISAO_WEB_INDICARDORES.md` (untested setups, 5-tier priorities).
+`planning/PLAN.md` tracks the live status per phase — read it first.
 
 ## Documentation workflow (read this before doing anything)
 
@@ -73,7 +77,7 @@ Data flow (`run_all.py:main` orchestrates it — downloads prices once, iterates
 
 1. **`data.py`** — `load_prices(ticker, period)` is the *only* module that touches the network
    (yfinance, relative window like `"10y"`). It normalizes to ordered OHLCV. Not unit-tested (network);
-   its pure helper `normalize_ohlcv` is.
+   its pure helpers `normalize_ohlcv` and `load_tickers` (reads the B3 roster xlsx) are.
 2. **`target.py`** — `add_labels(df, horizons)` appends the dependent variables per horizon `h`:
    `ret_{h}d` (continuous forward return `Close[t+h]/Close[t]-1`) and `y_{h}d` (its 0/1 sign).
 3. **`indicators/`** — each indicator is a **plug-in module** matching the `base.py` `Indicator`
@@ -96,17 +100,30 @@ Data flow (`run_all.py:main` orchestrates it — downloads prices once, iterates
 6. **`runner.py`** — the generic per-indicator orchestration: `build_summary(prices, indicator,
    param_grid, horizons)` (pure, no I/O) and `write_outputs(analysis, summary, name)` which writes
    `analysis_{name}.xlsx` + `summary_{name}.xlsx` (second `dicionário` sheet documents every column).
-7. **`run_all.py`** — the entrypoint: downloads once, runs every indicator in `config.INDICATORS`
-   with its `config.PARAM_GRIDS[name]` grid, writes the per-indicator pairs and the consolidated
-   `summary_ALL.xlsx` (sheet `ranking`, sorted per family by lift (logit) / coef (ols), NaN last;
-   plus `dicionário`). Read it with the guards: filter `n_eventos` and `fisher_p` before trusting
-   any lift.
+7. **`run_all.py`** — the entrypoint, with two modes switched by `config.MULTI_TICKER`:
+   - **Single-ticker (`False`)**: downloads `config.TICKER` once, runs every indicator in
+     `config.INDICATORS` with its `config.PARAM_GRIDS[name]` grid, writes the per-indicator pairs
+     and the consolidated `summary_ALL.xlsx`.
+   - **Multi-ticker (`True`, current)**: reads the B3 roster from `config.TICKERS_FILE`
+     (`src/entrada/tickers_liquidos.xlsx`, ~70 clean names; `.SA` suffix applied only at download),
+     sweeps (ticker × indicator) via `run_all_multi`, and writes **only** `summary_ALL.xlsx` with a
+     leading `ticker` column (~90k rows). A failed download (e.g. delisted ticker) skips that
+     ticker and is reported at the end — the run survives.
 
-**All tunable knobs live in `config.py`** (ticker, period, `INDICATORS` roster, `PARAM_GRIDS` per
-indicator, `PERSISTENCES`, horizons, min_events, output dir). Change parameters there; no other
-file should need editing. Adding an indicator = writing one new module under `indicators/` that
-satisfies the protocol + one `PARAM_GRIDS` entry — `sweep.py` does not change. (The old standalone
-`run_mma.py` wrapper was removed on 2026-07-11; the mma pair now comes from `run_all`.)
+   `summary_ALL.xlsx` has sheet `ranking` (sorted per family by lift (logit) / coef (ols), NaN
+   last) plus `dicionário`. Read it with the guards: filter `n_eventos` and `fisher_p` before
+   trusting any lift.
+
+**All tunable knobs live in `config.py`** (ticker/`MULTI_TICKER`/tickers file, period, `INDICATORS`
+roster, `PARAM_GRIDS` per indicator, `PERSISTENCES`, horizons, min_events, output dir — now
+`src/output/`, gitignored). Current values: `HORIZONS = [20, 45, 90]`, `MIN_EVENTS = 5`,
+`PERIOD = "10y"` (single-ticker `TICKER = "^BVSP"`) — but `config.py` is the source of truth; verify
+there before relying on any of them. Change parameters there; no other file should need editing.
+Deactivating an indicator = removing it from `INDICATORS` and commenting its `PARAM_GRIDS` entry
+(keep a comment explaining why — see the `macd` precedent). Adding an indicator = writing one new
+module under `indicators/` that satisfies the protocol + one `PARAM_GRIDS` entry — `sweep.py` does
+not change. (The old standalone `run_mma.py` wrapper was removed on 2026-07-11; the mma pair now
+comes from `run_all`.)
 
 ## Python environment
 
@@ -129,24 +146,19 @@ uv pip freeze > requirements.txt
 `pyproject.toml` sets `pythonpath = ["src"]` and `testpaths = ["tests"]`, so pytest needs no flags.
 
 ```powershell
-uv run pytest                          # full suite (~99 tests, no network — uses synthetic fixtures)
+uv run pytest                          # full suite (101 tests, no network — uses synthetic fixtures)
 uv run pytest tests/test_mma.py        # one file
 uv run pytest tests/test_mma.py::test_break_is_event_not_state      # one test
 uv run pytest -k persist               # tests matching an expression
 
-# Run the real pipeline (downloads prices via yfinance once, sweeps all 10 indicators,
-# writes output/*.xlsx incl. summary_ALL.xlsx). Needs src on PYTHONPATH:
+# Run the real pipeline (downloads prices via yfinance, sweeps the config.INDICATORS roster,
+# writes src/output/*.xlsx — with MULTI_TICKER=True, only summary_ALL.xlsx, and the run takes
+# a while: ~70 tickers × 9 indicators). Needs src on PYTHONPATH:
 $env:PYTHONPATH="src"; uv run python -m robusta.run_all
 ```
 
 The test suite is offline by design (network is confined to `data.py`, which is not unit-tested).
 Follow TDD for new work, per the behavioral guidelines below.
-
-## Note on this file
-
-There is also a `CLAUDE.md.md` (double extension) in the repo root holding the original objective
-notes — it appears to be a misnamed copy. Claude Code only auto-loads `CLAUDE.md`; treat that file
-as superseded by this one.
 
 ## Project rules
 
