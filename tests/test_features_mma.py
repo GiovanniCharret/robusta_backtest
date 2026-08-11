@@ -1,5 +1,6 @@
+import numpy as np
 import pandas as pd
-from robusta_ml.features_mma import _add_trigger_columns
+from robusta_ml.features_mma import _add_trigger_columns, _add_continuous_columns
 
 def test_state_signal_respect_tol_and_no_warmup_phantom():
     # window=2, tol=0: above só em t2 (20>15), cruzamento genuíno em t2.
@@ -28,3 +29,13 @@ def test_state_respects_nonzero_tol_band():
     df = pd.DataFrame({"Close": [10.0, 10.0, 10.5]})
     out = _add_trigger_columns(df, window=2, tol=0.1, persists=[0])
     assert out["mma_state_w2_t0.1"].iloc[2] == 0
+
+def test_dist_and_slope():
+    # Continuous features: mma_dist and mma_slope by window.
+    df = pd.DataFrame({"Close": [10.0, 10.0, 20.0]})
+    out = _add_continuous_columns(df, window=2, slope_lag=1)
+    # mma_w2 = [nan, 10, 15]; dist = Close/mma - 1
+    assert np.isnan(out["mma_dist_w2"].iloc[0])
+    assert np.isclose(out["mma_dist_w2"].iloc[2], 20/15 - 1)
+    # slope(lag1) = mma/mma.shift(1) - 1 = [nan, nan, 15/10 - 1]
+    assert np.isclose(out["mma_slope_w2"].iloc[2], 15/10 - 1)

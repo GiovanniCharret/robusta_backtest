@@ -42,3 +42,28 @@ def _add_trigger_columns(df: pd.DataFrame, window: int, tol: float, persists: li
 
     # Saída: df-fundação enriquecido com as colunas de gatilho.
     return df
+
+
+def _add_continuous_columns(df: pd.DataFrame, window: int, slope_lag: int) -> pd.DataFrame:
+    """
+    Add continuous MMA features (distance and slope) to a DataFrame.
+
+    Why: Continuous features complement triggers by capturing price momentum relative to MMA
+    (distance to threshold) and MMA acceleration (slope). These form the regression input space.
+
+    Phases:
+    1. Compute or reuse the SMA value column (mma_w{window}).
+    2. Compute distance as Close/mma - 1 (how far from threshold, proportional).
+    3. Compute slope as mma/mma.shift(slope_lag) - 1 (MMA rate of change).
+    4. Return the enriched DataFrame.
+    """
+    # Phase 1: Compute or reuse the SMA value column.
+    vcol = f"mma_w{window}"
+    if vcol not in df:
+        df[vcol] = df["Close"].rolling(window).mean()
+    # Phase 2: Compute distance (Close / mma - 1).
+    df[f"mma_dist_w{window}"] = df["Close"] / df[vcol] - 1.0
+    # Phase 3: Compute slope (mma / mma.shift(slope_lag) - 1).
+    df[f"mma_slope_w{window}"] = df[vcol] / df[vcol].shift(slope_lag) - 1.0
+    # Phase 4: Return the enriched DataFrame.
+    return df
