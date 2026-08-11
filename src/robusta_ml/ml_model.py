@@ -58,7 +58,7 @@ def standardize(X_train, X_test, dummy_cols=None, standardize_dummies=True):
 
     # Fase 2: já feito no replace acima (desvio 0 vira 1.0)
 
-    # Fase 3: se não padronizar dummies, deixar them como identity (mean=0, std=1)
+    # Fase 3: se não padronizar dummies, deixá-las inalteradas (mean=0, std=1 → z-score = valor cru)
     if not standardize_dummies and dummy_cols:
         for c in dummy_cols:
             mean[c] = 0.0

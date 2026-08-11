@@ -19,3 +19,24 @@ def test_standardize_uses_train_stats_only():
     Xtr, Xte = standardize(X_train, X_test)
     assert abs(Xtr["a"].mean()) < 1e-9                     # treino centrado em 0
     assert (Xte["a"].abs() < 1e-9).all()                   # teste padronizado c/ stats do treino
+
+
+def test_standardize_test_uses_train_stats_not_its_own():
+    # Teste mais forte: X_test constante mas DIFERENTE da média do treino → z-score não-zero prova o uso das stats do TREINO
+    X_train = pd.DataFrame({"a": [0.0, 2.0, 4.0, 6.0]})   # média 3, desvio(ddof=0)=sqrt(5)≈2.23607
+    X_test = pd.DataFrame({"a": [5.0, 5.0]})               # diferente da média do treino
+    _, Xte = standardize(X_train, X_test)
+    # z = (5-3)/sqrt(5) ≈ 0.894427; uma impl que usasse as stats do próprio teste daria 0
+    assert np.isclose(Xte["a"].iloc[0], (5.0 - 3.0) / (5.0 ** 0.5))
+
+
+def test_standardize_leaves_dummies_unscaled_when_disabled():
+    # Teste: quando standardize_dummies=False, colunas em dummy_cols ficam cruas (não padronizadas)
+    X_train = pd.DataFrame({"cont": [0.0, 10.0, 20.0], "dum": [0.0, 1.0, 1.0]})
+    X_test = pd.DataFrame({"cont": [10.0], "dum": [1.0]})
+    Xtr, Xte = standardize(X_train, X_test, dummy_cols=["dum"], standardize_dummies=False)
+    # Dummy fica crua (valores originais) em ambos os conjuntos
+    assert Xtr["dum"].tolist() == [0.0, 1.0, 1.0]          # dummy no treino fica crua
+    assert Xte["dum"].iloc[0] == 1.0                        # dummy no teste fica crua também
+    # Coluna contínua é padronizada (10 era a média do treino → vira 0)
+    assert np.isclose(Xtr["cont"].iloc[1], 0.0)             # contínua padronizada (valor = média → 0)
