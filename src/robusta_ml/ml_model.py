@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 
 
 def temporal_split(n: int, embargo: int, test_frac: float = 0.2):
@@ -30,3 +31,38 @@ def temporal_split(n: int, embargo: int, test_frac: float = 0.2):
 
     # Fase 4 e Saída: retornar índices de treino e teste como arrays numpy
     return np.arange(0, train_end), np.arange(test_start, n)
+
+
+def standardize(X_train, X_test, dummy_cols=None, standardize_dummies=True):
+    """
+    Padronizar (z-score) X_train e X_test usando APENAS estatísticas do treino.
+
+    Problema que resolve: evitar vazamento de dados (data leakage) calculando média e desvio
+    padrão do conjunto de teste. Ao usar estatísticas do treino para ambos os conjuntos,
+    garantimos que nenhuma informação do teste influencia a transformação.
+
+    Entrada: X_train (DataFrame), X_test (DataFrame), dummy_cols (lista de nomes de colunas
+    categóricas, opcional), standardize_dummies (bool para padronizar ou não as dummies).
+
+    Fases de transformação:
+    - Fase 1: calcular média (mean) e desvio padrão (std) do X_train com ddof=0
+    - Fase 2: substituir desvios iguais a 0 por 1.0 para evitar divisão por zero
+    - Fase 3: se standardize_dummies=False e dummy_cols está definido, deixar aquelas
+             colunas com mean=0 e std=1 (sem padronização)
+    - Fase 4: aplicar (X - mean) / std em X_train e X_test usando os estatísticas do treino
+    - Saída: tupla (X_train_std, X_test_std) com ambos padronizados, sem vazamento de dados
+    """
+    # Fase 1: calcular média e desvio padrão do treino (ddof=0 para população)
+    mean = X_train.mean()
+    std = X_train.std(ddof=0).replace(0, 1.0)
+
+    # Fase 2: já feito no replace acima (desvio 0 vira 1.0)
+
+    # Fase 3: se não padronizar dummies, deixar them como identity (mean=0, std=1)
+    if not standardize_dummies and dummy_cols:
+        for c in dummy_cols:
+            mean[c] = 0.0
+            std[c] = 1.0
+
+    # Fase 4 e Saída: aplicar transformação z-score a ambos os conjuntos
+    return (X_train - mean) / std, (X_test - mean) / std
