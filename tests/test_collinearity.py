@@ -23,3 +23,19 @@ def test_correlation_report_flags_duplicate():
     flagged = {tuple(sorted((p[0], p[1]))) for p in pairs}
     assert ("a", "b") in flagged
     assert all(abs(r) > 0.8 for _, _, r in pairs)
+
+
+def test_prune_by_vif_removes_redundant():
+    from robusta_ml.collinearity import prune_by_vif
+    rng = np.random.default_rng(0)
+    x1 = rng.normal(size=200)
+    X = pd.DataFrame({
+        "x1": x1,
+        "x1_dup": x1 + rng.normal(scale=1e-3, size=200),  # quase idêntica a x1
+        "x3": rng.normal(size=200),                        # independente
+    })
+    Xr, dropped, vif_table = prune_by_vif(X, vif_threshold=10.0)
+    dropped_cols = {c for c, _ in dropped}
+    assert dropped_cols & {"x1", "x1_dup"}          # uma das colineares saiu
+    assert "x3" in Xr.columns                        # a independente ficou
+    assert (vif_table["vif"] <= 10.0 + 1e-6).all()   # nada acima do limiar sobra

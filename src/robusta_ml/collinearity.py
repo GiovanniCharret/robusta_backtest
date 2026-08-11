@@ -1,4 +1,6 @@
+import numpy as np
 import pandas as pd
+from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 
 def drop_near_constant(X: pd.DataFrame, min_events: int = 5):
@@ -84,3 +86,79 @@ def correlation_report(X: pd.DataFrame, threshold: float = 0.8):
 
     # Saída: retornar lista de tuplas com pares correlacionados e seus valores
     return pairs
+
+
+def _vifs(X: pd.DataFrame) -> list[float]:
+    """
+    Calcula VIF (Variance Inflation Factor) para cada coluna de um DataFrame.
+
+    Problema: VIF é uma medida de multicolinearidade; precisa ser calculado
+    para cada variável a cada iteração de poda. Esta função é um auxiliar
+    que resgata a lógica comum.
+
+    Entrada: X (DataFrame com colunas numéricas)
+    Fase 1: converter DataFrame para array numérico (float)
+    Fase 2: iterar cada coluna por índice, calcular VIF usando statsmodels
+    Saída: lista de floats [vif_0, vif_1, ..., vif_n] em ordem de coluna
+    """
+    # Fase 1: converter para array numpy de floats para passar a variance_inflation_factor
+    arr = X.values.astype(float)
+    # Inicializar lista para armazenar VIF de cada coluna
+    vif_list = []
+    # Fase 2: iterar cada coluna (índice) e calcular seu VIF
+    for i in range(arr.shape[1]):
+        # Calcular VIF para a coluna i usando matriz X completa
+        vif = variance_inflation_factor(arr, i)
+        # Adicionar à lista
+        vif_list.append(vif)
+    # Saída: retornar lista com VIF de cada coluna em ordem
+    return vif_list
+
+
+def prune_by_vif(X: pd.DataFrame, vif_threshold: float = 10.0) -> tuple[pd.DataFrame, list[tuple[str, float]], pd.DataFrame]:
+    """
+    Remove iterativamente features com VIF acima do limiar, começando pela mais alta.
+
+    Problema: multicolinearidade viola suposições de regressão linear; VIF > limiar
+    indica que uma variável é muito bem explicada pelas outras (redundante).
+    Esta função remove features colineares de forma iterativa até todas terem VIF <= limiar.
+
+    Entrada: X (DataFrame), vif_threshold (float, padrão 10.0)
+    Fase 1: copiar DataFrame para não modificar o original
+    Fase 2: enquanto houver colunas com VIF > limiar, remover a coluna com maior VIF
+    Fase 3: em cada iteração, recalcular VIF para as colunas remanescentes
+    Fase 4: após poda terminar, computar VIF final das colunas que ficaram
+    Saída: tupla (X_reduzido com colunas não-colineares, lista de (col_dropada, vif_dropado), DataFrame com feature|vif final)
+    """
+    # Fase 1: copiar DataFrame para não alterar original
+    X_work = X.copy()
+    # Inicializar lista para rastrear colunas removidas com seus VIFs
+    dropped = []
+
+    # Fase 2: loop de poda iterativa enquanto houver VIF acima do limiar
+    while X_work.shape[1] > 1:
+        # Calcular VIF para todas as colunas atuais
+        vifs = _vifs(X_work)
+        # Fase 3: encontrar índice da coluna com maior VIF
+        max_i = int(np.argmax(vifs))
+        # Obter valor do VIF máximo
+        max_vif = float(vifs[max_i])
+        # Se VIF máximo já está abaixo do limiar, parar a poda
+        if max_vif <= vif_threshold:
+            # Sair do loop (convergência atingida)
+            break
+        # Extrair nome da coluna a ser removida
+        col_to_drop = X_work.columns[max_i]
+        # Adicionar (nome, vif) da coluna removida à lista de dropadas
+        dropped.append((col_to_drop, max_vif))
+        # Remover coluna com maior VIF do DataFrame
+        X_work = X_work.drop(columns=col_to_drop)
+
+    # Fase 4: computar VIF final das colunas que permaneceram
+    # Se ainda há colunas, calcular seus VIFs; senão, lista vazia
+    final_vifs = _vifs(X_work) if X_work.shape[1] >= 1 else []
+    # Criar DataFrame com feature|vif para saída (dicionário descritivo)
+    vif_table = pd.DataFrame({"feature": list(X_work.columns), "vif": final_vifs})
+
+    # Saída: retornar tripla (X_reduzido, lista de removidas, tabela VIF final)
+    return X_work, dropped, vif_table
