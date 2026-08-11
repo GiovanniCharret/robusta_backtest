@@ -155,8 +155,12 @@ def prune_by_vif(X: pd.DataFrame, vif_threshold: float = 10.0) -> tuple[pd.DataF
         X_work = X_work.drop(columns=col_to_drop)
 
     # Fase 4: computar VIF final das colunas que permaneceram
-    # Se ainda há colunas, calcular seus VIFs; senão, lista vazia
-    final_vifs = _vifs(X_work) if X_work.shape[1] >= 1 else []
+    # Com <2 colunas não há regressão contra outras preditoras (VIF indefinido)
+    # → 1.0 (sem inflação); evita o crash do variance_inflation_factor numa matriz de coluna única
+    if X_work.shape[1] >= 2:
+        final_vifs = _vifs(X_work)
+    else:
+        final_vifs = [1.0] * X_work.shape[1]
     # Criar DataFrame com feature|vif para saída (dicionário descritivo)
     vif_table = pd.DataFrame({"feature": list(X_work.columns), "vif": final_vifs})
 

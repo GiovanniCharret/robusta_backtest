@@ -39,3 +39,19 @@ def test_prune_by_vif_removes_redundant():
     assert dropped_cols & {"x1", "x1_dup"}          # uma das colineares saiu
     assert "x3" in Xr.columns                        # a independente ficou
     assert (vif_table["vif"] <= 10.0 + 1e-6).all()   # nada acima do limiar sobra
+
+
+def test_prune_by_vif_survives_collinearity_down_to_one_column():
+    from robusta_ml.collinearity import prune_by_vif
+    x = np.arange(50.0)
+    X = pd.DataFrame({"a": x, "b": x * 2.0})  # perfeitamente colineares → VIF inf
+    Xr, dropped, vif_table = prune_by_vif(X, vif_threshold=10.0)
+    assert Xr.shape[1] == 1            # sobra 1 coluna, sem crash
+    assert len(vif_table) == 1
+
+
+def test_prune_by_vif_single_column_input():
+    from robusta_ml.collinearity import prune_by_vif
+    X = pd.DataFrame({"a": np.arange(20.0)})
+    Xr, dropped, vif_table = prune_by_vif(X, vif_threshold=10.0)
+    assert list(Xr.columns) == ["a"] and dropped == [] and len(vif_table) == 1
