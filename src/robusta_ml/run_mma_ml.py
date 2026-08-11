@@ -4,7 +4,7 @@ from robusta_ml import config
 from robusta_ml.data import load_prices
 from robusta_ml.target import add_forward_returns
 from robusta_ml.features_mma import build_features
-from robusta_ml.collinearity import drop_near_constant, correlation_report, prune_by_vif
+from robusta_ml.collinearity import drop_near_constant, prune_by_vif
 from robusta_ml.ml_model import temporal_split, standardize, fit_ols, evaluate
 
 

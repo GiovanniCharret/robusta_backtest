@@ -3,40 +3,40 @@ import pandas as pd
 
 def _add_trigger_columns(df: pd.DataFrame, window: int, tol: float, persists: list[int]) -> pd.DataFrame:
     """
-    Add MMA (Simple Moving Average) trigger columns to a DataFrame.
+    Adiciona colunas de gatilho MMA (Média Móvel Simples) a um DataFrame.
 
-    Why: Ports leakage-safe trigger logic (state/signal/persist) from the legacy indicator
-    to the ML pipeline. Triggers must respect a tolerance threshold and cannot emit phantom
-    onsets in warm-up (signal must see a valid reference at t−1).
+    Por que existe: Transporta lógica de gatilho segura contra vazamento (state/signal/persist) do indicador
+    legado para o pipeline de ML. Gatilhos devem respeitar um limiar de tolerância e não podem emitir
+    inícios de sessão fantasmas no aquecimento (signal deve ver uma referência válida em t−1).
 
-    Phases:
-    1. Compute the SMA value (mma_w{window}) as a rolling mean of Close.
-    2. Determine state: boolean above = Close > mma * (1 + tol), cast to Int8.
-    3. Detect genuine signal: crossing up requires above AND NOT above[t-1] AND valid reference at t-1.
-    4. Calculate streak: count consecutive days in state from each regime change.
-    5. For each k in persists: fire on k-th day after onset (one-shot), using streak and shifted signal.
+    Fases:
+    1. Calcula o valor da SMA (mma_w{window}) como a média móvel de Close.
+    2. Determina state: booleano above = Close > mma * (1 + tol), convertido para Int8.
+    3. Detecta signal genuíno: cruzamento acima requer above AND NOT above[t-1] AND referência válida em t-1.
+    4. Calcula streak: conta dias consecutivos em state a partir de cada mudança de regime.
+    5. Para cada k em persists: dispara no k-ésimo dia após o início (one-shot), usando streak e signal deslocado.
     """
-    # Phase 1: Compute the SMA value column.
+    # Fase 1: Calcula o valor da coluna SMA.
     vcol = f"mma_w{window}"
     df[vcol] = df["Close"].rolling(window).mean()
 
-    # Phase 2: Determine state (above threshold tolerance).
+    # Fase 2: Determina state (acima do limiar de tolerância).
     above = df["Close"] > df[vcol] * (1 + tol)
     df[f"mma_state_w{window}_t{tol}"] = above.astype("Int8")
 
-    # Phase 3: Detect genuine signal (crossing up with valid reference at t-1, no warm-up phantom).
+    # Fase 3: Detecta signal genuíno (cruzamento acima com referência válida em t-1, sem fantasma no aquecimento).
     cross = above & ~above.shift(1, fill_value=False) & df[vcol].notna().shift(1, fill_value=False)
     df[f"mma_signal_w{window}_t{tol}"] = cross.astype("Int8")
 
-    # Phase 4: Calculate streak (count consecutive days in state).
+    # Fase 4: Calcula streak (conta dias consecutivos em state).
     streak = above.groupby((above != above.shift()).cumsum()).cumcount() + 1
 
-    # Phase 5: Fire persist on k-th day after onset (one-shot).
+    # Fase 5: Dispara persist no k-ésimo dia após o início (one-shot).
     for k in persists:
-        # Skip non-positive k values.
+        # Ignora valores k não-positivos.
         if k <= 0:
             continue
-        # Fire when: still in state, streak is k+1 (k days after the onset), and onset happened k days ago.
+        # Dispara quando: ainda em state, streak é k+1 (k dias após o início), e o início aconteceu k dias atrás.
         fires = above & (streak == k + 1) & cross.shift(k, fill_value=False)
         df[f"mma_persist_w{window}_t{tol}_k{k}"] = fires.astype("Int8")
 
@@ -46,26 +46,27 @@ def _add_trigger_columns(df: pd.DataFrame, window: int, tol: float, persists: li
 
 def _add_continuous_columns(df: pd.DataFrame, window: int, slope_lag: int) -> pd.DataFrame:
     """
-    Add continuous MMA features (distance and slope) to a DataFrame.
+    Adiciona features contínuas de MMA (distância e inclinação) a um DataFrame.
 
-    Why: Continuous features complement triggers by capturing price momentum relative to MMA
-    (distance to threshold) and MMA acceleration (slope). These form the regression input space.
+    Por que existe: Features contínuas complementam os gatilhos ao capturar o momentum dos preços
+    relativo à MMA (distância ao limiar) e a aceleração da MMA (inclinação). Elas formam o espaço
+    de entrada da regressão.
 
-    Phases:
-    1. Compute or reuse the SMA value column (mma_w{window}).
-    2. Compute distance as Close/mma - 1 (how far from threshold, proportional).
-    3. Compute slope as mma/mma.shift(slope_lag) - 1 (MMA rate of change).
-    4. Return the enriched DataFrame.
+    Fases:
+    1. Calcula ou reutiliza a coluna de valor SMA (mma_w{window}).
+    2. Calcula distância como Close/mma - 1 (quão longe do limiar, proporcional).
+    3. Calcula inclinação como mma/mma.shift(slope_lag) - 1 (taxa de mudança da MMA).
+    4. Retorna o DataFrame enriquecido.
     """
-    # Phase 1: Compute or reuse the SMA value column.
+    # Fase 1: Calcula ou reutiliza a coluna de valor SMA.
     vcol = f"mma_w{window}"
     if vcol not in df:
         df[vcol] = df["Close"].rolling(window).mean()
-    # Phase 2: Compute distance (Close / mma - 1).
+    # Fase 2: Calcula distância (Close / mma - 1).
     df[f"mma_dist_w{window}"] = df["Close"] / df[vcol] - 1.0
-    # Phase 3: Compute slope (mma / mma.shift(slope_lag) - 1).
+    # Fase 3: Calcula inclinação (mma / mma.shift(slope_lag) - 1).
     df[f"mma_slope_w{window}"] = df[vcol] / df[vcol].shift(slope_lag) - 1.0
-    # Phase 4: Return the enriched DataFrame.
+    # Fase 4: Retorna o DataFrame enriquecido.
     return df
 
 

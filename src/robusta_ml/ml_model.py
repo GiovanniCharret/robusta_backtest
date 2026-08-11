@@ -86,7 +86,7 @@ def fit_ols(X_train_std, y_train):
     - Fase 4: ajustar (fit) o modelo aos dados de treino
     - Saída: objeto resultado do statsmodels contendo coeficientes, R² treino, e estatísticas
     """
-    # Fase 1: adicionar constante para o intercepto (avoid="add" detecta colunas de 1s)
+    # Fase 1: adicionar constante para o intercepto (has_constant="add" detecta colunas de 1s)
     X = sm.add_constant(X_train_std, has_constant="add")
 
     # Fase 2 e 3: converter y_train para float e criar modelo OLS
@@ -100,7 +100,7 @@ def evaluate(res, X_train_std, y_train, X_test_std, y_test):
 
     Problema que resolve: quantificar o desempenho do modelo em amostra (treino) e
     fora-da-amostra (teste), permitindo detectar superajuste; R² de teste pode ser negativo
-    (honnesto, sem clamping) sinalizando desempenho pior que a baseline média.
+    (honesto, sem recorte) sinalizando desempenho pior que a linha de base média.
 
     Entrada: res (resultado de fit_ols), X_train_std e y_train (treino), X_test_std e y_test (teste).
 

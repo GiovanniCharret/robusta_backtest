@@ -54,7 +54,7 @@ def load_prices(ticker: str, period: str) -> pd.DataFrame:
     Returns:
         DataFrame OHLCV normalizado com dados baixados de yfinance
     """
-    # Fase 1-2: Baixa dados via yfinance com compra automática desabilitada e sem barra de progresso
+    # Fase 1-2: Baixa OHLCV via yfinance com ajuste automático de preços (splits/dividendos) habilitado e sem barra de progresso
     raw = yf.download(ticker, period=period, auto_adjust=True, progress=False)
     # Fase 3: Se houver MultiIndex nas colunas (ex: ticker como nível 1), achata para nível 0
     if isinstance(raw.columns, pd.MultiIndex):
