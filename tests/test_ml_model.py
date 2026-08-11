@@ -40,3 +40,17 @@ def test_standardize_leaves_dummies_unscaled_when_disabled():
     assert Xte["dum"].iloc[0] == 1.0                        # dummy no teste fica crua também
     # Coluna contínua é padronizada (10 era a média do treino → vira 0)
     assert np.isclose(Xtr["cont"].iloc[1], 0.0)             # contínua padronizada (valor = média → 0)
+
+
+def test_fit_ols_recovers_planted_relationship():
+    from robusta_ml.ml_model import fit_ols, evaluate
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=400)
+    y = 2.0 * x + rng.normal(scale=0.01, size=400)
+    X = pd.DataFrame({"x": x})
+    Xtr, ytr = X.iloc[:300], pd.Series(y[:300])
+    Xte, yte = X.iloc[300:], pd.Series(y[300:])
+    res = fit_ols(Xtr, ytr)
+    assert abs(res.params["x"] - 2.0) < 0.05          # coef recuperado
+    m = evaluate(res, Xtr, ytr, Xte, yte)
+    assert m["r2_test"] > 0.9 and m["n_test"] == 100

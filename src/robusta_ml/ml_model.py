@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 
 
 def temporal_split(n: int, embargo: int, test_frac: float = 0.2):
@@ -66,3 +67,71 @@ def standardize(X_train, X_test, dummy_cols=None, standardize_dummies=True):
 
     # Fase 4 e Saída: aplicar transformação z-score a ambos os conjuntos
     return (X_train - mean) / std, (X_test - mean) / std
+
+
+def fit_ols(X_train_std, y_train):
+    """
+    Ajustar modelo OLS (Mínimos Quadrados Ordinários) aos dados de treino padronizados.
+
+    Problema que resolve: proporcionar um modelo de regressão linear simples e interpretável
+    que capture a relação linear entre preditores padronizados e a variável resposta contínua.
+
+    Entrada: X_train_std (DataFrame com preditores padronizados), y_train (Series com alvo).
+
+    Fases de transformação:
+    - Fase 1: adicionar coluna de constante (intercepto) ao DataFrame X_train_std usando
+             statsmodels.api.add_constant com has_constant="add"
+    - Fase 2: converter y_train para tipo float para garantir compatibilidade numérica
+    - Fase 3: instanciar modelo OLS com a constante adicionada e a série de resposta
+    - Fase 4: ajustar (fit) o modelo aos dados de treino
+    - Saída: objeto resultado do statsmodels contendo coeficientes, R² treino, e estatísticas
+    """
+    # Fase 1: adicionar constante para o intercepto (avoid="add" detecta colunas de 1s)
+    X = sm.add_constant(X_train_std, has_constant="add")
+
+    # Fase 2 e 3: converter y_train para float e criar modelo OLS
+    # Fase 4: ajustar o modelo aos dados de treino
+    return sm.OLS(y_train.astype(float), X).fit()
+
+
+def evaluate(res, X_train_std, y_train, X_test_std, y_test):
+    """
+    Calcular métricas de desempenho (R² treino e teste) do modelo OLS ajustado.
+
+    Problema que resolve: quantificar o desempenho do modelo em amostra (treino) e
+    fora-da-amostra (teste), permitindo detectar superajuste; R² de teste pode ser negativo
+    (honnesto, sem clamping) sinalizando desempenho pior que a baseline média.
+
+    Entrada: res (resultado de fit_ols), X_train_std e y_train (treino), X_test_std e y_test (teste).
+
+    Fases de transformação:
+    - Fase 1: extrair R² de treino diretamente do objeto resultado
+    - Fase 2: adicionar constante a X_test_std (compatível com modelo ajustado)
+    - Fase 3: gerar predições do modelo em X_test_std
+    - Fase 4: calcular soma de resíduos ao quadrado (ss_res) e soma total de desvios (ss_tot) no teste
+    - Fase 5: computar R² de teste como 1 - ss_res/ss_tot (pode ser negativo, sem clamping)
+    - Saída: dicionário com r2_train, r2_test, n_train (tamanho treino), n_test (tamanho teste)
+    """
+    # Fase 1: R² de treino vem direto do resultado do fit_ols
+    r2_train = float(res.rsquared)
+
+    # Fase 2: adicionar constante a X_test_std para compatibilidade com modelo
+    Xte = sm.add_constant(X_test_std, has_constant="add")
+
+    # Fase 3: gerar predições no conjunto de teste
+    pred = res.predict(Xte)
+
+    # Fase 4: calcular ss_res = soma de (y_actual - y_pred)² e ss_tot = soma de (y - y_mean)²
+    ss_res = float(((y_test.values - pred.values) ** 2).sum())
+    ss_tot = float(((y_test.values - y_test.values.mean()) ** 2).sum())
+
+    # Fase 5: calcular R² de teste; se ss_tot é 0, retornar NaN (evitar divisão por zero)
+    r2_test = 1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan")
+
+    # Saída: dicionário com métricas de desempenho
+    return {
+        "r2_train": r2_train,
+        "r2_test": r2_test,
+        "n_train": int(len(y_train)),
+        "n_test": int(len(y_test)),
+    }
