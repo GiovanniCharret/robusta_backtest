@@ -14,3 +14,17 @@ def test_persist_fires_on_kth_day_after_onset():
     out = _add_trigger_columns(df, window=2, tol=0.0, persists=[1, 2])
     assert out["mma_persist_w2_t0.0_k1"].tolist() == [0, 0, 0, 1, 0, 0]
     assert out["mma_persist_w2_t0.0_k2"].tolist() == [0, 0, 0, 0, 1, 0]
+
+def test_signal_no_phantom_onset_on_first_valid_day():
+    # window=2: mma[1] é o 1º valor válido; Close[1]=20 > mma[1]=15 → above[1] True.
+    # SEM a trava notna(t-1), signal[1] seria 1 (onset fantasma no warm-up). COM a trava, 0.
+    df = pd.DataFrame({"Close": [10.0, 20.0, 20.0, 10.0]})
+    out = _add_trigger_columns(df, window=2, tol=0.0, persists=[0])
+    assert out["mma_signal_w2_t0.0"].iloc[1] == 0
+
+def test_state_respects_nonzero_tol_band():
+    # tol=0.1: Close precisa exceder mma*1.1, não só mma.
+    # Close=[10,10,10.5]: mma_w2=[nan,10,10.25]; 10.5 > 10.25 mas 10.5 < 11.275 (=10.25*1.1) → state=0.
+    df = pd.DataFrame({"Close": [10.0, 10.0, 10.5]})
+    out = _add_trigger_columns(df, window=2, tol=0.1, persists=[0])
+    assert out["mma_state_w2_t0.1"].iloc[2] == 0

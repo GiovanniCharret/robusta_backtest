@@ -40,4 +40,5 @@ def _add_trigger_columns(df: pd.DataFrame, window: int, tol: float, persists: li
         fires = above & (streak == k + 1) & cross.shift(k, fill_value=False)
         df[f"mma_persist_w{window}_t{tol}_k{k}"] = fires.astype("Int8")
 
+    # Saída: df-fundação enriquecido com as colunas de gatilho.
     return df
