@@ -48,3 +48,39 @@ def drop_near_constant(X: pd.DataFrame, min_events: int = 5):
 
     # Saída: retornar DataFrame com colunas mantidas (preservando ordem) e lista de dropadas
     return X[keep], dropped
+
+
+def correlation_report(X: pd.DataFrame, threshold: float = 0.8):
+    """
+    Diagnostica pares de colunas com correlação alta (colinearidade).
+
+    Problema: variáveis altamente correlacionadas violam suposições de regressão
+    (multicolinearidade) e dificultam interpretação. Esta função identifica pares
+    problemáticos para revisão.
+
+    Entrada: X (DataFrame), threshold (float, padrão 0.8)
+    Fase 1: computar matriz de correlação do DataFrame
+    Fase 2: iterar triângulo superior (evitando diagonal e duplicatas)
+    Fase 3: filtrar pares com |r| > threshold
+    Saída: lista de tuplas (col_a, col_b, r) com correlações acima do limiar
+    """
+    # Fase 1: computar matriz de correlação de Pearson entre todas as colunas
+    corr = X.corr()
+    # Inicializar lista para armazenar pares e valores de correlação
+    pairs = []
+    # Obter lista de nomes de colunas em ordem
+    cols = list(corr.columns)
+
+    # Fase 2: iterar o triângulo superior da matriz (evitar diagonal e simetria)
+    for i in range(len(cols)):
+        # Para cada coluna, varrer colunas à direita (índices maiores)
+        for j in range(i + 1, len(cols)):
+            # Extrair valor de correlação na posição (i,j)
+            r = corr.iloc[i, j]
+            # Fase 3: filtrar pares acima do limiar (ignorar NaN)
+            if pd.notna(r) and abs(r) > threshold:
+                # Adicionar tupla (col_a, col_b, correlação) à lista
+                pairs.append((cols[i], cols[j], float(r)))
+
+    # Saída: retornar lista de tuplas com pares correlacionados e seus valores
+    return pairs
