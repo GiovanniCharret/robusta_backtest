@@ -12,9 +12,11 @@ def test_config_matches_legacy_grids():
     This test ensures the configuration scaffold provides all required
     constants for the ML pipeline with correct default values.
     """
-    assert config.TICKER == "PETR4"
+    assert config.TICKER == "GGBR4"
     assert config.WINDOWS == [10, 26, 50, 200]
-    assert config.TOLS == [0.0, 0.015, 0.03]
-    assert config.PERSISTS == [0, 1, 2, 3, 4]
+    # Lean mma (user decision 2026-08-11): tol reduced to [0.0], persist reduced to [1]
+    # (next-day break confirmation). The raw break signal is always emitted regardless.
+    assert config.TOLS == [0.0]
+    assert config.PERSISTS == [1]
     assert config.HORIZONS == [20, 45, 90]
     assert config.MIN_EVENTS == 5

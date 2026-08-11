@@ -134,26 +134,42 @@ def main() -> None:
 
     Fase 1: baixar os preços do ticker configurado (config.TICKER + config.TICKER_SUFFIX)
             para o período configurado (config.PERIOD), via `load_prices`.
-    Fase 2: rodar `run_pipeline` com todos os parâmetros vindos de `config` (nenhum valor
+    Fase 2: garantir que o diretório de saída (config.OUTPUT_DIR) existe.
+    Fase 3: construir o df enriquecido (features de mma + retornos futuros) e gravá-lo em
+            disco ANTES da modelagem (`mma_features_{ticker}.xlsx`), para inspeção manual das
+            colunas geradas — é o df exatamente como o pipeline o vê antes de virar input.
+    Fase 4: rodar `run_pipeline` com todos os parâmetros vindos de `config` (nenhum valor
             fica hardcoded aqui — config.py é a fonte única de verdade dos parâmetros).
-    Fase 3: garantir que o diretório de saída (config.OUTPUT_DIR) existe.
-    Fase 4: para cada horizonte do relatório, imprimir um resumo no console e escrever a
+    Fase 5: para cada horizonte do relatório, imprimir um resumo no console e escrever a
             tabela de coeficientes numa aba própria (`coefs_{h}d`) do arquivo .xlsx.
-    Saída: nenhum valor de retorno; efeitos colaterais são a impressão no console e o
-    arquivo `OUTPUT_DIR/mma_ml_report.xlsx` gravado em disco.
+    Saída: nenhum valor de retorno; efeitos colaterais são a impressão no console e os
+    arquivos `OUTPUT_DIR/mma_features_{ticker}.xlsx` e `OUTPUT_DIR/mma_ml_report.xlsx`.
     """
     # Fase 1: baixar preços reais do ticker configurado (único ponto de rede deste módulo).
     prices = load_prices(f"{config.TICKER}{config.TICKER_SUFFIX}", config.PERIOD)
 
-    # Fase 2: rodar o pipeline puro com todos os parâmetros vindos de config.py.
+    # Fase 2: garantir que o diretório de saída existe (cria se necessário).
+    out = Path(config.OUTPUT_DIR); out.mkdir(parents=True, exist_ok=True)
+
+    # Fase 3: construir o df enriquecido (features + retornos) EXATAMENTE como o pipeline o vê,
+    # e gravá-lo antes da modelagem para inspeção manual (mesma construção de run_pipeline).
+    analysis, _feats = build_features(prices.copy(), config.WINDOWS, config.TOLS,
+                                      config.PERSISTS, config.SLOPE_LAG)
+    # Acrescentar os alvos de retorno futuro (as colunas ret_{h}d) ao df de inspeção.
+    analysis = add_forward_returns(analysis, config.HORIZONS)
+    # Caminho do df de features, nomeado por ticker para não confundir execuções.
+    feat_path = out / f"mma_features_{config.TICKER}.xlsx"
+    # Gravar o df com o índice de datas (para revisão dia a dia, como o legado permitia).
+    analysis.to_excel(feat_path)
+    # Confirmar no console onde o df de inspeção foi salvo.
+    print(f"df de features (pré-modelo) salvo em {feat_path}")
+
+    # Fase 4: rodar o pipeline puro com todos os parâmetros vindos de config.py.
     rep = run_pipeline(prices, config.WINDOWS, config.TOLS, config.PERSISTS,
                        config.HORIZONS, config.SLOPE_LAG, config.MIN_EVENTS,
                        config.TEST_FRAC, config.VIF_THRESHOLD, config.STANDARDIZE_DUMMIES)
 
-    # Fase 3: garantir que o diretório de saída existe (cria se necessário).
-    out = Path(config.OUTPUT_DIR); out.mkdir(parents=True, exist_ok=True)
-
-    # Fase 4: abrir o arquivo .xlsx e, para cada horizonte, imprimir resumo e gravar aba de coefs.
+    # Fase 5: abrir o arquivo .xlsx e, para cada horizonte, imprimir resumo e gravar aba de coefs.
     with pd.ExcelWriter(out / "mma_ml_report.xlsx", engine="openpyxl") as writer:
         for h, r in rep.items():
             # Imprimir resumo de métricas deste horizonte no console.

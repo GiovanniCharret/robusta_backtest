@@ -19,7 +19,7 @@ choices for the ML rebuild.
 # ============================================================================
 
 # Primary ticker to analyze (B3 code without suffix; suffix added at download)
-TICKER = "PETR4"
+TICKER = "GGBR4"
 
 # Suffix applied to ticker when downloading from yfinance (B3 convention)
 TICKER_SUFFIX = ".SA"
@@ -35,13 +35,17 @@ PERIOD = "10y"
 # Common choices: 10 (short), 26 (medium-fast), 50 (medium), 200 (long)
 WINDOWS = [10, 26, 50, 200]
 
-# Tolerance band width for oscillator entry/exit (as fraction of price)
-# 0.0: no band; 0.015, 0.03: tighter, more selective onsets
-TOLS = [0.0, 0.015, 0.03]
+# Tolerance band width for the mma break (as fraction of price)
+# Reduced to [0.0] by user decision (2026-08-11): tol bands added no consistency —
+# the continuous `dist` feature (Close/mma - 1) already encodes "how far above" the
+# average, making discrete tol thresholds redundant. Do not re-add tol variants.
+TOLS = [0.0]
 
-# Number of days to persist the signal post-onset (one-shot: onset + N days)
-# Values: 0 (onset only), 1-4 (extend signal), 5+ (prolonged regimes)
-PERSISTS = [0, 1, 2, 3, 4]
+# Persistence levels (k) to emit as one-shot dummies after a genuine onset.
+# Reduced to [1] by user decision (2026-08-11): only the next-day break confirmation
+# (onset held one more day) is kept as legitimate; persist 2-4 added no consistency.
+# The raw break (`signal`, = persist 0) is always emitted regardless of this list.
+PERSISTS = [1]
 
 # ============================================================================
 # Prediction and evaluation parameters
