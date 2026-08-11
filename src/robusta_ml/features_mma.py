@@ -67,3 +67,43 @@ def _add_continuous_columns(df: pd.DataFrame, window: int, slope_lag: int) -> pd
     df[f"mma_slope_w{window}"] = df[vcol] / df[vcol].shift(slope_lag) - 1.0
     # Phase 4: Return the enriched DataFrame.
     return df
+
+
+def build_features(df: pd.DataFrame, windows: list[int], tols: list[float], persists: list[int], slope_lag: int = 5) -> tuple[pd.DataFrame, list[str]]:
+    """
+    Orchestrate feature construction: continuous columns + trigger columns over all window×tol×persist combos.
+
+    Why: This function assembles the complete ML feature set from MMA by coordinating two helpers
+    (_add_continuous_columns, _add_trigger_columns) and collecting the resulting feature names,
+    excluding value columns (mma_w{w}) and OHLCV (Close).
+
+    Phases:
+    1. Inicializar lista vazia de feature names.
+    2. Para cada janela (window): chamar _add_continuous_columns e anotar dist/slope.
+    3. Para cada tolerância (tol): chamar _add_trigger_columns e anotar state/signal/persist(k>0).
+    4. Retornar (df enriquecido, feature_cols com todos os nomes exceto value e Close).
+
+    Saída: (df enriquecido, lista de colunas de feature).
+    """
+    # Fase 1: Inicializar lista de feature names.
+    feats = []
+    # Fase 2: Para cada janela, adicionar contínuas (dist, slope).
+    for w in windows:
+        # Chamar helper para adicionar colunas contínuas.
+        _add_continuous_columns(df, window=w, slope_lag=slope_lag)
+        # Anotar os nomes das features contínuas.
+        feats += [f"mma_dist_w{w}", f"mma_slope_w{w}"]
+        # Fase 3: Para cada tolerância, adicionar gatilhos (state, signal, persist).
+        for tol in tols:
+            # Chamar helper para adicionar colunas de gatilho.
+            _add_trigger_columns(df, window=w, tol=tol, persists=persists)
+            # Anotar state e signal.
+            feats.append(f"mma_state_w{w}_t{tol}")
+            feats.append(f"mma_signal_w{w}_t{tol}")
+            # Anotar persist apenas para k > 0.
+            for k in persists:
+                # Só incluir k > 0 (conforme brief: "exclui valor e OHLCV").
+                if k > 0:
+                    feats.append(f"mma_persist_w{w}_t{tol}_k{k}")
+    # Saída: (df enriquecido, lista de feature names).
+    return df, feats

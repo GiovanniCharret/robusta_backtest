@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from robusta_ml.features_mma import _add_trigger_columns, _add_continuous_columns
+from robusta_ml.features_mma import _add_trigger_columns, _add_continuous_columns, build_features
 
 def test_state_signal_respect_tol_and_no_warmup_phantom():
     # window=2, tol=0: above só em t2 (20>15), cruzamento genuíno em t2.
@@ -39,3 +39,18 @@ def test_dist_and_slope():
     assert np.isclose(out["mma_dist_w2"].iloc[2], 20/15 - 1)
     # slope(lag1) = mma/mma.shift(1) - 1 = [nan, nan, 15/10 - 1]
     assert np.isclose(out["mma_slope_w2"].iloc[2], 15/10 - 1)
+
+def test_build_features_names_and_count():
+    # Testa que build_features retorna df enriquecido e lista correta de feature names.
+    df = pd.DataFrame({"Close": [10.0, 11, 12, 13, 14, 13, 12, 11, 12, 13]})
+    out, feats = build_features(df, windows=[2, 3], tols=[0.0, 0.02], persists=[0, 1, 2], slope_lag=1)
+    # por (window×tol): state + signal + persist{1,2} = 4; ×2 janelas ×2 tols = 16 dummies
+    # + contínuas dist/slope por janela = 4  → 20 features
+    assert len(feats) == 20
+    assert "mma_state_w2_t0.0" in feats
+    assert "mma_persist_w3_t0.02_k2" in feats
+    assert "mma_dist_w2" in feats and "mma_slope_w3" in feats
+    # valor e Close NÃO são features
+    assert "mma_w2" not in feats and "Close" not in feats
+    # todas as colunas de feature existem no df
+    assert all(c in out.columns for c in feats)
