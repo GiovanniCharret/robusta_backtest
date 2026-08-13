@@ -40,31 +40,15 @@ def test_dist_and_slope():
     # slope(lag1) = mma/mma.shift(1) - 1 = [nan, nan, 15/10 - 1]
     assert np.isclose(out["mma_slope_w2"].iloc[2], 15/10 - 1)
 
-def test_signal_down_is_bearish_cross():
-    # window=2, tol=0: below só em t2 (10<15) → cruzamento de BAIXA genuíno em t2.
-    df = pd.DataFrame({"Close": [20.0, 20.0, 10.0, 10.0, 20.0]})
-    out = _add_trigger_columns(df, window=2, tol=0.0, persists=[1])
-    assert out["mma_signal_down_w2_t0.0"].tolist() == [0, 0, 1, 0, 0]
-
-def test_persist_down_fires_on_kth_day_after_bearish_onset():
-    # window=2: below em t2,t3,t4 (sequência de baixa); onset de baixa em t2.
-    df = pd.DataFrame({"Close": [40.0, 40.0, 30.0, 20.0, 10.0, 40.0]})
-    out = _add_trigger_columns(df, window=2, tol=0.0, persists=[1, 2])
-    assert out["mma_persist_down_w2_t0.0_k1"].tolist() == [0, 0, 0, 1, 0, 0]
-    assert out["mma_persist_down_w2_t0.0_k2"].tolist() == [0, 0, 0, 0, 1, 0]
-
 def test_build_features_names_and_count():
     # Testa que build_features retorna df enriquecido e lista correta de feature names.
     df = pd.DataFrame({"Close": [10.0, 11, 12, 13, 14, 13, 12, 11, 12, 13]})
     out, feats = build_features(df, windows=[2, 3], tols=[0.0, 0.02], persists=[0, 1, 2], slope_lag=1)
-    # por (window×tol): state + signal + signal_down + persist{1,2} + persist_down{1,2} = 7 dummies;
-    # ×2 janelas ×2 tols = 28 dummies + contínuas dist/slope por janela = 4  → 32 features
-    assert len(feats) == 32
+    # por (window×tol): state + signal + persist{1,2} = 4; ×2 janelas ×2 tols = 16 dummies
+    # + contínuas dist/slope por janela = 4  → 20 features
+    assert len(feats) == 20
     assert "mma_state_w2_t0.0" in feats
     assert "mma_persist_w3_t0.02_k2" in feats
-    # o espelho baixista está presente (signal_down / persist_down)
-    assert "mma_signal_down_w2_t0.0" in feats
-    assert "mma_persist_down_w3_t0.02_k2" in feats
     assert "mma_dist_w2" in feats and "mma_slope_w3" in feats
     # valor e Close NÃO são features
     assert "mma_w2" not in feats and "Close" not in feats
