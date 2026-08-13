@@ -5,7 +5,8 @@ from robusta_ml.data import load_prices
 from robusta_ml.target import add_forward_returns
 from robusta_ml.features_mma import build_features
 from robusta_ml.collinearity import drop_near_constant, prune_by_vif
-from robusta_ml.ml_model import temporal_split, standardize, fit_ols, evaluate
+from robusta_ml.ml_model import temporal_split, standardize, fit_ols, evaluate, directional_report
+from robusta_ml.viz import surrogate_tree, render_tree
 
 
 def run_pipeline(prices, windows, tols, persists, horizons, slope_lag,
@@ -115,9 +116,13 @@ def run_pipeline(prices, windows, tols, persists, horizons, slope_lag,
                               "p_value": res.pvalues.values}).sort_values(
             "coef", key=lambda s: s.abs(), ascending=False)
 
+        # Relatório direcional (sobe/desce) fora da amostra — complementa o R² de teste.
+        direction = directional_report(res, Xte_std, y.iloc[test_idx])
+
         # Fase 4: agregar o relatório deste horizonte no dicionário de saída.
         reports[h] = {**metrics, "dropped_near_constant": dropped_nc,
-                      "dropped_vif": [c for c, _ in dropped_vif], "coefs": coefs}
+                      "dropped_vif": [c for c, _ in dropped_vif], "coefs": coefs,
+                      "direction": direction}
 
     # Saída: dicionário com um relatório completo por horizonte.
     return reports
@@ -140,10 +145,11 @@ def main() -> None:
             colunas geradas — é o df exatamente como o pipeline o vê antes de virar input.
     Fase 4: rodar `run_pipeline` com todos os parâmetros vindos de `config` (nenhum valor
             fica hardcoded aqui — config.py é a fonte única de verdade dos parâmetros).
-    Fase 5: para cada horizonte do relatório, imprimir um resumo no console e escrever a
-            tabela de coeficientes numa aba própria (`coefs_{h}d`) do arquivo .xlsx.
-    Saída: nenhum valor de retorno; efeitos colaterais são a impressão no console e os
-    arquivos `OUTPUT_DIR/mma_features_{ticker}.xlsx` e `OUTPUT_DIR/mma_ml_report.xlsx`.
+    Fase 5: por horizonte, imprimir no console o R² e o classification_report DIRECIONAL
+            (sobe/desce), gravar a aba de coeficientes (`coefs_{h}d`) e uma aba `resumo`.
+    Fase 6: renderizar uma árvore de decisão substituta por horizonte (`tree_{ticker}_{h}d.png`).
+    Saída: nenhum valor de retorno; efeitos colaterais são a impressão no console e os arquivos
+    `mma_features_{ticker}.xlsx`, `mma_ml_report.xlsx` e `tree_{ticker}_{h}d.png/.dot` em OUTPUT_DIR.
     """
     # Fase 1: baixar preços reais do ticker configurado (único ponto de rede deste módulo).
     prices = load_prices(f"{config.TICKER}{config.TICKER_SUFFIX}", config.PERIOD)
@@ -153,8 +159,8 @@ def main() -> None:
 
     # Fase 3: construir o df enriquecido (features + retornos) EXATAMENTE como o pipeline o vê,
     # e gravá-lo antes da modelagem para inspeção manual (mesma construção de run_pipeline).
-    analysis, _feats = build_features(prices.copy(), config.WINDOWS, config.TOLS,
-                                      config.PERSISTS, config.SLOPE_LAG)
+    analysis, feats = build_features(prices.copy(), config.WINDOWS, config.TOLS,
+                                     config.PERSISTS, config.SLOPE_LAG)
     # Acrescentar os alvos de retorno futuro (as colunas ret_{h}d) ao df de inspeção.
     analysis = add_forward_returns(analysis, config.HORIZONS)
     # Caminho do df de features, nomeado por ticker para não confundir execuções.
@@ -169,15 +175,49 @@ def main() -> None:
                        config.HORIZONS, config.SLOPE_LAG, config.MIN_EVENTS,
                        config.TEST_FRAC, config.VIF_THRESHOLD, config.STANDARDIZE_DUMMIES)
 
-    # Fase 5: abrir o arquivo .xlsx e, para cada horizonte, imprimir resumo e gravar aba de coefs.
+    # Fase 5: abrir o arquivo .xlsx; por horizonte, imprimir R² + relatório direcional, gravar
+    # a aba de coefs e acumular uma linha de resumo; ao final, gravar a aba 'resumo'.
+    resumo = []
     with pd.ExcelWriter(out / "mma_ml_report.xlsx", engine="openpyxl") as writer:
         for h, r in rep.items():
             # Imprimir resumo de métricas deste horizonte no console.
             print(f"[h={h}d] R² treino={r['r2_train']:.4f}  teste={r['r2_test']:.4f}  "
                   f"n_train={r['n_train']} n_test={r['n_test']}  "
                   f"dropadas(nc={len(r['dropped_near_constant'])}, vif={len(r['dropped_vif'])})")
+            # Imprimir o relatório de classificação DIRECIONAL (sobe/desce) fora da amostra.
+            d = r["direction"]
+            print(f"        classification_report direcional (teste) — acurácia={d['accuracy']:.3f}")
+            # Uma linha por classe: precisão, recall, f1 e suporte.
+            for cls in ("desce", "sobe"):
+                c = d[cls]
+                print(f"          {cls:<5s} precisão={c['precision']:.3f} "
+                      f"recall={c['recall']:.3f} f1={c['f1-score']:.3f} (n={int(c['support'])})")
             # Gravar a tabela de coeficientes deste horizonte numa aba própria.
             r["coefs"].to_excel(writer, sheet_name=f"coefs_{h}d", index=False)
+            # Acumular a linha de resumo deste horizonte (R² + acurácia direcional + tamanhos).
+            resumo.append({"horizonte": f"{h}d", "r2_train": r["r2_train"], "r2_test": r["r2_test"],
+                           "acuracia_direcional": d["accuracy"], "n_train": r["n_train"],
+                           "n_test": r["n_test"], "n_features": len(r["coefs"]) - 1,
+                           "dropadas_nc": len(r["dropped_near_constant"]),
+                           "dropadas_vif": len(r["dropped_vif"])})
+        # Gravar a aba 'resumo' (persiste os R² e a acurácia, antes só no console).
+        pd.DataFrame(resumo).to_excel(writer, sheet_name="resumo", index=False)
+
+    # Fase 6: renderizar uma árvore de decisão substituta (surrogate) por horizonte, para
+    # complementar visualmente o OLS. Fitada só no TREINO (mesmo embargo do pipeline), sobre
+    # todas as features (a árvore lida bem com colinearidade, então não podamos aqui).
+    for h in config.HORIZONS:
+        # Selecionar features + alvo deste horizonte e limpar NaN (warm-up + cauda), como no pipeline.
+        d = analysis[feats + [f"ret_{h}d"]].dropna().reset_index(drop=True).astype(float)
+        # Reproduzir o split temporal (só o índice de treino é usado para fitar a árvore).
+        tr_idx, _te = temporal_split(len(d), embargo=h, test_frac=config.TEST_FRAC)
+        # Fitar a árvore rasa no treino (features → retorno).
+        tree = surrogate_tree(d[feats].iloc[tr_idx], d[f"ret_{h}d"].iloc[tr_idx], max_depth=3)
+        # Renderizar para PNG (+ .dot); nomeada por ticker e horizonte.
+        png = render_tree(tree, feats, out / f"tree_{config.TICKER}_{h}d")
+        # Confirmar no console onde a árvore foi salva.
+        print(f"árvore substituta (h={h}d) salva em {png}")
+
     # Confirmar no console onde o relatório foi salvo.
     print(f"Relatório salvo em {out}/mma_ml_report.xlsx")
 

@@ -54,3 +54,17 @@ def test_fit_ols_recovers_planted_relationship():
     assert abs(res.params["x"] - 2.0) < 0.05          # coef recuperado
     m = evaluate(res, Xtr, ytr, Xte, yte)
     assert m["r2_test"] > 0.9 and m["n_test"] == 100
+
+
+def test_directional_report_scores_sign_agreement():
+    # Relatório direcional (sklearn): binariza previsto vs real em sobe/desce e mede acerto no teste.
+    from robusta_ml.ml_model import fit_ols, directional_report
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=300)
+    y = 2.0 * x + rng.normal(scale=0.01, size=300)  # sinal do previsto ≈ sinal do real
+    X = pd.DataFrame({"x": x})
+    res = fit_ols(X.iloc[:200], pd.Series(y[:200]))
+    rep = directional_report(res, X.iloc[200:], pd.Series(y[200:]))
+    # com y≈2x, o sinal do previsto acompanha o real → acurácia direcional alta.
+    assert rep["accuracy"] > 0.9
+    assert "sobe" in rep and "desce" in rep

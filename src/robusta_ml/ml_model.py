@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
+from sklearn.metrics import classification_report
 
 
 def temporal_split(n: int, embargo: int, test_frac: float = 0.2):
@@ -135,3 +136,29 @@ def evaluate(res, X_train_std, y_train, X_test_std, y_test):
         "n_train": int(len(y_train)),
         "n_test": int(len(y_test)),
     }
+
+
+def directional_report(res, X_test_std, y_test):
+    """
+    Relatório de classificação DIRECIONAL (sobe/desce) do modelo no conjunto de teste.
+
+    Por que existe: o modelo é uma regressão de retorno contínuo, mas uma pergunta prática é
+    "ele acerta a DIREÇÃO?". Binarizamos previsto e real em sobe (>=0) / desce (<0) e usamos o
+    classification_report do sklearn (precisão/recall/f1/acurácia) — diagnóstico OOS que
+    complementa o R² de teste. (classification_report é do sklearn, NÃO do statsmodels.)
+
+    Entrada: res (OLS ajustado), X_test_std (features padronizadas do teste), y_test (retorno real).
+    Fase 1: adicionar a constante ao X do teste (mesmo formato do ajuste) e prever.
+    Fase 2: binarizar previsto e real pelo sinal (>=0 = sobe, <0 = desce).
+    Fase 3: montar o relatório de classificação como dict (precisão/recall/f1 por classe + acurácia).
+    Saída: dict do classification_report (chaves: 'desce', 'sobe', 'accuracy', 'macro avg', ...).
+    """
+    # Fase 1: adicionar constante e prever no teste.
+    Xte = sm.add_constant(X_test_std, has_constant="add")
+    pred = res.predict(Xte)
+    # Fase 2: binarizar em sobe (1, retorno >= 0) e desce (0, retorno < 0).
+    true_sign = (y_test.values >= 0).astype(int)
+    pred_sign = (pred.values >= 0).astype(int)
+    # Fase 3: relatório de classificação direcional como dicionário (à prova de classe ausente).
+    return classification_report(true_sign, pred_sign, labels=[0, 1],
+                                 target_names=["desce", "sobe"], output_dict=True, zero_division=0)

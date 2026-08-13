@@ -40,7 +40,27 @@ def _add_trigger_columns(df: pd.DataFrame, window: int, tol: float, persists: li
         fires = above & (streak == k + 1) & cross.shift(k, fill_value=False)
         df[f"mma_persist_w{window}_t{tol}_k{k}"] = fires.astype("Int8")
 
-    # Saída: df-fundação enriquecido com as colunas de gatilho.
+    # Fase 6: Espelho BAIXISTA (rompimento short). NÃO há state_down: seria 1 - state, colinear
+    # com state + intercepto (a poda de VIF o descartaria). Mas o EVENTO de cruzamento para baixo
+    # (signal_down) e sua persistência (persist_down) são informação nova, não capturada por signal.
+    # below = Close abaixo da banda inferior (mma*(1-tol)); com tol=0 reduz a Close < mma.
+    below = df["Close"] < df[vcol] * (1 - tol)
+    # Cruzamento de baixa genuíno: below hoje, não-below ontem, e referência válida em t-1 (sem fantasma).
+    cross_down = below & ~below.shift(1, fill_value=False) & df[vcol].notna().shift(1, fill_value=False)
+    # Grava a dummy de rompimento short (Int8).
+    df[f"mma_signal_down_w{window}_t{tol}"] = cross_down.astype("Int8")
+    # Streak de dias consecutivos abaixo (espelho do streak de alta).
+    streak_down = below.groupby((below != below.shift()).cumsum()).cumcount() + 1
+    # Persistência baixista: mesmo desenho one-shot, ancorada num cruzamento de baixa genuíno.
+    for k in persists:
+        # Ignora valores k não-positivos.
+        if k <= 0:
+            continue
+        # Dispara quando: ainda below, streak_down é k+1, e o cruzamento de baixa foi k dias atrás.
+        fires_down = below & (streak_down == k + 1) & cross_down.shift(k, fill_value=False)
+        df[f"mma_persist_down_w{window}_t{tol}_k{k}"] = fires_down.astype("Int8")
+
+    # Saída: df-fundação enriquecido com as colunas de gatilho (alta e baixa).
     return df
 
 
@@ -98,13 +118,15 @@ def build_features(df: pd.DataFrame, windows: list[int], tols: list[float], pers
         for tol in tols:
             # Chamar helper para adicionar colunas de gatilho.
             _add_trigger_columns(df, window=w, tol=tol, persists=persists)
-            # Anotar state e signal.
+            # Anotar state e signal (alta) e signal_down (baixa; não há state_down por ser redundante).
             feats.append(f"mma_state_w{w}_t{tol}")
             feats.append(f"mma_signal_w{w}_t{tol}")
-            # Anotar persist apenas para k > 0.
+            feats.append(f"mma_signal_down_w{w}_t{tol}")
+            # Anotar persist e persist_down apenas para k > 0.
             for k in persists:
                 # Só incluir k > 0 (conforme brief: "exclui valor e OHLCV").
                 if k > 0:
                     feats.append(f"mma_persist_w{w}_t{tol}_k{k}")
+                    feats.append(f"mma_persist_down_w{w}_t{tol}_k{k}")
     # Saída: (df enriquecido, lista de feature names).
     return df, feats
