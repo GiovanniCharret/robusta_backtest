@@ -34,3 +34,23 @@ def test_run_pipeline_with_binning_runs():
     assert set(rep.keys()) == {5, 10}
     for h, r in rep.items():
         assert {"r2_train", "r2_test", "coefs", "direction"} <= set(r)
+
+
+def test_run_pipeline_multi_pools_tickers():
+    # Pooling de 2 tickers sintéticos: mesmo schema de relatório, e n_train MAIOR que 1 ticker só.
+    from robusta_ml.run_mma_ml import run_pipeline_multi
+    p1 = _synthetic_prices()
+    p2 = _synthetic_prices(n=350)
+    rep = run_pipeline_multi(
+        [p1, p2], windows=[5, 10], tols=[0.0], persists=[1], horizons=[5, 10],
+        slope_lag=5, min_events=5, test_frac=0.2, vif_threshold=10.0, standardize_dummies=True,
+    )
+    assert set(rep.keys()) == {5, 10}
+    for h, r in rep.items():
+        assert {"r2_train", "r2_test", "coefs", "direction"} <= set(r)
+    # o pool empilha os treinos → n_train do pool > n_train de 1 ticker isolado.
+    single = run_pipeline(
+        p1, windows=[5, 10], tols=[0.0], persists=[1], horizons=[5, 10],
+        slope_lag=5, min_events=5, test_frac=0.2, vif_threshold=10.0, standardize_dummies=True,
+    )
+    assert rep[5]["n_train"] > single[5]["n_train"]

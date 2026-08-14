@@ -20,7 +20,10 @@ def test_config_matches_legacy_grids():
     assert config.PERSISTS == [1]
     assert config.HORIZONS == [20, 45, 90]
     assert config.MIN_EVENTS == 5
-    # Binning supervisionado da mma_dist (experimento): ligado, com granularidade rasa.
-    assert config.BIN_DIST is True
+    # Binning supervisionado da mma_dist: desligado por default (overfit), granularidade rasa.
+    assert config.BIN_DIST is False
     assert config.DIST_BINS_MAX_LEAF == 3
     assert config.DIST_BIN_MIN_LEAF == 0.05
+    # Painel multi-ticker pooled: 4 papéis líquidos da B3.
+    assert config.MULTI_TICKER is True
+    assert config.TICKERS == ["GGBR4", "VALE3", "PETR4", "ITUB4"]

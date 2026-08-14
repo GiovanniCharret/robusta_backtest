@@ -21,6 +21,15 @@ choices for the ML rebuild.
 # Primary ticker to analyze (B3 code without suffix; suffix added at download)
 TICKER = "GGBR4"
 
+# Multi-ticker POOLED panel: fit one model on all tickers' rows stacked together.
+# Split is done PER ticker (train = each one's old 80%, test = recent 20%, embargo=h)
+# then pooled, so no future of any ticker leaks into training. dist/slope are scale-free
+# ratios, so cross-ticker pooling is meaningful.
+MULTI_TICKER = True
+
+# Tickers pooled when MULTI_TICKER is True (B3 codes without suffix)
+TICKERS = ["GGBR4", "VALE3", "PETR4", "ITUB4"]
+
 # Suffix applied to ticker when downloading from yfinance (B3 convention)
 TICKER_SUFFIX = ".SA"
 
@@ -89,7 +98,8 @@ STANDARDIZE_DUMMIES = True
 # Replace each continuous mma_dist_w{W} with one-hot bins whose cut points are
 # found by a shallow DecisionTreeClassifier (target = direction), fit on TRAIN
 # only. Toggle to compare binned vs continuous dist. See src/robusta_ml/binning.py.
-BIN_DIST = True
+# Default False: the experiment showed it overfits (worse OOS). Flip to True to revisit.
+BIN_DIST = False
 
 # Max leaf nodes of the per-dist classifier → at most (max_leaf-1) cuts / max_leaf bins
 DIST_BINS_MAX_LEAF = 3

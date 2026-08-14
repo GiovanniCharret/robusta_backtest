@@ -1,4 +1,5 @@
 from pathlib import Path
+import numpy as np
 import pandas as pd
 from robusta_ml import config
 from robusta_ml.data import load_prices
@@ -141,6 +142,127 @@ def run_pipeline(prices, windows, tols, persists, horizons, slope_lag,
     return reports
 
 
+def run_pipeline_multi(prices_list, windows, tols, persists, horizons, slope_lag,
+                       min_events, test_frac, vif_threshold, standardize_dummies,
+                       bin_dist=False, dist_bins_max_leaf=3, dist_bin_min_leaf=0.05):
+    """
+    Versão POOLED de run_pipeline: ajusta UM modelo sobre as linhas de vários tickers empilhadas.
+
+    Por que existe: "aumentar a base" empilhando tickers testa se mais dados melhoram a
+    generalização. dist/slope são razões (scale-free) e state/signal/persist são 0/1, então
+    empilhar entre papéis é coerente (mesma escala). Mantém a MESMA disciplina anti-vazamento do
+    run_pipeline, mas o split é feito POR ticker (treino = passado de cada um, teste = recente de
+    cada um) e só então empilhado — nenhum futuro de nenhum ticker entra no treino.
+
+    Entrada: prices_list (lista de DataFrames OHLCV, um por ticker) + os mesmos parâmetros do
+    run_pipeline. Saída: dict[int, dict] por horizonte (mesmo schema do run_pipeline).
+    Fase 1: por ticker, construir features + retornos futuros (feats é idêntico entre tickers).
+    Fase 2: por horizonte, split POR ticker (embargo=h) e empilhar treino/teste separadamente.
+    Fase 3: (opcional) binning da dist com cortes no treino POOLED; poda de colinearidade e
+            padronização no treino pooled; ajustar OLS; avaliar (R² + direcional).
+    """
+    # Fase 1: features + retornos por ticker (feats é o mesmo para todos, mesma grade).
+    per_ticker = []
+    feats = None
+    for prices in prices_list:
+        df, feats = build_features(prices.copy(), windows, tols, persists, slope_lag)
+        df = add_forward_returns(df, horizons)
+        per_ticker.append(df)
+
+    # Dicionário de saída: um relatório por horizonte.
+    reports = {}
+    # Fase 2: processar cada horizonte, empilhando os tickers.
+    for h in horizons:
+        # Acumuladores das fatias de treino/teste de cada ticker.
+        Xtr_parts, ytr_parts, Xte_parts, yte_parts = [], [], [], []
+        for df in per_ticker:
+            # Limpar NaN (warm-up + cauda) e reindexar, como no pipeline de 1 ticker.
+            d = df[feats + [f"ret_{h}d"]].dropna().reset_index(drop=True).astype(float)
+            # Split temporal DESTE ticker (embargo = h) — antes de empilhar.
+            tr, te = temporal_split(len(d), embargo=h, test_frac=test_frac)
+            # Guardar as fatias de treino/teste deste ticker.
+            Xtr_parts.append(d[feats].iloc[tr]); ytr_parts.append(d[f"ret_{h}d"].iloc[tr])
+            Xte_parts.append(d[feats].iloc[te]); yte_parts.append(d[f"ret_{h}d"].iloc[te])
+        # Empilhar (pool) o passado de todos os tickers, e o recente de todos.
+        X_train = pd.concat(Xtr_parts, ignore_index=True)
+        y_train = pd.concat(ytr_parts, ignore_index=True)
+        X_test = pd.concat(Xte_parts, ignore_index=True)
+        y_test = pd.concat(yte_parts, ignore_index=True)
+
+        # Fase 3: binning opcional (cortes no treino POOLED, aplicados a treino+teste).
+        dist_edges = {}
+        if bin_dist:
+            n_tr = len(X_train)
+            X_all = pd.concat([X_train, X_test], ignore_index=True)
+            y_dir = (y_train.values >= 0).astype(int)
+            X_all, _fb, dist_edges = transform_dist_bins(X_all, np.arange(n_tr), y_dir, feats,
+                                                         dist_bins_max_leaf, dist_bin_min_leaf)
+            X_train = X_all.iloc[:n_tr].reset_index(drop=True)
+            X_test = X_all.iloc[n_tr:].reset_index(drop=True)
+
+        # Poda de colinearidade SÓ no treino pooled.
+        X_train_nc, dropped_nc = drop_near_constant(X_train, min_events)
+        X_train_vif, dropped_vif, _vif = prune_by_vif(X_train_nc, vif_threshold)
+        kept = list(X_train_vif.columns)
+        # Dummies (state/signal/persist/bin) para o standardize.
+        dummy_cols = [c for c in kept if "state" in c or "signal" in c or "persist" in c or "_bin" in c]
+        # Padronizar com estatísticas do treino pooled; ajustar OLS; avaliar.
+        Xtr_std, Xte_std = standardize(X_train_vif, X_test[kept], dummy_cols, standardize_dummies)
+        res = fit_ols(Xtr_std, y_train)
+        metrics = evaluate(res, Xtr_std, y_train, Xte_std, y_test)
+        direction = directional_report(res, Xte_std, y_test)
+        # Tabela de coeficientes ordenada por magnitude do efeito.
+        coefs = pd.DataFrame({"feature": res.params.index, "coef": res.params.values,
+                              "p_value": res.pvalues.values}).sort_values(
+            "coef", key=lambda s: s.abs(), ascending=False)
+        # Agregar o relatório deste horizonte.
+        reports[h] = {**metrics, "dropped_near_constant": dropped_nc,
+                      "dropped_vif": [c for c, _ in dropped_vif], "coefs": coefs,
+                      "direction": direction, "dist_edges": dist_edges}
+    # Saída: dicionário por horizonte (schema idêntico ao run_pipeline).
+    return reports
+
+
+def _write_report(rep, out, report_name, header="") -> None:
+    """
+    Imprime R² + relatório direcional por horizonte e grava as abas coefs_{h}d + resumo.
+
+    Por que existe: a mesma saída serve tanto ao modo 1-ticker quanto ao pooled; centralizar
+    evita duplicar o bloco de impressão/escrita nos dois caminhos de `main`.
+    """
+    # Cabeçalho opcional (ex.: quais tickers foram pooled).
+    if header:
+        print(header)
+    # Acumulador das linhas de resumo.
+    resumo = []
+    # Abrir o .xlsx e, por horizonte, imprimir e gravar.
+    with pd.ExcelWriter(out / report_name, engine="openpyxl") as writer:
+        for h, r in rep.items():
+            # Linha de R² e tamanhos no console.
+            print(f"[h={h}d] R² treino={r['r2_train']:.4f}  teste={r['r2_test']:.4f}  "
+                  f"n_train={r['n_train']} n_test={r['n_test']}  "
+                  f"dropadas(nc={len(r['dropped_near_constant'])}, vif={len(r['dropped_vif'])})")
+            # Relatório de classificação direcional (sobe/desce) fora da amostra.
+            d = r["direction"]
+            print(f"        classification_report direcional (teste) — acurácia={d['accuracy']:.3f}")
+            for cls in ("desce", "sobe"):
+                c = d[cls]
+                print(f"          {cls:<5s} precisão={c['precision']:.3f} "
+                      f"recall={c['recall']:.3f} f1={c['f1-score']:.3f} (n={int(c['support'])})")
+            # Aba de coeficientes deste horizonte.
+            r["coefs"].to_excel(writer, sheet_name=f"coefs_{h}d", index=False)
+            # Linha de resumo deste horizonte.
+            resumo.append({"horizonte": f"{h}d", "r2_train": r["r2_train"], "r2_test": r["r2_test"],
+                           "acuracia_direcional": d["accuracy"], "n_train": r["n_train"],
+                           "n_test": r["n_test"], "n_features": len(r["coefs"]) - 1,
+                           "dropadas_nc": len(r["dropped_near_constant"]),
+                           "dropadas_vif": len(r["dropped_vif"])})
+        # Aba 'resumo' (persiste R² e acurácia).
+        pd.DataFrame(resumo).to_excel(writer, sheet_name="resumo", index=False)
+    # Confirmar onde salvou.
+    print(f"Relatório salvo em {out}/{report_name}")
+
+
 def main() -> None:
     """
     Ponto de entrada de I/O: baixa preços reais, roda o pipeline e grava o relatório em disco.
@@ -164,11 +286,27 @@ def main() -> None:
     Saída: nenhum valor de retorno; efeitos colaterais são a impressão no console e os arquivos
     `mma_features_{ticker}.xlsx`, `mma_ml_report.xlsx` e `tree_{ticker}_{h}d.png/.dot` em OUTPUT_DIR.
     """
-    # Fase 1: baixar preços reais do ticker configurado (único ponto de rede deste módulo).
-    prices = load_prices(f"{config.TICKER}{config.TICKER_SUFFIX}", config.PERIOD)
-
-    # Fase 2: garantir que o diretório de saída existe (cria se necessário).
+    # Fase 1: garantir que o diretório de saída existe (cria se necessário).
     out = Path(config.OUTPUT_DIR); out.mkdir(parents=True, exist_ok=True)
+
+    # Modo PAINEL POOLED: baixa vários tickers, empilha (split por ticker) e ajusta um modelo só.
+    if config.MULTI_TICKER:
+        # Baixar os preços de cada ticker do painel (único ponto de rede).
+        prices_list = [load_prices(f"{t}{config.TICKER_SUFFIX}", config.PERIOD) for t in config.TICKERS]
+        # Rodar o pipeline pooled com os parâmetros de config.
+        rep = run_pipeline_multi(prices_list, config.WINDOWS, config.TOLS, config.PERSISTS,
+                                 config.HORIZONS, config.SLOPE_LAG, config.MIN_EVENTS,
+                                 config.TEST_FRAC, config.VIF_THRESHOLD, config.STANDARDIZE_DUMMIES,
+                                 config.BIN_DIST, config.DIST_BINS_MAX_LEAF, config.DIST_BIN_MIN_LEAF)
+        # Relatório nomeado pelo modo (não sobrescreve os de 1 ticker).
+        report_name = f"mma_ml_report_pooled_{len(config.TICKERS)}tickers.xlsx"
+        # Imprimir e gravar (helper compartilhado), com cabeçalho dos tickers pooled.
+        _write_report(rep, out, report_name, header=f"PAINEL POOLED: {', '.join(config.TICKERS)}")
+        # Fim do modo pooled.
+        return
+
+    # Fase 2: baixar preços do ticker único (só chega aqui no modo 1 ticker).
+    prices = load_prices(f"{config.TICKER}{config.TICKER_SUFFIX}", config.PERIOD)
 
     # Fase 3: construir o df enriquecido (features + retornos) EXATAMENTE como o pipeline o vê,
     # e gravá-lo antes da modelagem para inspeção manual (mesma construção de run_pipeline).
@@ -191,34 +329,8 @@ def main() -> None:
 
     # Nome do relatório reflete o modo (binado vs contínuo) para não sobrescrever a comparação.
     report_name = f"mma_ml_report{'_binned_dist' if config.BIN_DIST else ''}.xlsx"
-
-    # Fase 5: abrir o arquivo .xlsx; por horizonte, imprimir R² + relatório direcional, gravar
-    # a aba de coefs e acumular uma linha de resumo; ao final, gravar a aba 'resumo'.
-    resumo = []
-    with pd.ExcelWriter(out / report_name, engine="openpyxl") as writer:
-        for h, r in rep.items():
-            # Imprimir resumo de métricas deste horizonte no console.
-            print(f"[h={h}d] R² treino={r['r2_train']:.4f}  teste={r['r2_test']:.4f}  "
-                  f"n_train={r['n_train']} n_test={r['n_test']}  "
-                  f"dropadas(nc={len(r['dropped_near_constant'])}, vif={len(r['dropped_vif'])})")
-            # Imprimir o relatório de classificação DIRECIONAL (sobe/desce) fora da amostra.
-            d = r["direction"]
-            print(f"        classification_report direcional (teste) — acurácia={d['accuracy']:.3f}")
-            # Uma linha por classe: precisão, recall, f1 e suporte.
-            for cls in ("desce", "sobe"):
-                c = d[cls]
-                print(f"          {cls:<5s} precisão={c['precision']:.3f} "
-                      f"recall={c['recall']:.3f} f1={c['f1-score']:.3f} (n={int(c['support'])})")
-            # Gravar a tabela de coeficientes deste horizonte numa aba própria.
-            r["coefs"].to_excel(writer, sheet_name=f"coefs_{h}d", index=False)
-            # Acumular a linha de resumo deste horizonte (R² + acurácia direcional + tamanhos).
-            resumo.append({"horizonte": f"{h}d", "r2_train": r["r2_train"], "r2_test": r["r2_test"],
-                           "acuracia_direcional": d["accuracy"], "n_train": r["n_train"],
-                           "n_test": r["n_test"], "n_features": len(r["coefs"]) - 1,
-                           "dropadas_nc": len(r["dropped_near_constant"]),
-                           "dropadas_vif": len(r["dropped_vif"])})
-        # Gravar a aba 'resumo' (persiste os R² e a acurácia, antes só no console).
-        pd.DataFrame(resumo).to_excel(writer, sheet_name="resumo", index=False)
+    # Fase 5: imprimir R² + direcional e gravar coefs_{h}d + resumo (helper compartilhado).
+    _write_report(rep, out, report_name)
 
     # Fase 6: renderizar uma árvore de decisão substituta (surrogate) por horizonte, para
     # complementar visualmente o OLS. Fitada só no TREINO (mesmo embargo do pipeline), sobre
@@ -257,9 +369,6 @@ def main() -> None:
                 sheet.to_excel(w, sheet_name=f"h{h}d")
         # Confirmar onde os rótulos de faixa foram salvos.
         print(f"rótulos de faixa (bins) salvos em {out}/mma_dist_bins_{config.TICKER}.xlsx")
-
-    # Confirmar no console onde o relatório foi salvo.
-    print(f"Relatório salvo em {out}/{report_name}")
 
 
 if __name__ == "__main__":
