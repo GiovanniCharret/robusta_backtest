@@ -78,9 +78,10 @@ def transform_dist_bins(X, train_idx, y_dir_train, feats, max_leaf_nodes=3, min_
     Fase 2: para cada mma_dist_*, achar cortes no treino; se houver, gerar bins e trocar a coluna.
     Saída: (X_new com dist binada, nova lista de feature names na mesma ordem).
     """
-    # Cópia para não alterar o X do chamador; nova lista de nomes na ordem final.
+    # Cópia para não alterar o X do chamador; nova lista de nomes; e as bordas achadas por coluna.
     X_new = X.copy()
     new_feats = []
+    edges_by_col = {}
     # Fase 1/2: percorrer cada feature na ordem original.
     for c in feats:
         # Colunas que não são distância passam intactas.
@@ -93,6 +94,8 @@ def transform_dist_bins(X, train_idx, y_dir_train, feats, max_leaf_nodes=3, min_
         if not edges:
             new_feats.append(c)
             continue
+        # Registra as bordas desta coluna (para inspeção/rotulagem posterior).
+        edges_by_col[c] = edges
         # Gera as dummies de faixa aplicando as bordas do treino à coluna inteira.
         bins = apply_bins(X[c], edges, prefix=c)
         # Remove a dist contínua e acrescenta os bins.
@@ -100,5 +103,26 @@ def transform_dist_bins(X, train_idx, y_dir_train, feats, max_leaf_nodes=3, min_
         for bc in bins.columns:
             X_new[bc] = bins[bc].values
             new_feats.append(bc)
-    # Saída: matriz com dist binada e a nova lista de features (mesma ordem).
-    return X_new[new_feats], new_feats
+    # Saída: matriz com dist binada, a nova lista de features, e as bordas por coluna.
+    return X_new[new_feats], new_feats, edges_by_col
+
+
+def bin_labels(x, edges: list[float]) -> pd.Series:
+    """
+    Rótulo ÚNICO da faixa (0, 1, 2, …) de cada valor — versão legível do one-hot.
+
+    Por que existe: as dummies bin0/bin1/bin2 vêm de um rótulo único por linha; esta função
+    devolve esse rótulo para INSPEÇÃO (ver em que faixa cada dia caiu), sem virar feature do modelo.
+
+    Entrada: x (série da feature), edges (bordas ordenadas do treino).
+    Fase 1: mapear cada valor à faixa (nº de bordas à esquerda; borda no bin de cima).
+    Fase 2: preservar NaN (warm-up) como NaN, em vez de forçar a última faixa.
+    Saída: Series de rótulos de faixa (float, com NaN onde x é NaN).
+    """
+    # Fase 1: índice da faixa (0..len(edges)); NaN sorteia como grande, corrigimos abaixo.
+    vals = np.asarray(x, dtype=float)
+    idx = np.searchsorted(edges, vals, side="right").astype("float")
+    # Fase 2: onde o valor original é NaN (warm-up da média), o rótulo também é NaN.
+    idx[np.isnan(vals)] = np.nan
+    # Saída: rótulos de faixa preservando o índice.
+    return pd.Series(idx, index=x.index if isinstance(x, pd.Series) else None)

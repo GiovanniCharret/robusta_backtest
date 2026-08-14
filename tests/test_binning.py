@@ -38,9 +38,20 @@ def test_transform_dist_bins_replaces_dist_keeps_others():
     X = pd.DataFrame({"mma_dist_w26": dist, "mma_slope_w26": np.zeros(n)})
     train_idx = np.arange(n)
     y_dir = (dist >= 0).astype(int)
-    Xn, feats = transform_dist_bins(X, train_idx, y_dir, ["mma_dist_w26", "mma_slope_w26"],
-                                    max_leaf_nodes=2, min_samples_leaf=1)
+    Xn, feats, edges = transform_dist_bins(X, train_idx, y_dir, ["mma_dist_w26", "mma_slope_w26"],
+                                           max_leaf_nodes=2, min_samples_leaf=1)
     assert "mma_dist_w26" not in feats                       # contínua substituída
     assert any(f.startswith("mma_dist_w26_bin") for f in feats)
     assert "mma_slope_w26" in feats                          # não-dist intacta
     assert list(Xn.columns) == feats
+    # as bordas achadas são devolvidas para inspeção.
+    assert "mma_dist_w26" in edges and len(edges["mma_dist_w26"]) >= 1
+
+
+def test_bin_labels_maps_value_to_faixa_and_keeps_nan():
+    from robusta_ml.binning import bin_labels
+    x = pd.Series([-1.0, 0.0, 1.0, np.nan])
+    lab = bin_labels(x, edges=[0.0])
+    # -1 → 0; 0.0 e 1.0 → 1 (borda no bin de cima); NaN → NaN.
+    assert lab.iloc[0] == 0 and lab.iloc[1] == 1 and lab.iloc[2] == 1
+    assert np.isnan(lab.iloc[3])

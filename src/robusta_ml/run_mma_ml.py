@@ -6,7 +6,7 @@ from robusta_ml.target import add_forward_returns
 from robusta_ml.features_mma import build_features
 from robusta_ml.collinearity import drop_near_constant, prune_by_vif
 from robusta_ml.ml_model import temporal_split, standardize, fit_ols, evaluate, directional_report
-from robusta_ml.binning import transform_dist_bins
+from robusta_ml.binning import transform_dist_bins, bin_labels
 from robusta_ml.viz import surrogate_tree, render_tree
 
 
@@ -88,15 +88,17 @@ def run_pipeline(prices, windows, tols, persists, horizons, slope_lag,
         # Fase 3.4: separar alvo (y) e preditores (X) do DataFrame já limpo.
         y = d[f"ret_{h}d"]
         X = d[feats]
+        # Bordas dos bins por coluna de dist (vazio se binning desligado; preenchido abaixo).
+        dist_edges = {}
         # Fase 3.4b: binning supervisionado da mma_dist (opcional). Os cortes são achados SÓ no
         # treino (alvo = direção sobe/desce) e aplicados a treino+teste, substituindo a dist
         # contínua por dummies de faixa — sem vazamento (mesma disciplina do standardize).
         if bin_dist:
             # Direção binária do treino (retorno >= 0 = sobe) para guiar os cortes.
             y_dir_train = (y.iloc[train_idx].values >= 0).astype(int)
-            # Substitui as colunas mma_dist_* por seus bins one-hot.
-            X, _feats_binned = transform_dist_bins(X, train_idx, y_dir_train, feats,
-                                                   dist_bins_max_leaf, dist_bin_min_leaf)
+            # Substitui as colunas mma_dist_* por seus bins one-hot; guarda as bordas achadas.
+            X, _feats_binned, dist_edges = transform_dist_bins(X, train_idx, y_dir_train, feats,
+                                                               dist_bins_max_leaf, dist_bin_min_leaf)
         # Fatia de X restrita ao treino (usada para decidir quais colunas manter).
         X_train_full = X.iloc[train_idx]
 
@@ -133,7 +135,7 @@ def run_pipeline(prices, windows, tols, persists, horizons, slope_lag,
         # Fase 4: agregar o relatório deste horizonte no dicionário de saída.
         reports[h] = {**metrics, "dropped_near_constant": dropped_nc,
                       "dropped_vif": [c for c, _ in dropped_vif], "coefs": coefs,
-                      "direction": direction}
+                      "direction": direction, "dist_edges": dist_edges}
 
     # Saída: dicionário com um relatório completo por horizonte.
     return reports
@@ -232,6 +234,29 @@ def main() -> None:
         png = render_tree(tree, feats, out / f"tree_{config.TICKER}_{h}d")
         # Confirmar no console onde a árvore foi salva.
         print(f"árvore substituta (h={h}d) salva em {png}")
+
+    # Fase 7: se o binning está ligado, gravar um arquivo de INSPEÇÃO com o RÓTULO de faixa por
+    # dia (coluna única `_bin`, a versão legível do one-hot) e imprimir as bordas (cortes) achadas.
+    if config.BIN_DIST:
+        # Um arquivo com uma aba por horizonte (os cortes diferem por horizonte).
+        with pd.ExcelWriter(out / f"mma_dist_bins_{config.TICKER}.xlsx", engine="openpyxl") as w:
+            for h in config.HORIZONS:
+                # Bordas achadas para este horizonte (dict coluna → lista de cortes).
+                edges = rep[h].get("dist_edges", {})
+                # Imprimir os cortes no console (onde a árvore fatiou cada dist).
+                print(f"cortes h={h}d: " + " | ".join(
+                    f"{c}={[round(e, 4) for e in ed]}" for c, ed in edges.items()))
+                # Montar o df de inspeção: valor + rótulo de faixa de cada dist, dia a dia.
+                sheet = pd.DataFrame(index=analysis.index)
+                for c, ed in edges.items():
+                    # Valor contínuo original da distância.
+                    sheet[c] = analysis[c]
+                    # Rótulo único da faixa (0,1,2,…) daquele dia — versão legível do one-hot.
+                    sheet[f"{c}_bin"] = bin_labels(analysis[c], ed)
+                # Gravar a aba do horizonte.
+                sheet.to_excel(w, sheet_name=f"h{h}d")
+        # Confirmar onde os rótulos de faixa foram salvos.
+        print(f"rótulos de faixa (bins) salvos em {out}/mma_dist_bins_{config.TICKER}.xlsx")
 
     # Confirmar no console onde o relatório foi salvo.
     print(f"Relatório salvo em {out}/{report_name}")
