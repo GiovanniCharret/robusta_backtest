@@ -20,3 +20,7 @@ def test_config_matches_legacy_grids():
     assert config.PERSISTS == [1]
     assert config.HORIZONS == [20, 45, 90]
     assert config.MIN_EVENTS == 5
+    # Binning supervisionado da mma_dist (experimento): ligado, com granularidade rasa.
+    assert config.BIN_DIST is True
+    assert config.DIST_BINS_MAX_LEAF == 3
+    assert config.DIST_BIN_MIN_LEAF == 0.05

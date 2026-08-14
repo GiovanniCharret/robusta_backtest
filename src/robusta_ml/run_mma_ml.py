@@ -6,11 +6,13 @@ from robusta_ml.target import add_forward_returns
 from robusta_ml.features_mma import build_features
 from robusta_ml.collinearity import drop_near_constant, prune_by_vif
 from robusta_ml.ml_model import temporal_split, standardize, fit_ols, evaluate, directional_report
+from robusta_ml.binning import transform_dist_bins
 from robusta_ml.viz import surrogate_tree, render_tree
 
 
 def run_pipeline(prices, windows, tols, persists, horizons, slope_lag,
-                 min_events, test_frac, vif_threshold, standardize_dummies):
+                 min_events, test_frac, vif_threshold, standardize_dummies,
+                 bin_dist=False, dist_bins_max_leaf=3, dist_bin_min_leaf=0.05):
     """
     Orquestrar o pipeline de ML completo (features → colinearidade → OLS → avaliação) por horizonte.
 
@@ -86,6 +88,15 @@ def run_pipeline(prices, windows, tols, persists, horizons, slope_lag,
         # Fase 3.4: separar alvo (y) e preditores (X) do DataFrame já limpo.
         y = d[f"ret_{h}d"]
         X = d[feats]
+        # Fase 3.4b: binning supervisionado da mma_dist (opcional). Os cortes são achados SÓ no
+        # treino (alvo = direção sobe/desce) e aplicados a treino+teste, substituindo a dist
+        # contínua por dummies de faixa — sem vazamento (mesma disciplina do standardize).
+        if bin_dist:
+            # Direção binária do treino (retorno >= 0 = sobe) para guiar os cortes.
+            y_dir_train = (y.iloc[train_idx].values >= 0).astype(int)
+            # Substitui as colunas mma_dist_* por seus bins one-hot.
+            X, _feats_binned = transform_dist_bins(X, train_idx, y_dir_train, feats,
+                                                   dist_bins_max_leaf, dist_bin_min_leaf)
         # Fatia de X restrita ao treino (usada para decidir quais colunas manter).
         X_train_full = X.iloc[train_idx]
 
@@ -97,8 +108,8 @@ def run_pipeline(prices, windows, tols, persists, horizons, slope_lag,
         # Lista final de colunas mantidas após as duas podas.
         kept = list(X_train_vif.columns)
 
-        # Fase 3.7: identificar quais colunas mantidas são dummies (state/signal/persist no nome).
-        dummy_cols = [c for c in kept if "state" in c or "signal" in c or "persist" in c]
+        # Fase 3.7: identificar quais colunas mantidas são dummies (state/signal/persist/bin no nome).
+        dummy_cols = [c for c in kept if "state" in c or "signal" in c or "persist" in c or "_bin" in c]
 
         # Fase 3.6 e 3.8: padronizar treino (colunas podadas) e teste (mesmas colunas) usando
         # estatísticas do treino; treino e teste ficam com o mesmo espaço de features.
@@ -170,15 +181,19 @@ def main() -> None:
     # Confirmar no console onde o df de inspeção foi salvo.
     print(f"df de features (pré-modelo) salvo em {feat_path}")
 
-    # Fase 4: rodar o pipeline puro com todos os parâmetros vindos de config.py.
+    # Fase 4: rodar o pipeline puro com todos os parâmetros vindos de config.py (inclui binning).
     rep = run_pipeline(prices, config.WINDOWS, config.TOLS, config.PERSISTS,
                        config.HORIZONS, config.SLOPE_LAG, config.MIN_EVENTS,
-                       config.TEST_FRAC, config.VIF_THRESHOLD, config.STANDARDIZE_DUMMIES)
+                       config.TEST_FRAC, config.VIF_THRESHOLD, config.STANDARDIZE_DUMMIES,
+                       config.BIN_DIST, config.DIST_BINS_MAX_LEAF, config.DIST_BIN_MIN_LEAF)
+
+    # Nome do relatório reflete o modo (binado vs contínuo) para não sobrescrever a comparação.
+    report_name = f"mma_ml_report{'_binned_dist' if config.BIN_DIST else ''}.xlsx"
 
     # Fase 5: abrir o arquivo .xlsx; por horizonte, imprimir R² + relatório direcional, gravar
     # a aba de coefs e acumular uma linha de resumo; ao final, gravar a aba 'resumo'.
     resumo = []
-    with pd.ExcelWriter(out / "mma_ml_report.xlsx", engine="openpyxl") as writer:
+    with pd.ExcelWriter(out / report_name, engine="openpyxl") as writer:
         for h, r in rep.items():
             # Imprimir resumo de métricas deste horizonte no console.
             print(f"[h={h}d] R² treino={r['r2_train']:.4f}  teste={r['r2_test']:.4f}  "
@@ -219,7 +234,7 @@ def main() -> None:
         print(f"árvore substituta (h={h}d) salva em {png}")
 
     # Confirmar no console onde o relatório foi salvo.
-    print(f"Relatório salvo em {out}/mma_ml_report.xlsx")
+    print(f"Relatório salvo em {out}/{report_name}")
 
 
 if __name__ == "__main__":

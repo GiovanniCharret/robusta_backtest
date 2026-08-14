@@ -83,6 +83,21 @@ CORR_THRESHOLD = 0.8
 STANDARDIZE_DUMMIES = True
 
 # ============================================================================
+# Supervised binning of mma_dist (experiment)
+# ============================================================================
+
+# Replace each continuous mma_dist_w{W} with one-hot bins whose cut points are
+# found by a shallow DecisionTreeClassifier (target = direction), fit on TRAIN
+# only. Toggle to compare binned vs continuous dist. See src/robusta_ml/binning.py.
+BIN_DIST = True
+
+# Max leaf nodes of the per-dist classifier → at most (max_leaf-1) cuts / max_leaf bins
+DIST_BINS_MAX_LEAF = 3
+
+# Minimum fraction of TRAIN samples per leaf (guards against tiny, overfit bins)
+DIST_BIN_MIN_LEAF = 0.05
+
+# ============================================================================
 # Output and logging
 # ============================================================================
 
