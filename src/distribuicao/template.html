@@ -77,6 +77,21 @@
   .veredito.v-zona { color:var(--acento); background:var(--acento-fundo);
                      border-color:color-mix(in srgb, var(--acento) 45%, transparent); }
 
+  /* ---------- baixar a planilha de estudo ---------- */
+  /* Utilitário, não chamada para ação: fica em tom apagado ao lado do que de fato importa na
+     leitura, e só ganha contraste no ponteiro ou no foco de teclado. */
+  .baixar { font-family:var(--mono); font-size:10.5px; font-weight:600; letter-spacing:0.04em;
+            text-transform:uppercase; text-decoration:none; white-space:nowrap;
+            display:inline-block; padding:6px 10px; border-radius:2px;
+            color:var(--ink-3); border:1px solid var(--rule); }
+  .baixar:hover { color:var(--ink); border-color:var(--rule-forte); background:var(--surface-2); }
+  /* NÃO renomear para `.mini`: esse nome já pertence à régua de decis (abaixo), e a colisão
+     faria o botão herdar o grid de dez colunas dela. */
+  .baixar.compacto { padding:3px 7px; font-size:9.5px; letter-spacing:0.02em; }
+  /* A pilha do veredito: o selo em cima, o download embaixo, alinhados à direita para não
+     competir com o título à esquerda. */
+  .veredito-pilha { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+
   /* ---------- régua de decis ---------- */
   .regua { margin-top:24px; }
   .regua-barra { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
@@ -117,16 +132,29 @@
   .secao .nota { font-family:var(--serif); font-size:14px; color:var(--ink-3); }
   .quadro { background:var(--surface); border:1px solid var(--rule); border-radius:3px;
             overflow-x:auto; margin-top:12px; }
+  /* Quando a tabela não cabe, ela é cortada rente à borda e nada indica que há mais para o lado —
+     foi assim que a coluna de download passou por inexistente. O aviso aparece só na faixa de
+     largura em que a rolagem existe de verdade — 981px, medido por busca binária no navegador. */
+  .dica-rolagem { display:none; }
+  @media (max-width:981px) {
+    .dica-rolagem { display:block; font-family:var(--mono); font-size:11px; color:var(--ink-3);
+                    margin:8px 0 0; }
+  }
   table { width:100%; border-collapse:collapse; min-width:820px; }
   thead th { font-family:var(--display); font-size:9.5px; font-weight:700; letter-spacing:0.1em;
-             text-transform:uppercase; color:var(--ink-3); text-align:right; padding:13px 12px;
+             text-transform:uppercase; color:var(--ink-3); text-align:right; padding:13px 8px;
              border-bottom:1px solid var(--rule-forte); white-space:nowrap; }
   thead th:first-child, thead th.esq { text-align:left; }
-  tbody td { padding:13px 12px; border-bottom:1px solid var(--rule); text-align:right;
+  /* Espaçamento horizontal enxuto (8px, não 12px): com dez colunas, os 4px a mais de cada lado
+     somavam 80px e empurravam a coluna de download para fora da tela em telas de 1024px. */
+  tbody td { padding:13px 8px; border-bottom:1px solid var(--rule); text-align:right;
              font-family:var(--mono); font-size:13px; font-variant-numeric:tabular-nums;
              color:var(--ink-2); }
   tbody tr:last-child td { border-bottom:none; }
   tbody td.esq { text-align:left; }
+  /* Colunas numéricas nunca quebram: "+11,0 pp" em duas linhas é ilegível. A moldura já rola na
+     horizontal, então o custo de manter tudo numa linha é rolagem, não texto partido. */
+  tbody td:not(.esq) { white-space:nowrap; }
   tbody tr:hover td { background:var(--surface-2); }
   .papel { font-family:var(--display); font-weight:700; font-size:14px; color:var(--ink);
            letter-spacing:0.01em; }
@@ -231,7 +259,10 @@
       <h1>{{TITULO_INDICE}}</h1>
       <p class="sub"><b>{{SUB_INDICE}}</b></p>
     </div>
-    <div class="veredito {{CLASSE_VEREDITO}}">{{VEREDITO}}</div>
+    <div class="veredito-pilha">
+      <div class="veredito {{CLASSE_VEREDITO}}">{{VEREDITO}}</div>
+      {{BAIXAR_INDICE}}
+    </div>
   </div>
 
   <div class="regua">
@@ -274,11 +305,13 @@
         <th>freq. +</th>
         <th>episódios</th>
         <th class="esq">evidência</th>
+        <th class="esq">dados</th>
       </tr>
     </thead>
     <tbody>{{LINHAS}}</tbody>
   </table>
 </div>
+<p class="dica-rolagem">→ role a tabela para o lado para chegar à coluna <b>dados</b>.</p>
 <!-- ===== como ler as colunas ===== -->
 <section class="glossario">
  <div class="leitura">
@@ -331,23 +364,36 @@
     <div class="verbete">
       <dt>evidência</dt>
       <dd>Resumo da <b>força do histórico</b>, não do tamanho do retorno — um papel pode ter
-      retorno alto e evidência fraca. Combina episódios, frequência positiva e se o mesmo padrão
-      também aparecia no período de treino.
+      retorno alto e evidência fraca. Estes são os seis rótulos possíveis, e a regra que produz
+      cada um. Os dois de alerta são verificados <b>antes</b> de qualquer contagem de episódios:
+      são armadilhas, e esconder uma delas atrás de um rótulo elogioso seria o pior erro da tela.
       <span class="escala">
-        <span class="chip c-forte">forte</span> mais de 15 episódios e padrão presente no treino
+        <span class="chip c-alerta">bate a base, mas perde</span> na zona, o excesso é positivo mas
+        o retorno absoluto é negativo. O papel rendeu mais que a <em>própria</em> média e ainda
+        assim perdeu dinheiro — render menos mal não é ganhar.
       </span>
       <span class="escala">
-        <span class="chip c-moderada">moderada</span> 5 a 15 episódios, direção consistente
+        <span class="chip c-alerta">contradiz o padrão</span> na zona, o excesso é negativo. Neste
+        papel, estar muito abaixo da média foi historicamente <em>pior</em> que um dia qualquer —
+        o oposto do que a tela procura.
       </span>
       <span class="escala">
-        <span class="chip c-fraca">fraca</span> poucos episódios, ou papel fora da zona de viés
+        <span class="chip c-fraca">fora da zona</span> o papel não está nos decis 0 a 2. Não há
+        viés a reportar, por melhor que o histórico dele pareça.
       </span>
       <span class="escala">
-        <span class="chip c-alerta">alerta</span> o papel bate a base mas perde dinheiro, ou o
-        histórico contradiz o padrão geral
+        <span class="chip c-forte">forte</span> na zona, sem armadilha, mais de 15 episódios
+        independentes.
       </span>
-      Hoje nenhum papel alcança “forte”: nenhum tem mais de 15 episódios independentes em cinco
-      anos. O degrau existe para o dia em que alguém alcançar.</dd>
+      <span class="escala">
+        <span class="chip c-moderada">moderada</span> na zona, sem armadilha, de 5 a 15 episódios.
+      </span>
+      <span class="escala">
+        <span class="chip c-fraca">fraca</span> na zona, sem armadilha, menos de 5 episódios.
+        Ilustração, não evidência.
+      </span>
+      O degrau “forte” existe para o dia em que algum papel alcançar: passar de 15 episódios
+      independentes em cinco anos é raro, e na prática a tela raramente o exibe.</dd>
     </div>
   </dl>
  </div>
