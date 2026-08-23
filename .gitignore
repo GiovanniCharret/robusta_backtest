@@ -3,3 +3,13 @@ __pycache__/
 *.pyc
 output/
 .pytest_cache/
+
+# Repositório git próprio, aninhado neste. Foi commitado por acidente como submódulo (gitlink) sem
+# entrada em .gitmodules, apontando para um commit que não existe aqui — o que quebrava o checkout
+# do GitHub Actions. Ignorado para não voltar a entrar; os arquivos seguem versionados no repositório
+# deles mesmos.
+minhas_notas/notes_regression_model/
+
+# Tela de distribuição: gerada a cada execução, e as planilhas de estudo são ~17 MB de binário
+# que mudam todo pregão. O GitHub Actions regenera e publica; o repositório guarda só a receita.
+src/distribuicao/saida/

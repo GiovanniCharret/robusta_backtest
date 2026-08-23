@@ -16,26 +16,43 @@ mandate is to close them while keeping the model **as simple as possible**:
 - Study **causal relationships** between variables — avoid heuristics, think structurally.
 - Compare regression models to find which work best.
 
-**nota do usuário** O sistema legado tem furos científicos de testes. Vamos cobrí-los e criar um modelo preditivo as simple as possible, mas eficaz de indicadores técnicos. 
+**nota do usuário** O sistema legado tem furos científicos de testes. Vamos cobrí-los e criar um
+modelo preditivo as simple as possible, mas eficaz de indicadores técnicos.
 
-**Current status: Phases 1–4 implemented (101 tests passing).** All ten indicator plug-ins are
-built, the unified ranked `summary_ALL.xlsx` works, and Phase 4 added a multi-ticker B3 panel mode
-(`config.MULTI_TICKER`, currently `True` — ~70 tickers, master-only output). `macd` was deactivated
-on 2026-07-12 (irrelevant results; multiplicative `tol` is unsound for a zero-crossing oscillator —
-see the comment in `config.PARAM_GRIDS`), so 9 indicators are active. The current work is
-**analysis of results**, tracked in `planning/conclusoes_iniciais.md` (FDR discoveries, replication
-findings) and `planning/REVISAO_WEB_INDICARDORES.md` (untested setups, 5-tier priorities).
-`planning/PLAN.md` tracks the live status per phase — read it first.
+### Two rebuilds — only the second is live
+
+- **Rebuild #1 (indicator sweep) — ARCHIVED.** The `robusta` package (ten indicator plug-ins,
+  `summary_ALL.xlsx`, `run_all`, Phases 1–4) now lives in **`scripts legados/src/robusta/`**. It is
+  *reference only*: do not extend it, do not import it, and `python -m robusta.run_all` will fail
+  (`ModuleNotFoundError`) because it is no longer on the path. Its planning docs are in
+  `planning/finished.read_only/`. Its `indicators/mma.py` is the behavioral spec that
+  `robusta_ml/features_mma.py` reproduces.
+- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`**, branch `feat/mma-ml`,
+  **44 tests passing (offline)**. Entrypoint `python -m robusta_ml.run_mma_ml`.
+
+**`planning/PLAN.md` is the source of truth — read its `## ✅ STATUS` section first.** It carries
+the build history (Tasks 1–13, all done; the `- [ ]` checkboxes there are a historical record, not
+a TODO list), the post-plan experiment table with verdicts, and the open backlog. Supporting docs:
+`planning/ADVERSARIAL_REVIEW.md` (the critique that guides the rebuild) and
+`planning/2026-08-10-mma-ml-design.md` (design doc).
 
 ## Documentation workflow (read this before doing anything)
 
 All project documentation lives in `planning/`. The conventions are strict:
 
 - **`planning/PLAN.md` is the single source of truth.** All decisions, phases, and progress
-  tracking live here. This is the key living document — read it first, update it as work happens.
+  tracking live here. Read it first, update it as work happens.
 - **Never edit `planning/PROJECT_BUILDING.md`.** It is a human-owned checklist for deciding *what*
   to build (not a task list for the AI). Treat it as read-only reference.
 - `planning/BEHAVIORAL_GUIDELINES.md` — behavioral rules that apply to all work here (see below).
+- **`planning/REGRAS_DE_ESCRITA.md` — NO ABBREVIATIONS, ever, in prose.** Write every term out in
+  full: "intervalo de confiança", never "IC"; "coeficiente de determinação", never a bare "R²";
+  "fora da amostra", never "OOS". This applies to chat replies, planning docs, docstrings, code
+  comments, console output and xlsx column descriptions. The user is learning, and unexplained
+  acronyms stall the reading. The *only* exception is code identifiers and column names
+  (`mma_dist_w50`, `ret_20d`, `VIF_THRESHOLD`), which are locked by another rule — but the prose
+  explaining them must spell the concept out. That file carries the full glossary; when a term is
+  missing from it, write it out in full **and add the row**.
 
 ## Behavioral guidelines (from planning/BEHAVIORAL_GUIDELINES.md)
 
@@ -50,118 +67,173 @@ These bias toward caution over speed; use judgment on trivial tasks.
   changed line should trace directly to the request.
 - **Goal-driven execution.** Turn tasks into verifiable goals (e.g. "fix the bug" → "write a test
   that reproduces it, then make it pass"). State a brief numbered plan with a verify step each.
+- **TDD.** Failing test → minimal implementation → green → commit. Tests are **offline by design**
+  (synthetic fixtures); network lives only in `data.load_prices`, which is not unit-tested.
 
 ## Files and folders that are NOT inputs
 
-Do not treat these as entry points or code to build on — they are reference/personal material:
-
 - `scripts legados/` — the legacy ROBUSTA notebook
-  (`Robust Decisor -v11.4.2-- Age of Triggers-Persistence.ipynb`, ~1666 LOC). It is the
-  **specification reference** for behavior to reproduce/improve, not code to extend in place.
-- `minhas_notas/` — personal notes (regression-model study notebooks, the operational manual PDF,
+  (`Robust Decisor -v11.4.2-- Age of Triggers-Persistence.ipynb`, ~1666 LOC) plus the archived
+  rebuild #1 package. **Specification reference**, never edit.
+- `minhas_notas/` — personal notes (regression-model study notebooks, operational manual PDF,
   HTML effectiveness examples).
 - `bug_fix/` — workspace for isolating bug reproductions (currently empty).
+- `src/output/` — generated xlsx/png artifacts, gitignored.
 
-The legacy notebook's domain stack, for context, is: `yfinance` (price data), `pandas` /
-`pandas_ta` (indicators), `sklearn.linear_model` and `scipy.stats` (modeling), plus `requests` /
-`bs4` (scraping), `matplotlib`, `tqdm`, `icecream`.
+## Code architecture (`src/robusta_ml/`)
 
-## Code architecture (`src/robusta/`)
+One **linear pipeline of pure, offline-testable functions** plus a thin I/O entrypoint. Every
+feature step *adds columns to the same OHLCV "df-fundação"* rather than passing new objects around,
+so any trading day can be reviewed row-by-row (a deliberate carry-over from the legacy notebook).
 
-The whole system is one **linear pipeline that enriches a single "df-fundação"** (the OHLCV frame
-from yfinance): every step *adds columns* to that same DataFrame rather than passing new objects
-around, so any day can be reviewed row-by-row (a deliberate carry-over from the legacy notebook).
+Module roles (import as `from robusta_ml.<mod> import ...`):
 
-Data flow (`run_all.py:main` orchestrates it — downloads prices once, iterates the
-`config.INDICATORS` roster):
+1. **`data.py`** — the *only* module that touches the network. `load_prices(ticker, period)`
+   (yfinance, relative window like `"10y"`) plus the pure, unit-tested `normalize_ohlcv`.
+2. **`target.py`** — `add_forward_returns(df, horizons)` appends `ret_{h}d = Close[t+h]/Close[t]−1`.
+   **Continuous returns only** — the legacy `y_{h}d` sign flag was deliberately dropped.
+3. **`features_mma.py`** — `build_features(df, windows, tols, persists, slope_lag)` returns
+   `(df_enriquecido, feats)`. Two helpers: `_add_continuous_columns` (`mma_dist_w{w}` = `Close/mma−1`,
+   `mma_slope_w{w}` = `mma/mma.shift(slope_lag)−1`) and `_add_trigger_columns`
+   (`mma_state_*`, `mma_signal_*`, `mma_persist_*_k{k}`, all Int8). `feats` **excludes** the
+   intermediate value column `mma_w{w}` and OHLCV. The `signal` onset requires a *valid* reference
+   on t−1, so no phantom warm-up onsets; `persist{k}` is one-shot, anchored on a genuine onset.
+4. **`collinearity.py`** — three-stage pruning: `drop_near_constant` (no variance, or a 0/1 dummy
+   with fewer than `min_events` ones), `correlation_report` (diagnostic pairs above threshold — not
+   wired into the pipeline), and `prune_by_vif` (iteratively drops the highest-VIF column until all
+   are under threshold; returns `(X, dropped, vif_table)`).
+5. **`ml_model.py`** — `temporal_split(n, embargo, test_frac)` (train `[0, train_end)`, test
+   `[test_start, n)`, the `embargo` rows between them discarded), `standardize` (train statistics
+   applied to both sets; `dummy_cols` optionally exempted), `fit_ols` (statsmodels OLS with
+   intercept), `evaluate` (train R² + **unclamped** test R², which may be negative — that is the
+   honest number), and `directional_report` (sklearn `classification_report` on sign(pred) vs
+   sign(actual); printed, not written to xlsx).
+6. **`binning.py`** — the supervised-binning experiment: `fit_dist_bins` finds cut points for a
+   `mma_dist` column with a shallow `DecisionTreeClassifier` on the **train** direction label,
+   `apply_bins`/`transform_dist_bins` replace the continuous column with one-hot bins, `bin_labels`
+   produces the human-readable single-column version for inspection. Gated by `config.BIN_DIST`.
+7. **`viz.py`** — `surrogate_tree` (shallow `DecisionTreeRegressor` as a complementary non-linear
+   lens over the same features) and `render_tree`, which always writes `.dot` and renders `.png` via
+   the Graphviz binary when `dot` is on PATH, falling back to matplotlib otherwise.
+8. **`mlp_compare.py`** — didactic experiment: OLS vs. a small neural net (`MLPRegressor`) over the
+   *same* features, split and standardization, so only the model varies. Verdict: the net is **worse**
+   out-of-sample (it memorizes train) — the problem was never model capacity, it is absence of signal.
+9. **`sweep_windows.py`** — sweeps windows `[3..200]` **one at a time** (adjacent windows correlate
+   ~0.99, so they cannot share a model — VIF would collapse them), measuring OLS and tree per window.
+   Verdict: no window escapes R²≈0; the best window jumps 163→27→26 across horizons, i.e. noise.
+10. **`extremos.py`** — the **tail** study, which produced finding L (see `PLAN.md`). Replaces R² with
+    *mean forward return per bucket*: `add_dist_zscore` (dist ÷ rolling std — the operational
+    definition of "too far"), `quantis_do_treino`/`atribui_faixa` (deciles with **train-only** cut
+    points), `conta_episodios` (contiguous days count as **one** episode — the honest `n`) and
+    `ic_bootstrap_blocos` (block bootstrap CI that returns **NaN when degenerate**, i.e. absence of an
+    interval rather than a tight one). Uses `EXTREMOS_PERIOD="max"`, deliberately separate from the
+    global `PERIOD` so the OLS pipeline is not silently altered.
+11. **`run_mma_ml.py`** — the orchestration. `run_pipeline` (single ticker) and `run_pipeline_multi`
+   (pooled panel) are **pure**: no network, no disk, so tests drive them with synthetic prices.
+   `main()` is the I/O shell (download, xlsx, console, trees). `_write_report` is shared by both
+   modes and emits sheets `coefs_{h}d` + `resumo` + `dicionário` (the last documents every `resumo`
+   column, per project convention — `RESUMO_DICIONARIO` is that legend).
 
-1. **`data.py`** — `load_prices(ticker, period)` is the *only* module that touches the network
-   (yfinance, relative window like `"10y"`). It normalizes to ordered OHLCV. Not unit-tested (network);
-   its pure helpers `normalize_ohlcv` and `load_tickers` (reads the B3 roster xlsx) are.
-2. **`target.py`** — `add_labels(df, horizons)` appends the dependent variables per horizon `h`:
-   `ret_{h}d` (continuous forward return `Close[t+h]/Close[t]-1`) and `y_{h}d` (its 0/1 sign).
-3. **`indicators/`** — each indicator is a **plug-in module** matching the `base.py` `Indicator`
-   protocol: `NAME`, `signal_col(**params) -> str`, `add_columns(df, **params) -> df`. Ten modules
-   exist (mma, mme, obv, vwap, alto_volume, exaustao_atr, rsi, macd, donchian, bollinger), each an
-   isolated copy of the same pattern (duplication over shared helpers is a deliberate design
-   decision). `add_columns` appends the value column(s), the `*_state` (bullish regime, Int8), the
-   `*_signal` onset dummy (the independent variable; requires a *valid* reference on t−1 — no
-   phantom warm-up onsets), optionally `*_persist{k}` (onset + k more days in-state, one-shot,
-   anchored on a genuine onset) and — event indicators only — `*_confirm{k}` (price held ≥ the
-   event-day close for k days). No look-ahead leakage anywhere.
-4. **`sweep.py`** — `run_sweep(df, indicator_module, param_grid, horizons)` is **indicator-agnostic**:
-   it expands the grid, calls `add_columns`/`signal_col` via the injected module, and per combo ×
-   horizon fits **two model families**, emitting **two summary rows** each.
-5. **`modeling.py`** — the two families over the same predictor: `fit_logit` (Logit on `y_{h}d`,
-   McFadden pseudo-R²) and `fit_ols` (OLS on `ret_{h}d`, classic R²). Both return the *identical flat
-   schema* so the sweep treats every row alike; edge cases (too few events, perfect separation,
-   numeric failure) return that schema with a `status` string instead of raising. `contingency_metrics`
-   adds fail-safe 2×2 association measures (`odds_ratio`, `lift`, `fisher_p`) — logit rows only, NaN on ols.
-6. **`runner.py`** — the generic per-indicator orchestration: `build_summary(prices, indicator,
-   param_grid, horizons)` (pure, no I/O) and `write_outputs(analysis, summary, name)` which writes
-   `analysis_{name}.xlsx` + `summary_{name}.xlsx` (second `dicionário` sheet documents every column).
-7. **`run_all.py`** — the entrypoint, with two modes switched by `config.MULTI_TICKER`:
-   - **Single-ticker (`False`)**: downloads `config.TICKER` once, runs every indicator in
-     `config.INDICATORS` with its `config.PARAM_GRIDS[name]` grid, writes the per-indicator pairs
-     and the consolidated `summary_ALL.xlsx`.
-   - **Multi-ticker (`True`, current)**: reads the B3 roster from `config.TICKERS_FILE`
-     (`src/entrada/tickers_liquidos.xlsx`, ~70 clean names; `.SA` suffix applied only at download),
-     sweeps (ticker × indicator) via `run_all_multi`, and writes **only** `summary_ALL.xlsx` with a
-     leading `ticker` column (~90k rows). A failed download (e.g. delisted ticker) skips that
-     ticker and is reported at the end — the run survives.
+### The leak discipline (the point of the whole rebuild — do not break it)
 
-   `summary_ALL.xlsx` has sheet `ranking` (sorted per family by lift (logit) / coef (ols), NaN
-   last) plus `dicionário`. Read it with the guards: filter `n_eventos` and `fisher_p` before
-   trusting any lift.
+Every anti-look-ahead rule is deliberate; a change that violates one invalidates the results:
 
-**All tunable knobs live in `config.py`** (ticker/`MULTI_TICKER`/tickers file, period, `INDICATORS`
-roster, `PARAM_GRIDS` per indicator, `PERSISTENCES`, horizons, min_events, output dir — now
-`src/output/`, gitignored). Current values: `HORIZONS = [20, 45, 90]`, `MIN_EVENTS = 5`,
-`PERIOD = "10y"` (single-ticker `TICKER = "^BVSP"`) — but `config.py` is the source of truth; verify
-there before relying on any of them. Change parameters there; no other file should need editing.
-Deactivating an indicator = removing it from `INDICATORS` and commenting its `PARAM_GRIDS` entry
-(keep a comment explaining why — see the `macd` precedent). Adding an indicator = writing one new
-module under `indicators/` that satisfies the protocol + one `PARAM_GRIDS` entry — `sweep.py` does
-not change. (The old standalone `run_mma.py` wrapper was removed on 2026-07-11; the mma pair now
-comes from `run_all`.)
+- **Embargo = h.** `temporal_split(n, embargo=h)` throws away the `h` rows between train and test,
+  because `ret_{h}d` at the end of train overlaps the start of test.
+- **Feature pruning fits on train only.** `drop_near_constant` and `prune_by_vif` see `X_train`;
+  the surviving `kept` column list is then *applied* to test.
+- **Standardization uses train statistics only** for both sets.
+- **Binning cut points come from train only** (target = train direction), then applied to both.
+- **Pooling splits per ticker first, then stacks.** In `run_pipeline_multi`, each ticker gets its own
+  train/test split with its own embargo, and only the train slices are concatenated — no ticker's
+  future reaches any other ticker's training rows. This is valid because `dist`/`slope` are
+  scale-free ratios and the triggers are 0/1, so rows are comparable across assets.
+- **`dropna()` before splitting** removes the moving-average warm-up head and the last `h` rows
+  (unknown forward return). `.astype(float)` after it is required: the Int8-nullable trigger dummies
+  mixed with float64 columns would give dtype `object` and break statsmodels.
+
+### Two run modes (`config.MULTI_TICKER`)
+
+| | `False` (single ticker) | `True` (current — pooled panel) |
+|---|---|---|
+| data | `config.TICKER` | `config.TICKERS`, one model over stacked rows |
+| feature dump | `mma_features_{TICKER}.xlsx` | `mma_features_{t}.xlsx` per ticker |
+| report | `mma_ml_report[_binned_dist].xlsx` | `mma_ml_report_pooled_{n}tickers.xlsx` |
+| surrogate trees | `tree_{TICKER}_{h}d.png/.dot` | not rendered |
+| bin inspection | `mma_dist_bins_{TICKER}.xlsx` when `BIN_DIST` | not written |
+
+Note the pooled report name does **not** encode `BIN_DIST`, so a binned pooled run overwrites the
+continuous one — rename manually if comparing.
+
+### Configuration
+
+**All tunable knobs live in `src/robusta_ml/config.py`** — it is the source of truth; verify values
+there rather than trusting any listing (including this file). Nothing is hardcoded in
+`run_mma_ml.py`; `main()` passes every parameter down from `config`.
+
+Decisions already made and empirically settled (see `planning/PLAN.md` §STATUS — **do not silently
+re-litigate these**):
+
+- `TOLS = [0.0]` and `PERSISTS = [1]` — the "lean mma". Tolerance bands and persistence levels 2–4
+  added no consistency; the continuous `dist` already encodes "how far above" the average.
+- `BIN_DIST = False` — supervised binning overfits (train R² up, test R² down).
+- Bearish `signal_down`/`persist_down` dummies were implemented, tested, and **reverted**
+  (commit `3fae6cf`) — they did not help.
+- **Central honest result:** the pooled panel moves test R² from clearly negative to ≈0. The model
+  stopped being *worse* than predicting the mean, but `mma` alone creates **no edge**. Directional
+  accuracy of ~0.6–0.68 is a base-rate mirage (these blue chips mostly rose) — read the printed
+  per-class precision/recall, not the accuracy.
+- **⚠️ That verdict is about the LINEAR conditional mean over ALL days — and only that.** Finding L
+  (`extremos.py`, GGBR4, 26 years) shows that **conditioning on the tails** there *is* signal: an
+  out-of-sample monotonic gradient (+5.5% at the most-negative decile → −1.9% at the most-positive),
+  16 independent episodes, CIs excluding zero. R² measures variance explained across the whole
+  sample, so an effect living in 10% of days barely moves it. Do not read "mma does not predict the
+  mean return" as "mma says nothing" — the second claim is now **refuted**. See `PLAN.md` §Achado L,
+  including its three caveats (short window carries the evidence, not w90/w200; recent-era
+  dependence; possibly a risk premium rather than an anomaly).
 
 ## Python environment
 
 The project uses [`uv`](https://docs.astral.sh/uv/). On Windows PowerShell:
 
 ```powershell
-# Install uv (once)
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-
-# Activate the virtual environment
-.venv\Scripts\activate
-
-# Add dependencies, then freeze
-uv pip install <package>
-uv pip freeze > requirements.txt
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"   # install uv (once)
+.venv\Scripts\activate                # activate the venv
+uv pip install <package>              # add a dependency
+uv pip freeze > requirements.txt      # then freeze
 ```
+
+Stack: pandas, numpy, statsmodels (OLS + VIF), scikit-learn (trees, `classification_report`),
+yfinance (network, isolated), openpyxl (xlsx), matplotlib/graphviz (tree rendering).
 
 ## Commands
 
 `pyproject.toml` sets `pythonpath = ["src"]` and `testpaths = ["tests"]`, so pytest needs no flags.
 
 ```powershell
-uv run pytest                          # full suite (101 tests, no network — uses synthetic fixtures)
-uv run pytest tests/test_mma.py        # one file
-uv run pytest tests/test_mma.py::test_break_is_event_not_state      # one test
+uv run pytest                          # full suite (44 tests, offline — synthetic fixtures)
+uv run pytest tests/test_run_mma_ml.py # one file
 uv run pytest -k persist               # tests matching an expression
+uv run pytest tests/test_ml_model.py::test_standardize_uses_train_stats_only -v   # one test
 
-# Run the real pipeline (downloads prices via yfinance, sweeps the config.INDICATORS roster,
-# writes src/output/*.xlsx — with MULTI_TICKER=True, only summary_ALL.xlsx, and the run takes
-# a while: ~70 tickers × 9 indicators). Needs src on PYTHONPATH:
-$env:PYTHONPATH="src"; uv run python -m robusta.run_all
+# Real pipeline: downloads prices, builds mma features, fits OLS per horizon, writes src/output/*.xlsx.
+# `-m` needs src on PYTHONPATH (pytest's pythonpath setting does not apply); run from the project root:
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.run_mma_ml
 ```
 
-The test suite is offline by design (network is confined to `data.py`, which is not unit-tested).
-Follow TDD for new work, per the behavioral guidelines below.
+Tests mirror modules one-to-one (`tests/test_<module>.py`); add a test file alongside any new module.
 
 ## Project rules
 
-- **Não faça alterações** em `planning/PROJECT_BUILDING.md`. Todas as decisões vivem em `planning/PLAN.MD`
-- Toda a documentação estará em `planning` directory e o key document is PLAN.md
-- Toda função com docstring explicando, nesta ordem: por que a função existe (o problema que ela resolve / o motivo de ser função separada); a lógica do input ao output, em fases numeradas (Entrada → Fase 1 → Fase 2 → … → Saída), descrevendo o que cada bloco transforma. Além disso, toda linha de código comentada — inclusive as que parecem óbvias.
+- **Não faça alterações** em `planning/PROJECT_BUILDING.md`. Todas as decisões vivem em `planning/PLAN.md`.
+- Toda a documentação estará em `planning/` e o key document is PLAN.md.
+- Toda função com docstring explicando, nesta ordem: por que a função existe (o problema que ela
+  resolve / o motivo de ser função separada); a lógica do input ao output, em fases numeradas
+  (Entrada → Fase 1 → Fase 2 → … → Saída), descrevendo o que cada bloco transforma. Além disso,
+  **toda linha de código comentada** — inclusive as que parecem óbvias.
+- Docstrings, inline comments, console output, and xlsx column names are in **Portuguese**; keep
+  writing them in Portuguese. Identifiers and column keys stay as-is (`mma_dist_w50`, `ret_20d`).
+- Column-name convention is locked and used across every module: value (not a feature) `mma_w{w}`;
+  features `mma_state_w{w}_t{tol}`, `mma_signal_w{w}_t{tol}`, `mma_persist_w{w}_t{tol}_k{k}` (Int8),
+  `mma_dist_w{w}`, `mma_slope_w{w}` (float); target `ret_{h}d` (float).
+- Work on a branch, never on `main` (current: `feat/mma-ml`).

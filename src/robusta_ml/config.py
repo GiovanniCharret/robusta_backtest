@@ -1,0 +1,230 @@
+"""Configuration module for the ML pipeline.
+
+This module centralizes all tunable parameters for the technical indicator
+model-building system. It exists to:
+  1. Define a single source of truth for all hyperparameters and dataset
+     choices (ticker, period, parameter grids).
+  2. Allow reproducible runs without editing code — change only this file
+     to retrain with different settings.
+  3. Separate configuration (data and parameters) from logic (modeling,
+     evaluation), making the pipeline logic agnostic to specific values.
+
+Every constant here must be documented and must trace directly to either
+the legacy ROBUSTA notebook's effective parameters or deliberate design
+choices for the ML rebuild.
+"""
+
+# ============================================================================
+# Data source and time window
+# ============================================================================
+
+# Primary ticker to analyze (B3 code without suffix; suffix added at download)
+TICKER = "GGBR4"
+
+# Multi-ticker POOLED panel: fit one model on all tickers' rows stacked together.
+# Split is done PER ticker (train = each one's old 80%, test = recent 20%, embargo=h)
+# then pooled, so no future of any ticker leaks into training. dist/slope are scale-free
+# ratios, so cross-ticker pooling is meaningful.
+MULTI_TICKER = True
+
+# Tickers pooled when MULTI_TICKER is True (B3 codes without suffix)
+TICKERS = ["GGBR4", "VALE3", "PETR4", "ITUB4"]
+
+# Suffix applied to ticker when downloading from yfinance (B3 convention)
+TICKER_SUFFIX = ".SA"
+
+# Historical lookback period for price data (yfinance format: e.g., "10y", "5y")
+PERIOD = "10y"
+
+# ============================================================================
+# Technical indicator parameter grids
+# ============================================================================
+
+# Moving average window lengths (days) for mma/mme indicators
+# Common choices: 10 (short), 26 (medium-fast), 50 (medium), 200 (long)
+WINDOWS = [10, 26, 50, 200]
+
+# Tolerance band width for the mma break (as fraction of price)
+# Reduced to [0.0] by user decision (2026-08-11): tol bands added no consistency —
+# the continuous `dist` feature (Close/mma - 1) already encodes "how far above" the
+# average, making discrete tol thresholds redundant. Do not re-add tol variants.
+TOLS = [0.0]
+
+# Persistence levels (k) to emit as one-shot dummies after a genuine onset.
+# Reduced to [1] by user decision (2026-08-11): only the next-day break confirmation
+# (onset held one more day) is kept as legitimate; persist 2-4 added no consistency.
+# The raw break (`signal`, = persist 0) is always emitted regardless of this list.
+PERSISTS = [1]
+
+# ============================================================================
+# Prediction and evaluation parameters
+# ============================================================================
+
+# Prediction horizons (days ahead) for forward-return labels
+# 20 days: ~1 month; 45: ~2 months; 90: ~3-4 months (trading calendar)
+HORIZONS = [20, 45, 90]
+
+# Lookback window (days) for computing slope/trend features
+# 5 days is typical for short-term momentum in daily data
+SLOPE_LAG = 5
+
+# Minimum number of signal onsets required to fit a model (sanity check)
+# Prevents overfitting on sparse events; 5 is conservative
+MIN_EVENTS = 5
+
+# ============================================================================
+# Model training and selection parameters
+# ============================================================================
+
+# Fraction of data to reserve for holdout testing (0.2 = 20% test, 80% train)
+TEST_FRAC = 0.2
+
+# Maximum Variance Inflation Factor threshold for multicollinearity checks
+# VIF > 10 indicates problematic redundancy; used for feature selection
+VIF_THRESHOLD = 10.0
+
+# Maximum absolute correlation between features to retain both (redundancy)
+# Correlations above threshold trigger feature removal; 0.8 is standard
+CORR_THRESHOLD = 0.8
+
+# Whether to standardize (z-score) dummy variable features before modeling
+# True: standardized (mean 0, std 1); False: raw 0/1 values
+STANDARDIZE_DUMMIES = True
+
+# ============================================================================
+# Supervised binning of mma_dist (experiment)
+# ============================================================================
+
+# Replace each continuous mma_dist_w{W} with one-hot bins whose cut points are
+# found by a shallow DecisionTreeClassifier (target = direction), fit on TRAIN
+# only. Toggle to compare binned vs continuous dist. See src/robusta_ml/binning.py.
+# Default False: the experiment showed it overfits (worse OOS). Flip to True to revisit.
+BIN_DIST = False
+
+# Max leaf nodes of the per-dist classifier → at most (max_leaf-1) cuts / max_leaf bins
+DIST_BINS_MAX_LEAF = 3
+
+# Minimum fraction of TRAIN samples per leaf (guards against tiny, overfit bins)
+DIST_BIN_MIN_LEAF = 0.05
+
+# ============================================================================
+# Comparação OLS vs. rede neural (MLP) — experimento didático (mlp_compare.py)
+# ============================================================================
+
+# Tamanho das camadas escondidas do MLPRegressor (sklearn). (8,) = uma camada de
+# 8 neurônios — pequena de propósito: poucas features e amostra curta, então uma
+# rede grande decoraria o treino. Compara a OLS (linear) com uma não-linearidade leve.
+MLP_HIDDEN = (8,)
+
+# Regularização L2 (alpha) do MLP. Penaliza pesos grandes para conter o overfit —
+# essencial aqui, senão a rede infla o R² de treino e despenca no teste.
+MLP_ALPHA = 0.01
+
+# Máximo de iterações do otimizador (solver='lbfgs', bom para amostras pequenas).
+MLP_MAX_ITER = 2000
+
+# Semente do MLP (pesos iniciais aleatórios) — fixa para tornar a comparação reprodutível.
+MLP_RANDOM_STATE = 42
+
+# ============================================================================
+# Varredura de janelas de mma — experimento didático (sweep_windows.py)
+# ============================================================================
+
+# Janelas varridas UMA A UMA (um modelo por janela) para checar se ALGUMA escapa do R²≈0.
+# [3..200] denso: janelas vizinhas são ~99% correlacionadas, então NÃO entram juntas num modelo
+# só (a poda de VIF colapsaria) — cada uma gera seu próprio OLS + árvore. Ver sweep_windows.py.
+SWEEP_WINDOWS = list(range(3, 201))
+
+# Profundidade da DecisionTreeRegressor rasa ajustada por janela (2º modelo, ao lado do OLS).
+# Rasa de propósito: particiona a dist em poucos cortes; funda demais decoraria o treino.
+SWEEP_TREE_MAX_DEPTH = 3
+
+# ============================================================================
+# Afastamento EXTREMO da mma — hipótese do usuário (extremos.py)
+# ============================================================================
+
+# Janelas usadas no estudo de eventos extremos. Inclui 90 e 200 (as que o usuário citou:
+# "geralmente 90 ou 200"); as curtas servem à estrutura a termo (quantas janelas estão
+# extremas ao mesmo tempo). Independente de WINDOWS, que rege o pipeline OLS.
+EXTREMOS_WINDOWS = [26, 50, 90, 200]
+
+# Janela do desvio-padrão MÓVEL usado para normalizar a dist (z = dist / desvio móvel).
+# 252 ≈ um ano de pregão: "afastar demais" é relativo à dispersão típica recente, não a um
+# número fixo. Só usa passado, então não vaza futuro.
+EXTREMOS_VOL_LAG = 252
+
+# Nº de faixas (decis = 10) em que o z-score é fatiado. Cortes = quantis do TREINO.
+EXTREMOS_N_FAIXAS = 10
+
+# Reamostragens do bootstrap por blocos (IC do retorno médio por faixa).
+# Blocos do tamanho do horizonte corrigem a sobreposição dos retornos futuros, que
+# tornaria o IC ingênuo otimista demais.
+EXTREMOS_N_BOOT = 2000
+
+# Semente do bootstrap — resultado reprodutível entre execuções.
+EXTREMOS_SEMENTE = 42
+
+# Tickers do estudo de extremos. GGBR4, USIM5 e CSNA3 são as três siderúrgicas da B3 — MESMO
+# SEGMENTO de propósito: é uma replicação TRANSVERSAL. Se o gradiente dos decis aparecer nas três,
+# é estrutura setorial; se só na GGBR4, foi sorte de um papel. Cada ticker roda seu próprio estudo
+# (não é pooling), e uma aba comparativa põe os três lado a lado.
+# Rodada de 22/08/2026: siderurgia + bancos NA MESMA JANELA, para comparar setores de volatilidade
+# muito diferente (siderúrgicas ~50% ao ano, bancos 33%-41%). Ver o pré-registro em planning/PLAN.md.
+EXTREMOS_TICKERS = ["GGBR4", "USIM5", "CSNA3", "ITUB4", "BBDC4", "BBAS3", "SANB11"]
+
+# Agrupamento setorial, só para o placar comparativo impresso no fim da execução.
+EXTREMOS_GRUPOS = {"siderurgia": ["GGBR4", "USIM5", "CSNA3"],
+                   "bancos": ["ITUB4", "BBDC4", "BBAS3", "SANB11"]}
+
+# Início FIXO da janela de teste (pré-registro de 22/08/2026). Data em calendário, e não corte
+# percentual: os históricos começam em anos diferentes, então a fração daria a cada papel uma janela
+# distinta e as derivas não seriam comparáveis. 2021-01-01 porque a ORDENAÇÃO A do usuário é datada
+# do fim de 2020 — a previsão precisa anteceder a janela medida.
+EXTREMOS_INICIO_TESTE = "2021-01-01"
+
+# As duas ordenações previstas pelo usuário, do MELHOR para o PIOR (qualidade de gestão + baixa
+# alavancagem). Registradas em planning/PLAN.md ANTES de qualquer resultado ser observado.
+# A = como ele via as empresas no fim de 2020 (previsão real, antecede a janela de teste).
+# B = como as vê hoje (contaminada pelo desfecho; serve de controle interno).
+EXTREMOS_ORDENACAO_A = ["PETR4", "VALE3", "BBDC4", "ITUB4", "NATU3", "BRKM5", "MRVE3", "KLBN11"]
+EXTREMOS_ORDENACAO_B = ["ITUB4", "VALE3", "PETR4", "BBDC4", "KLBN11", "MRVE3", "NATU3", "BRKM5"]
+
+# Janelas varridas na busca do gradiente dos decis (sweep_decis.py). Vai de 3 a 200 como a varredura
+# linear, para que as duas sejam comparáveis: lá o coeficiente de determinação ficou em ~0 no
+# espectro inteiro; aqui a pergunta é onde o GRADIENTE dos decis é máximo.
+SWEEP_DECIS_WINDOWS = list(range(3, 201))
+
+# Histórico baixado SÓ para este estudo (item 5.2 do backlog). "max" = tudo que a fonte tem.
+# Deliberadamente separado de PERIOD ("10y", que rege o pipeline OLS): eventos extremos são raros
+# e vinham de 1 único episódio no teste com 10 anos; mais história = mais episódios independentes,
+# que é a única saída real para o n≈1. Mudar o PERIOD global alteraria silenciosamente o pipeline.
+EXTREMOS_PERIOD = "max"
+
+# ============================================================================
+# Output and logging
+# ============================================================================
+
+# Directory for writing analysis results (xlsx summaries, plots, diagnostics)
+# Relative to project root; created if missing
+OUTPUT_DIR = "src/output"
+
+# ============================================================================
+# Tela de distribuição (src/distribuicao/gerar_tela.py)
+# ============================================================================
+
+# Janela da média móvel usada na tela diária. 90 fica na faixa em que o gradiente dos decis se
+# mostrou mais forte nos horizontes curtos, e é uma das duas que o usuário apontou por experiência.
+DIST_JANELA = 90
+
+# Horizonte reportado na tela, em pregões. 45 equilibra tamanho de efeito e número de episódios
+# independentes: em 90 dias o efeito é maior, mas sobram poucos episódios para sustentá-lo.
+DIST_HORIZONTE = 45
+
+# Papel tratado como LEITURA MESTRA. O efeito medido é de mercado inteiro, então o índice vem
+# antes dos papéis individuais — que são detalhamento dele, não apostas independentes.
+DIST_INDICE = "BOVA11"
+
+# Quantos papéis a tabela exibe. Uma tabela com os 41 aprovados polui a leitura e sugere 41
+# oportunidades independentes, que é justamente o erro que a página tenta evitar. Ordenados por
+# decil, desempate pela força da evidência.
+DIST_TOP_N = 5
