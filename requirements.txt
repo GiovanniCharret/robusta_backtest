@@ -43,6 +43,7 @@ six==1.17.0
 soupsieve==2.8.4
 statsmodels==0.14.6
 threadpoolctl==3.6.0
+tqdm==4.70.0
 typing-extensions==4.15.0
 tzdata==2026.2
 urllib3==2.7.0

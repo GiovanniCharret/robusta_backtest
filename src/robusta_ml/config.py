@@ -223,3 +223,8 @@ DIST_HORIZONTE = 45
 # Papel tratado como LEITURA MESTRA. O efeito medido é de mercado inteiro, então o índice vem
 # antes dos papéis individuais — que são detalhamento dele, não apostas independentes.
 DIST_INDICE = "BOVA11"
+
+# Quantos papéis a tabela exibe. Uma tabela com os 41 aprovados polui a leitura e sugere 41
+# oportunidades independentes, que é justamente o erro que a página tenta evitar. Ordenados por
+# decil, desempate pela força da evidência.
+DIST_TOP_N = 5
