@@ -48,6 +48,16 @@ jobs:
         working-directory: src/distribuicao
         run: python gerar_tela.py
 
+      # Sem esta conferência, uma saída no lugar errado vira um 404 no site — falha silenciosa, que
+      # só aparece quando alguém abre a página. Aqui vira erro no log, com a árvore impressa.
+      - name: Conferir o que será publicado
+        run: |
+          echo "conteúdo de src/distribuicao/saida:"
+          find src/distribuicao/saida -maxdepth 2 | sort
+          test -f src/distribuicao/saida/index.html \
+            || { echo "::error::index.html não está na raiz da pasta publicada"; exit 1; }
+          echo "planilhas: $(ls src/distribuicao/saida/dados/*.xlsx | wc -l)"
+
       - uses: actions/configure-pages@v5
 
       # A pasta inteira, não só o index.html: os botões de download apontam para dados/.
