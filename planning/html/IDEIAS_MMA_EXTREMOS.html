@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideias — testar o afastamento extremo da mma (GGBR4)</title>
+<style>
+  :root {
+    --ivory:#FAF9F5; --paper:#FFFFFF; --slate:#141413;
+    --clay:#D97757; --clay-d:#B85C3E; --clay-bg:#FDF6F2;
+    --oat:#E3DACC;
+    --olive:#788C5D; --olive-d:#5E7047; --olive-bg:#F1F5EA;
+    --ice:#5F7A8A; --ice-d:#4A626F; --ice-bg:#EDF2F5;
+    --g100:#F0EEE6; --g200:#E6E3DA; --g300:#D1CFC5; --g500:#87867F; --g700:#3D3D3A;
+    --serif: ui-serif, Georgia, "Times New Roman", Times, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ivory); color:var(--slate);
+         font-family:var(--sans); line-height:1.62; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width: 880px; margin:0 auto; padding:0 24px 260px; }
+
+  header.topo { padding:56px 0 10px; }
+  .eyebrow { font-family:var(--mono); font-size:12px; letter-spacing:.12em;
+             text-transform:uppercase; color:var(--g500); margin-bottom:16px; }
+  h1 { font-family:var(--serif); font-size:36px; line-height:1.18; margin:0 0 14px;
+       font-weight:600; letter-spacing:-0.01em; }
+  .lede { font-size:16px; color:var(--g700); max-width:70ch; margin:0 0 6px; }
+  .lede b { color:var(--slate); }
+
+  .tese { border:1px solid var(--oat); background:var(--clay-bg); border-radius:10px;
+          padding:18px 20px; margin:26px 0 6px; }
+  .tese .r { font-family:var(--mono); font-size:11px; letter-spacing:.08em;
+             text-transform:uppercase; color:var(--clay-d); margin-bottom:8px; }
+  .tese p { font-family:var(--serif); font-size:16px; font-style:italic;
+            color:var(--g700); margin:0; max-width:none; }
+
+  .placar { display:flex; gap:10px; flex-wrap:wrap; margin:26px 0 6px; }
+  .placar div { flex:1; min-width:150px; padding:14px 16px; border:1px solid var(--g200);
+                border-radius:10px; background:var(--paper); }
+  .placar .n { font-family:var(--serif); font-size:28px; line-height:1.1; }
+  .placar .r { font-family:var(--mono); font-size:11px; letter-spacing:.08em;
+               text-transform:uppercase; color:var(--g500); margin-top:6px; }
+
+  .divider { display:flex; align-items:center; gap:16px; margin:46px 0 20px;
+             font-family:var(--mono); font-size:12px; letter-spacing:.12em;
+             text-transform:uppercase; color:var(--g500); }
+  .divider::before, .divider::after { content:""; flex:1; height:1px; background:var(--g300); }
+
+  .porque { border:1px solid var(--g200); border-radius:10px; background:var(--paper);
+            padding:20px 22px; margin-bottom:18px; }
+  .porque h3 { font-family:var(--serif); font-size:20px; margin:0 0 12px; font-weight:600; }
+  .porque ol { margin:0; padding-left:20px; }
+  .porque li { font-size:14.5px; color:var(--g700); margin-bottom:11px; max-width:72ch; }
+  .porque li b { color:var(--slate); }
+
+  .grupo-cab { margin:38px 0 16px; }
+  .grupo-cab h2 { font-family:var(--serif); font-size:25px; margin:0 0 6px; font-weight:600; }
+  .grupo-cab p { font-size:14px; color:var(--g500); margin:0; max-width:72ch; }
+
+  .cartao { border:1px solid var(--g200); border-left:3px solid var(--g300);
+            border-radius:10px; background:var(--paper); padding:20px 22px; margin-bottom:18px; }
+  .cartao.st-testar { border-left-color:var(--olive); }
+  .cartao.st-icebox { border-left-color:var(--clay); }
+  .cartao.st-comentario { border-left-color:var(--ice); }
+
+  .cab { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .num { font-family:var(--mono); font-size:11px; letter-spacing:.08em;
+         color:var(--clay-d); background:var(--clay-bg);
+         border:1px solid var(--oat); border-radius:99px; padding:3px 10px; }
+  h3.titulo { font-family:var(--serif); font-size:20px; margin:0; font-weight:600; }
+  .estado { font-family:var(--mono); font-size:11px; padding:2px 9px; border-radius:99px;
+            margin-left:auto; color:var(--g500); border:1px solid transparent; }
+  .estado.s-testar { color:var(--olive-d); background:var(--olive-bg); border-color:var(--olive); }
+  .estado.s-icebox { color:var(--clay-d); background:var(--clay-bg); border-color:var(--clay); }
+  .estado.s-comentario { color:var(--ice-d); background:var(--ice-bg); border-color:var(--ice); }
+
+  .rec { display:inline-block; font-family:var(--mono); font-size:10.5px; letter-spacing:.08em;
+         text-transform:uppercase; color:var(--olive-d); background:var(--olive-bg);
+         border:1px solid var(--olive); border-radius:4px; padding:2px 8px; margin-bottom:10px; }
+
+  p { margin:0 0 11px; font-size:14.5px; color:var(--g700); max-width:72ch; }
+  p b { color:var(--slate); }
+  code { font-family:var(--mono); font-size:12.5px; background:var(--g100);
+         padding:1px 5px; border-radius:4px; }
+
+  .onde { background:var(--ice-bg); border:1px solid var(--ice); border-radius:8px;
+          padding:11px 14px; margin:14px 0 0; font-size:13.5px; color:var(--ice-d); }
+  .onde b { color:var(--ice-d); }
+  .onde code { background:var(--paper); }
+
+  .tri { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:16px 0 10px;
+         padding-top:14px; border-top:1px dashed var(--g300); }
+  .tri label { display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+               font-size:13.5px; padding:5px 13px; border:1px solid var(--g300);
+               border-radius:99px; background:var(--paper); user-select:none; }
+  .tri label:hover { border-color:var(--g500); }
+  .tri input { accent-color:var(--slate); margin:0; }
+  .tri label:has(input:checked) { border-color:var(--slate); background:var(--slate); color:var(--ivory); }
+  .limpa-um { margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--g500);
+              background:none; border:none; cursor:pointer; text-decoration:underline; padding:4px; }
+  .limpa-um:hover { color:var(--slate); }
+
+  textarea.cmt { width:100%; min-height:44px; resize:vertical; overflow:hidden;
+                 font-family:var(--sans); font-size:13.5px; line-height:1.55; color:var(--slate);
+                 background:var(--ivory); border:1px solid var(--g300); border-radius:8px;
+                 padding:9px 12px; }
+  textarea.cmt:focus { outline:none; border-color:var(--ice); background:var(--paper); }
+  textarea.cmt::placeholder { color:var(--g500); }
+
+  .limite { border:1px solid var(--clay); border-left:3px solid var(--clay);
+            background:var(--clay-bg); border-radius:10px; padding:20px 22px; margin-bottom:18px; }
+  .limite h3 { font-family:var(--serif); font-size:20px; margin:0 0 12px; font-weight:600;
+               color:var(--clay-d); }
+
+  .geral { border:1px solid var(--g200); border-radius:10px; background:var(--paper);
+           padding:20px 22px; margin-bottom:18px; }
+  .geral h3 { font-family:var(--serif); font-size:20px; margin:0 0 6px; font-weight:600; }
+
+  .barra { position:fixed; left:0; right:0; bottom:0; background:var(--paper);
+           border-top:1px solid var(--g300); padding:12px 24px 14px; z-index:20;
+           box-shadow:0 -6px 24px rgba(20,20,19,.07); }
+  .barra-inner { max-width:880px; margin:0 auto; }
+  .barra-topo { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:9px; }
+  .contadores { display:flex; gap:16px; flex-wrap:wrap; font-family:var(--mono);
+                font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--g500); }
+  .contadores b { font-family:var(--serif); font-size:15px; color:var(--slate);
+                  letter-spacing:0; margin-left:3px; }
+  .espaco { margin-left:auto; display:flex; gap:8px; }
+  .acao { font-family:var(--sans); font-size:13px; padding:7px 16px; border-radius:8px;
+          border:1px solid var(--slate); background:var(--slate); color:var(--ivory);
+          cursor:pointer; }
+  .acao:hover { background:#000; }
+  .acao.secundaria { background:var(--paper); color:var(--g700); border-color:var(--g300); }
+  .acao.secundaria:hover { border-color:var(--g500); background:var(--g100); }
+  .previa { font-family:var(--mono); font-size:11.5px; line-height:1.5; color:var(--g700);
+            background:var(--ivory); border:1px solid var(--g200); border-radius:8px;
+            padding:10px 12px; margin:0; max-height:132px; overflow:auto; white-space:pre-wrap; }
+
+  footer { margin-top:44px; padding-top:20px; border-top:1px solid var(--g300);
+           font-size:13px; color:var(--g500); max-width:72ch; }
+  footer code { background:var(--g100); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="topo">
+  <div class="eyebrow">Companion de leitura · rebuild ROBUSTA · 22 ago 2026</div>
+  <h1>O que ainda dá para testar sobre o afastamento extremo da mma</h1>
+  <p class="lede">Vista da minha resposta no chat de <b>22/08/2026</b>, sobre a sua hipótese empírica.
+  Escopo travado: <b>só mma, só GGBR4</b> — sem outros indicadores, sem outros tickers.
+  Marque cada ideia e copie a resposta no rodapé.</p>
+
+  <div class="tese">
+    <div class="r">A afirmação em teste</div>
+    <p>“Quando uma empresa está se afastando demais da mmaX, geralmente 90 ou 200, algo relevante
+    está acontecendo. Para a GGBR4, que é uma ótima empresa, bem administrada: se ela se afasta
+    negativamente da mma, é sinal de que algo no macro aconteceu — ou um mero ruído que abre
+    oportunidade.”</p>
+  </div>
+
+  <div class="placar">
+    <div><div class="n">14</div><div class="r">ideias listadas</div></div>
+    <div><div class="n">5</div><div class="r">grupos</div></div>
+    <div><div class="n">3</div><div class="r">recomendadas para começar</div></div>
+  </div>
+</header>
+
+<div class="divider">Por que a hipótese sobreviveu aos nossos testes</div>
+
+<div class="porque">
+  <h3>O R²≈0 não contradiz a sua afirmação</h3>
+  <ol>
+    <li><b>Testamos a média condicional; você está falando das caudas.</b> O OLS pergunta “a
+    <code>dist</code> prevê o retorno médio, linearmente, em <i>todos</i> os dias?”. Você está
+    falando dos ~2% de dias em que a <code>dist</code> é extrema. Mesmo que esses dias tenham
+    comportamento fortíssimo, são ~50 linhas em ~2.500 — o R² global mal se move.
+    <b>A métrica está cega para o que você descreve.</b></li>
+    <li><b>Sua própria frase descreve uma mistura — e mistura zera a média.</b> Se metade dos
+    eventos extremos continua caindo (macro) e metade reverte (ruído/oportunidade), o retorno médio
+    condicional é <i>exatamente zero</i> e o R² é zero — mas há estrutura enorme ali. Nosso teste
+    não distingue os dois casos; ele os soma e vê nada. Este é o argumento mais forte a seu favor.</li>
+    <li><b>“Afastar demais” é não-linear (em U ou taco de hóquei); o OLS ajusta uma reta.</b> Uma
+    reta passando por um U dá inclinação ~0. A árvore poderia pegar isso, mas foi treinada para
+    minimizar erro em <i>todos</i> os dias, então gastou a profundidade no miolo, onde estão 98%
+    das linhas.</li>
+  </ol>
+</div>
+
+<div class="divider">Grupo 1 — Redefinir “demais”</div>
+
+<div class="grupo-cab">
+  <h2>Grupo 1</h2>
+  <p>Provavelmente o ponto mais importante: a palavra “demais” precisa de uma definição operacional
+  antes de qualquer teste.</p>
+</div>
+
+<div class="cartao" id="c1.1">
+  <div class="cab">
+    <span class="num">1.1</span>
+    <h3 class="titulo">Normalizar a distância pela dispersão típica</h3>
+    <span class="estado" data-estado="1.1"></span>
+  </div>
+  <div class="rec">recomendada para começar</div>
+  <p><code>dist / desvio-padrão móvel da dist</code>. “Afastar demais” é relativo: −12% num período
+  calmo é evento; em 2020 é terça-feira. Isso é o z-score da distância — ainda 100% derivado da
+  mma, e é a operacionalização honesta da palavra “demais”.</p>
+  <div class="tri">
+    <label><input type="radio" name="r1.1" data-n="1.1" value="Testar"> Testar</label>
+    <label><input type="radio" name="r1.1" data-n="1.1" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="1.1">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="1.1" data-rotulo="1.1 · normalizar dist pela dispersão"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="cartao" id="c1.2">
+  <div class="cab">
+    <span class="num">1.2</span>
+    <h3 class="titulo">Percentil histórico em vez de valor absoluto</h3>
+    <span class="estado" data-estado="1.2"></span>
+  </div>
+  <p>Definir evento como “<code>dist_w200</code> abaixo do percentil 5/2/1 do <b>treino</b>”. Evita
+  escolher um limiar arbitrário a dedo — o que seria p-hacking.</p>
+  <div class="tri">
+    <label><input type="radio" name="r1.2" data-n="1.2" value="Testar"> Testar</label>
+    <label><input type="radio" name="r1.2" data-n="1.2" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="1.2">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="1.2" data-rotulo="1.2 · percentil histórico"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="divider">Grupo 2 — Medir o evento, não a série toda</div>
+
+<div class="grupo-cab">
+  <h2>Grupo 2</h2>
+  <p>Trocar a métrica: R² é a métrica errada para evento raro.</p>
+</div>
+
+<div class="cartao" id="c2.1">
+  <div class="cab">
+    <span class="num">2.1</span>
+    <h3 class="titulo">Curva de decis</h3>
+    <span class="estado" data-estado="2.1"></span>
+  </div>
+  <div class="rec">recomendada para começar · o teste mais barato e mais revelador</div>
+  <p>Fatiar <code>dist_w200</code> em decis (cortes só no treino) e plotar o <b>retorno médio futuro
+  por decil, com intervalo de confiança</b>. Se existir taco de hóquei — só o decil extremo negativo
+  se destaca — aparece imediatamente, e explica por que a reta do OLS não viu nada.</p>
+  <div class="tri">
+    <label><input type="radio" name="r2.1" data-n="2.1" value="Testar"> Testar</label>
+    <label><input type="radio" name="r2.1" data-n="2.1" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="2.1">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="2.1" data-rotulo="2.1 · curva de decis"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="cartao" id="c2.2">
+  <div class="cab">
+    <span class="num">2.2</span>
+    <h3 class="titulo">Event study</h3>
+    <span class="estado" data-estado="2.2"></span>
+  </div>
+  <p>Isolar os N dias extremos e olhar a <b>distribuição completa</b> dos retornos futuros (média,
+  mediana, taxa de acerto, dispersão) contra a base incondicional. Sem R².</p>
+  <div class="tri">
+    <label><input type="radio" name="r2.2" data-n="2.2" value="Testar"> Testar</label>
+    <label><input type="radio" name="r2.2" data-n="2.2" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="2.2">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="2.2" data-rotulo="2.2 · event study"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="cartao" id="c2.3">
+  <div class="cab">
+    <span class="num">2.3</span>
+    <h3 class="titulo">Testar assimetria explicitamente</h3>
+    <span class="estado" data-estado="2.3"></span>
+  </div>
+  <p>Comparar o decil extremo <b>negativo</b> com o extremo <b>positivo</b>. Sua tese é
+  especificamente sobre o lado negativo.</p>
+  <div class="tri">
+    <label><input type="radio" name="r2.3" data-n="2.3" value="Testar"> Testar</label>
+    <label><input type="radio" name="r2.3" data-n="2.3" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="2.3">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="2.3" data-rotulo="2.3 · assimetria neg vs pos"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="divider">Grupo 3 — Separar “macro” de “ruído” usando só a mma</div>
+
+<div class="grupo-cab">
+  <h2>Grupo 3</h2>
+  <p>O coração da sua hipótese. Sem outros tickers/indicadores, ainda dá para construir
+  discriminadores legítimos.</p>
+</div>
+
+<div class="cartao" id="c3.1">
+  <div class="cab">
+    <span class="num">3.1</span>
+    <h3 class="titulo">Inclinação da própria mma no momento do evento</h3>
+    <span class="estado" data-estado="3.1"></span>
+  </div>
+  <div class="rec">recomendada para começar</div>
+  <p>A <code>mma200</code> ainda está subindo (queda = mergulho dentro de tendência de alta →
+  oportunidade) ou já virou para baixo (quebra confirmada → macro)? É mma pura e é o melhor proxy
+  de regime disponível dentro da restrição.</p>
+  <div class="tri">
+    <label><input type="radio" name="r3.1" data-n="3.1" value="Testar"> Testar</label>
+    <label><input type="radio" name="r3.1" data-n="3.1" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="3.1">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="3.1" data-rotulo="3.1 · inclinação da mma como regime"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="cartao" id="c3.2">
+  <div class="cab">
+    <span class="num">3.2</span>
+    <h3 class="titulo">Velocidade do afastamento</h3>
+    <span class="estado" data-estado="3.2"></span>
+  </div>
+  <p>Quantos dias a <code>dist</code> levou de ~0 até o extremo. Colapso rápido (choque/pânico) vs.
+  erosão lenta (deterioração estrutural) — fenômenos diferentes, desfechos diferentes.</p>
+  <div class="tri">
+    <label><input type="radio" name="r3.2" data-n="3.2" value="Testar"> Testar</label>
+    <label><input type="radio" name="r3.2" data-n="3.2" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="3.2">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="3.2" data-rotulo="3.2 · velocidade do afastamento"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="cartao" id="c3.3">
+  <div class="cab">
+    <span class="num">3.3</span>
+    <h3 class="titulo">Duração / persistência no extremo</h3>
+    <span class="estado" data-estado="3.3"></span>
+  </div>
+  <p>Quantos dias consecutivos ficou abaixo do limiar. Espeto de um dia vs. regime de três meses.</p>
+  <div class="tri">
+    <label><input type="radio" name="r3.3" data-n="3.3" value="Testar"> Testar</label>
+    <label><input type="radio" name="r3.3" data-n="3.3" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="3.3">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="3.3" data-rotulo="3.3 · duração no extremo"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="cartao" id="c3.4">
+  <div class="cab">
+    <span class="num">3.4</span>
+    <h3 class="titulo">Estrutura a termo dos afastamentos</h3>
+    <span class="estado" data-estado="3.4"></span>
+  </div>
+  <p>Só a <code>w200</code> está extrema, ou a <code>w50</code> e a <code>w26</code> também? O
+  padrão de concordância entre janelas descreve a “forma” do evento.</p>
+  <div class="onde"><b>Nota honesta do documento de origem:</b> um teste de macro <i>de verdade</i>
+  precisaria do índice (BOVA11) para separar “o mercado caiu” de “só a GGBR4 caiu”. Está fora do
+  escopo que você fixou — mas é o passo natural seguinte, e o mais decisivo do Grupo 3.</div>
+  <div class="tri">
+    <label><input type="radio" name="r3.4" data-n="3.4" value="Testar"> Testar</label>
+    <label><input type="radio" name="r3.4" data-n="3.4" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="3.4">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="3.4" data-rotulo="3.4 · estrutura a termo entre janelas"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="divider">Grupo 4 — Trocar o alvo</div>
+
+<div class="grupo-cab">
+  <h2>Grupo 4</h2>
+  <p>Talvez a melhor reformulação: “oportunidade” não é retorno em horizonte fixo.</p>
+</div>
+
+<div class="cartao" id="c4.1">
+  <div class="cab">
+    <span class="num">4.1</span>
+    <h3 class="titulo">Tempo até reencontrar a média</h3>
+    <span class="estado" data-estado="4.1"></span>
+  </div>
+  <p>Em vez de “retorno em 90 dias”, perguntar: <b>em quantos dias o preço volta à
+  <code>mma200</code>?</b> Se sua tese está certa, a resposta é curta em eventos de ruído e
+  longa/nunca em eventos macro. Alvo de sobrevivência, muito mais natural para “oportunidade”.</p>
+  <div class="tri">
+    <label><input type="radio" name="r4.1" data-n="4.1" value="Testar"> Testar</label>
+    <label><input type="radio" name="r4.1" data-n="4.1" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="4.1">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="4.1" data-rotulo="4.1 · tempo até reencontrar a média"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="cartao" id="c4.2">
+  <div class="cab">
+    <span class="num">4.2</span>
+    <h3 class="titulo">Probabilidade de recuperação em N dias</h3>
+    <span class="estado" data-estado="4.2"></span>
+  </div>
+  <p>Classificação binária, em vez de retorno contínuo.</p>
+  <div class="tri">
+    <label><input type="radio" name="r4.2" data-n="4.2" value="Testar"> Testar</label>
+    <label><input type="radio" name="r4.2" data-n="4.2" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="4.2">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="4.2" data-rotulo="4.2 · probabilidade de recuperação"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="cartao" id="c4.3">
+  <div class="cab">
+    <span class="num">4.3</span>
+    <h3 class="titulo">Drawdown máximo antes da recuperação</h3>
+    <span class="estado" data-estado="4.3"></span>
+  </div>
+  <p>“Compensa entrar?” depende de quanto ainda dói antes de melhorar. Captura o risco, não só o
+  retorno.</p>
+  <div class="tri">
+    <label><input type="radio" name="r4.3" data-n="4.3" value="Testar"> Testar</label>
+    <label><input type="radio" name="r4.3" data-n="4.3" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="4.3">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="4.3" data-rotulo="4.3 · drawdown antes da recuperação"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="divider">Grupo 5 — Rigor</div>
+
+<div class="grupo-cab">
+  <h2>Grupo 5</h2>
+  <p>O que impede o autoengano.</p>
+</div>
+
+<div class="cartao" id="c5.1">
+  <div class="cab">
+    <span class="num">5.1</span>
+    <h3 class="titulo">Teste de permutação para o evento</h3>
+    <span class="estado" data-estado="5.1"></span>
+  </div>
+  <p>Embaralhar o alvo e perguntar com que frequência o acaso produz o efeito observado no decil
+  extremo. Com amostra pequena isso deixa de ser opcional.</p>
+  <div class="tri">
+    <label><input type="radio" name="r5.1" data-n="5.1" value="Testar"> Testar</label>
+    <label><input type="radio" name="r5.1" data-n="5.1" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="5.1">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="5.1" data-rotulo="5.1 · teste de permutação"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="cartao" id="c5.2">
+  <div class="cab">
+    <span class="num">5.2</span>
+    <h3 class="titulo">Estender o histórico</h3>
+    <span class="estado" data-estado="5.2"></span>
+  </div>
+  <p><code>PERIOD = "max"</code> em vez de <code>"10y"</code>. Mesmo ticker, mesmo indicador — e é o
+  jeito mais direto de comprar poder estatístico para eventos raros.</p>
+  <div class="tri">
+    <label><input type="radio" name="r5.2" data-n="5.2" value="Testar"> Testar</label>
+    <label><input type="radio" name="r5.2" data-n="5.2" value="Icebox"> Icebox</label>
+    <button type="button" class="limpa-um" data-n="5.2">limpar</button>
+  </div>
+  <textarea class="cmt" data-n="5.2" data-rotulo="5.2 · estender histórico (PERIOD=max)"
+    placeholder="Ajuste, dúvida ou condição…"></textarea>
+</div>
+
+<div class="divider">O limite honesto</div>
+
+<div class="limite">
+  <h3>É possível que o teste não tenha potência para responder</h3>
+  <p>Eventos extremos são <b>poucos e agrupados</b>. Os 2% mais baixos de 2.500 dias são ~50 dias —
+  mas eles vêm em blocos (uma crise gera 30 dias seguidos), então o número de <b>episódios
+  independentes</b> pode ser 4 ou 5. Some os retornos futuros sobrepostos, e o resultado é: pode ser
+  que a conclusão honesta seja “não dá para saber com 1 ticker e 10 anos”. Isso não é fracasso — é o
+  motivo pelo qual o pooling e o histórico longo existem.</p>
+</div>
+
+<div class="divider">Minha recomendação</div>
+
+<div class="geral">
+  <h3>Se eu tivesse que escolher um caminho: 1.1 + 2.1 + 3.1</h3>
+  <p>Z-score da distância, curva de decis com IC, e a inclinação da mma como separador de regime.
+  Isso testa sua frase quase literalmente (“afastou demais” × “a tendência de fundo ainda está de
+  pé?”) num único experimento, e o gráfico de decis já mostra na hora se existe taco de hóquei ou
+  se é reta.</p>
+  <p style="margin-top:14px"><b>Observação geral / ordem de ataque</b> — este campo sempre entra na
+  resposta copiada, mesmo sem marcar nada acima:</p>
+  <textarea class="cmt geral-cmt" id="obsGeral"
+    placeholder="Ex.: concordo com o trio, mas começa pelo 4.1; ou: quero ver 2.1 antes de decidir o resto…"></textarea>
+</div>
+
+<footer>
+  Vista da resposta dada no chat em <b>22 de agosto de 2026</b>, sobre a hipótese do afastamento
+  extremo da mma. Este documento é uma <b>vista, não uma reescrita</b>: o texto de cada ideia é o
+  mesmo do original, condensado apenas onde indicado. Escopo travado em <code>mma</code> e
+  <code>GGBR4</code>, conforme você definiu. Nenhum experimento novo foi rodado para produzir esta
+  página.
+</footer>
+
+</div>
+
+<div class="barra">
+  <div class="barra-inner">
+    <div class="barra-topo">
+      <div class="contadores">
+        <span>testar <b id="cTes">0</b></span>
+        <span>icebox <b id="cIce">0</b></span>
+        <span>comentado <b id="cCom">0</b></span>
+        <span>sem marcar <b id="cVaz">14</b></span>
+      </div>
+      <div class="espaco">
+        <button type="button" class="acao secundaria" id="btLimpar">Limpar tudo</button>
+        <button type="button" class="acao" id="btCopiar">Copiar resposta</button>
+      </div>
+    </div>
+    <pre class="previa" id="previa"></pre>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Chave versionada: se os itens mudarem, suba a versao em vez de restaurar
+  // marcacao antiga sobre um item que virou outro.
+  var CHAVE = 'robusta_ideias_mma_extremos_v1';
+  var ITENS = ['1.1','1.2','2.1','2.2','2.3','3.1','3.2','3.3','3.4',
+               '4.1','4.2','4.3','5.1','5.2'];
+
+  var rotulos = {};
+  ITENS.forEach(function (n) {
+    var ta = document.querySelector('textarea.cmt[data-n="' + n + '"]');
+    rotulos[n] = ta ? ta.dataset.rotulo : n;
+  });
+
+  function caixaDe(n) { return document.querySelector('textarea.cmt[data-n="' + n + '"]'); }
+  function texto(n) { var ta = caixaDe(n); return ta ? ta.value.trim() : ''; }
+  function marcado(n) {
+    var m = document.querySelector('.tri input[data-n="' + n + '"]:checked');
+    return m ? m.value : null;
+  }
+  function obsGeral() {
+    var ta = document.getElementById('obsGeral');
+    return ta ? ta.value.trim() : '';
+  }
+
+  // Precedencia, declarada de proposito:
+  //   1. "Icebox" vence tudo; o comentario vai junto como motivo.
+  //   2. "Testar" + comentario = testar com ajuste, e o comentario e reportado.
+  //   3. "Testar" sozinho = aprovado como esta.
+  //   4. Comentario sem botao = duvida/observacao, NAO decide o item.
+  //   5. Nada = sem marcar, contado no rodape.
+  function estado(n) {
+    var b = marcado(n), c = texto(n);
+    if (b === 'Icebox') return 'icebox';
+    if (b === 'Testar') return 'testar';
+    return c ? 'comentario' : null;
+  }
+
+  var LEGIVEL = { testar: 'Testar', icebox: 'Icebox', comentario: 'Comentado' };
+
+  function crescer(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = (ta.scrollHeight + 2) + 'px';
+  }
+
+  function pintar(n) {
+    var e = estado(n);
+    var cartao = document.getElementById('c' + n);
+    if (cartao) { cartao.className = 'cartao' + (e ? ' st-' + e : ''); }
+    var etiqueta = document.querySelector('.estado[data-estado="' + n + '"]');
+    if (etiqueta) {
+      etiqueta.className = 'estado' + (e ? ' s-' + e : '');
+      etiqueta.textContent = e ? LEGIVEL[e] : '';
+    }
+  }
+
+  function montaResposta() {
+    var grupos = { testar: [], icebox: [], comentario: [] };
+    var vazias = [];
+    ITENS.forEach(function (n) {
+      var e = estado(n);
+      if (!e) { vazias.push(n); return; }
+      grupos[e].push({ rotulo: rotulos[n], cmt: texto(n) });
+    });
+
+    var L = [];
+    L.push('Ideias — afastamento extremo da mma (planning/html/IDEIAS_MMA_EXTREMOS.html)');
+    L.push('Escopo: so mma, so GGBR4.');
+    L.push('');
+
+    if (grupos.testar.length) {
+      L.push('TESTAR: ' + grupos.testar.map(function (i) { return i.rotulo; }).join('; '));
+      grupos.testar.filter(function (i) { return i.cmt; })
+        .forEach(function (i) { L.push('  · ' + i.rotulo + ' — ajuste: ' + i.cmt); });
+      L.push('');
+    }
+    [['icebox', 'ICEBOX (nao agora)'], ['comentario', 'COMENTARIOS (sem decidir o item)']]
+      .forEach(function (par) {
+        var lista = grupos[par[0]];
+        if (!lista.length) { return; }
+        L.push(par[1] + ':');
+        lista.forEach(function (i) { L.push('- ' + i.rotulo + (i.cmt ? ': ' + i.cmt : '')); });
+        L.push('');
+      });
+
+    var obs = obsGeral();
+    if (obs) { L.push('OBSERVACAO GERAL / ORDEM DE ATAQUE:'); L.push(obs); L.push(''); }
+
+    if (vazias.length === ITENS.length) {
+      L.push('(nenhuma ideia marcada ainda)');
+    } else if (vazias.length) {
+      L.push('(' + vazias.length + ' ideias sem marcar: ' + vazias.join(', ') + ')');
+    }
+    return L.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+  }
+
+  function contar() {
+    var c = { testar: 0, icebox: 0, comentario: 0, vazio: 0 };
+    ITENS.forEach(function (n) {
+      var e = estado(n);
+      if (e) { c[e]++; } else { c.vazio++; }
+    });
+    document.getElementById('cTes').textContent = c.testar;
+    document.getElementById('cIce').textContent = c.icebox;
+    document.getElementById('cCom').textContent = c.comentario;
+    document.getElementById('cVaz').textContent = c.vazio;
+  }
+
+  function salvar() {
+    var dados = { _obs: obsGeral() };
+    ITENS.forEach(function (n) { dados[n] = { b: marcado(n), t: texto(n) }; });
+    try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (e) {}
+  }
+
+  function restaurar() {
+    var bruto = null;
+    try { bruto = localStorage.getItem(CHAVE); } catch (e) { return; }
+    if (!bruto) { return; }
+    var dados;
+    try { dados = JSON.parse(bruto); } catch (e) { return; }
+    if (dados._obs) {
+      var g = document.getElementById('obsGeral');
+      if (g) { g.value = dados._obs; crescer(g); }
+    }
+    ITENS.forEach(function (n) {
+      var d = dados[n] || {};
+      if (d.b) {
+        var r = document.querySelector('.tri input[data-n="' + n + '"][value="' + d.b + '"]');
+        if (r) { r.checked = true; }
+      }
+      var ta = caixaDe(n);
+      if (ta && d.t) { ta.value = d.t; crescer(ta); }
+    });
+  }
+
+  function atualizar() {
+    ITENS.forEach(pintar);
+    contar();
+    document.getElementById('previa').textContent = montaResposta();
+    salvar();
+  }
+
+  [].slice.call(document.querySelectorAll('.tri input[type="radio"]')).forEach(function (r) {
+    r.addEventListener('change', atualizar);
+  });
+  [].slice.call(document.querySelectorAll('textarea.cmt')).forEach(function (ta) {
+    ta.addEventListener('input', function () { crescer(ta); atualizar(); });
+  });
+  [].slice.call(document.querySelectorAll('.limpa-um')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      var n = b.dataset.n;
+      var r = document.querySelector('.tri input[data-n="' + n + '"]:checked');
+      if (r) { r.checked = false; }
+      var ta = caixaDe(n);
+      if (ta) { ta.value = ''; crescer(ta); }
+      atualizar();
+    });
+  });
+
+  var btL = document.getElementById('btLimpar');
+  if (btL) {
+    btL.addEventListener('click', function () {
+      if (!window.confirm('Apagar todas as marcações e comentários?')) { return; }
+      [].slice.call(document.querySelectorAll('.tri input[type="radio"]'))
+        .forEach(function (r) { r.checked = false; });
+      [].slice.call(document.querySelectorAll('textarea.cmt'))
+        .forEach(function (ta) { ta.value = ''; crescer(ta); });
+      atualizar();
+    });
+  }
+
+  function avisar(ok) {
+    var b = document.getElementById('btCopiar');
+    var antes = b.textContent;
+    b.textContent = ok ? 'Copiado!' : 'Selecione e copie';
+    setTimeout(function () { b.textContent = antes; }, 1600);
+  }
+
+  var btC = document.getElementById('btCopiar');
+  if (btC) {
+    btC.addEventListener('click', function () {
+      var conteudo = montaResposta();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(conteudo).then(function () { avisar(true); },
+                                                     function () { avisar(false); });
+      } else {
+        // Fallback file:// — alguns navegadores bloqueiam a clipboard API sem https.
+        var t = document.createElement('textarea');
+        t.value = conteudo; document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); avisar(true); } catch (e) { avisar(false); }
+        document.body.removeChild(t);
+      }
+    });
+  }
+
+  // Expor para o teste automatizado (jsdom) sem poluir o uso normal.
+  window.__companion = { montaResposta: montaResposta, estado: estado, ITENS: ITENS };
+
+  restaurar();
+  atualizar();
+})();
+</script>
+</body>
+</html>

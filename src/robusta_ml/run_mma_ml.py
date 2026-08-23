@@ -223,12 +223,39 @@ def run_pipeline_multi(prices_list, windows, tols, persists, horizons, slope_lag
     return reports
 
 
+# Legenda das colunas da aba `resumo` (uma linha por coluna). Vira a aba `dicionário` do relatório,
+# seguindo a convenção do projeto (documentar toda coluna de saída). Ordem = ordem das colunas do resumo.
+RESUMO_DICIONARIO = [
+    ("horizonte", "Horizonte de previsão em dias. Alvo = ret_{h}d = Close[t+h]/Close[t]−1 "
+                  "(20d≈1 mês, 45d≈2 meses, 90d≈3–4 meses de pregão)."),
+    ("r2_train", "R² DENTRO da amostra (treino). Fração da variância do retorno explicada no próprio "
+                 "treino; sobe naturalmente com mais features — não é mérito de generalização."),
+    ("r2_test", "R² FORA da amostra (teste, out-of-sample), não-clampado. Métrica HONESTA de "
+                "generalização: 0 = empata com prever a média; NEGATIVO = pior que a média; "
+                ">0 = há sinal real. É o número que importa."),
+    ("acuracia_direcional", "Fração de acertos de direção (sobe/desce) no teste. CUIDADO: inflada "
+                            "pela taxa-base (papéis que só subiram no período) — leia o "
+                            "classification_report (precisão/recall por classe) impresso no console."),
+    ("n_train", "Nº de amostras (dias) no treino após remover NaN (warm-up das médias + cauda sem "
+                "retorno futuro) e aplicar o embargo=h. No modo pooled, somado entre os tickers."),
+    ("n_test", "Nº de amostras (dias) no teste (janela recente, os últimos ~20%). No modo pooled, "
+               "somado entre os tickers."),
+    ("n_features", "Nº de features que de fato entraram no OLS, após as podas de colinearidade "
+                   "(exclui a constante/intercepto)."),
+    ("dropadas_nc", "Nº de colunas removidas por 'near-constant' (sem variância, ou dummy com menos "
+                    "de MIN_EVENTS eventos). Poda feita SÓ no treino, antes do VIF."),
+    ("dropadas_vif", "Nº de colunas removidas por multicolinearidade (VIF > VIF_THRESHOLD), removendo "
+                     "iterativamente a de maior VIF. Poda feita SÓ no treino."),
+]
+
+
 def _write_report(rep, out, report_name, header="") -> None:
     """
-    Imprime R² + relatório direcional por horizonte e grava as abas coefs_{h}d + resumo.
+    Imprime R² + relatório direcional por horizonte e grava as abas coefs_{h}d + resumo + dicionário.
 
     Por que existe: a mesma saída serve tanto ao modo 1-ticker quanto ao pooled; centralizar
-    evita duplicar o bloco de impressão/escrita nos dois caminhos de `main`.
+    evita duplicar o bloco de impressão/escrita nos dois caminhos de `main`. A aba `dicionário`
+    documenta cada coluna do `resumo` (legenda), seguindo a convenção do projeto.
     """
     # Cabeçalho opcional (ex.: quais tickers foram pooled).
     if header:
@@ -259,6 +286,9 @@ def _write_report(rep, out, report_name, header="") -> None:
                            "dropadas_vif": len(r["dropped_vif"])})
         # Aba 'resumo' (persiste R² e acurácia).
         pd.DataFrame(resumo).to_excel(writer, sheet_name="resumo", index=False)
+        # Aba 'dicionário': legenda de cada coluna do 'resumo' (convenção do projeto).
+        pd.DataFrame(RESUMO_DICIONARIO, columns=["coluna", "descrição"]).to_excel(
+            writer, sheet_name="dicionário", index=False)
     # Confirmar onde salvou.
     print(f"Relatório salvo em {out}/{report_name}")
 
@@ -293,6 +323,21 @@ def main() -> None:
     if config.MULTI_TICKER:
         # Baixar os preços de cada ticker do painel (único ponto de rede).
         prices_list = [load_prices(f"{t}{config.TICKER_SUFFIX}", config.PERIOD) for t in config.TICKERS]
+        # Dump do df base (pré-modelo) POR ticker — mesma construção que run_pipeline_multi usa
+        # internamente (features de mma + retornos futuros), gravado antes da modelagem para
+        # inspeção manual dia a dia. Sem este bloco, o modo pooled não exportava a base de treino.
+        for t, prices in zip(config.TICKERS, prices_list):
+            # Construir features EXATAMENTE como o pipeline pooled as vê (mesma grade de config).
+            analysis, _feats = build_features(prices.copy(), config.WINDOWS, config.TOLS,
+                                              config.PERSISTS, config.SLOPE_LAG)
+            # Acrescentar os alvos de retorno futuro (colunas ret_{h}d).
+            analysis = add_forward_returns(analysis, config.HORIZONS)
+            # Caminho por ticker (um arquivo por papel, para não sobrescrever entre eles).
+            feat_path = out / f"mma_features_{t}.xlsx"
+            # Gravar com o índice de datas (revisão dia a dia, como o legado permitia).
+            analysis.to_excel(feat_path)
+            # Confirmar no console onde o df de inspeção foi salvo.
+            print(f"df de features (pré-modelo) de {t} salvo em {feat_path}")
         # Rodar o pipeline pooled com os parâmetros de config.
         rep = run_pipeline_multi(prices_list, config.WINDOWS, config.TOLS, config.PERSISTS,
                                  config.HORIZONS, config.SLOPE_LAG, config.MIN_EVENTS,

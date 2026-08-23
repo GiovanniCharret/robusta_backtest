@@ -108,9 +108,118 @@ DIST_BINS_MAX_LEAF = 3
 DIST_BIN_MIN_LEAF = 0.05
 
 # ============================================================================
+# Comparação OLS vs. rede neural (MLP) — experimento didático (mlp_compare.py)
+# ============================================================================
+
+# Tamanho das camadas escondidas do MLPRegressor (sklearn). (8,) = uma camada de
+# 8 neurônios — pequena de propósito: poucas features e amostra curta, então uma
+# rede grande decoraria o treino. Compara a OLS (linear) com uma não-linearidade leve.
+MLP_HIDDEN = (8,)
+
+# Regularização L2 (alpha) do MLP. Penaliza pesos grandes para conter o overfit —
+# essencial aqui, senão a rede infla o R² de treino e despenca no teste.
+MLP_ALPHA = 0.01
+
+# Máximo de iterações do otimizador (solver='lbfgs', bom para amostras pequenas).
+MLP_MAX_ITER = 2000
+
+# Semente do MLP (pesos iniciais aleatórios) — fixa para tornar a comparação reprodutível.
+MLP_RANDOM_STATE = 42
+
+# ============================================================================
+# Varredura de janelas de mma — experimento didático (sweep_windows.py)
+# ============================================================================
+
+# Janelas varridas UMA A UMA (um modelo por janela) para checar se ALGUMA escapa do R²≈0.
+# [3..200] denso: janelas vizinhas são ~99% correlacionadas, então NÃO entram juntas num modelo
+# só (a poda de VIF colapsaria) — cada uma gera seu próprio OLS + árvore. Ver sweep_windows.py.
+SWEEP_WINDOWS = list(range(3, 201))
+
+# Profundidade da DecisionTreeRegressor rasa ajustada por janela (2º modelo, ao lado do OLS).
+# Rasa de propósito: particiona a dist em poucos cortes; funda demais decoraria o treino.
+SWEEP_TREE_MAX_DEPTH = 3
+
+# ============================================================================
+# Afastamento EXTREMO da mma — hipótese do usuário (extremos.py)
+# ============================================================================
+
+# Janelas usadas no estudo de eventos extremos. Inclui 90 e 200 (as que o usuário citou:
+# "geralmente 90 ou 200"); as curtas servem à estrutura a termo (quantas janelas estão
+# extremas ao mesmo tempo). Independente de WINDOWS, que rege o pipeline OLS.
+EXTREMOS_WINDOWS = [26, 50, 90, 200]
+
+# Janela do desvio-padrão MÓVEL usado para normalizar a dist (z = dist / desvio móvel).
+# 252 ≈ um ano de pregão: "afastar demais" é relativo à dispersão típica recente, não a um
+# número fixo. Só usa passado, então não vaza futuro.
+EXTREMOS_VOL_LAG = 252
+
+# Nº de faixas (decis = 10) em que o z-score é fatiado. Cortes = quantis do TREINO.
+EXTREMOS_N_FAIXAS = 10
+
+# Reamostragens do bootstrap por blocos (IC do retorno médio por faixa).
+# Blocos do tamanho do horizonte corrigem a sobreposição dos retornos futuros, que
+# tornaria o IC ingênuo otimista demais.
+EXTREMOS_N_BOOT = 2000
+
+# Semente do bootstrap — resultado reprodutível entre execuções.
+EXTREMOS_SEMENTE = 42
+
+# Tickers do estudo de extremos. GGBR4, USIM5 e CSNA3 são as três siderúrgicas da B3 — MESMO
+# SEGMENTO de propósito: é uma replicação TRANSVERSAL. Se o gradiente dos decis aparecer nas três,
+# é estrutura setorial; se só na GGBR4, foi sorte de um papel. Cada ticker roda seu próprio estudo
+# (não é pooling), e uma aba comparativa põe os três lado a lado.
+# Rodada de 22/08/2026: siderurgia + bancos NA MESMA JANELA, para comparar setores de volatilidade
+# muito diferente (siderúrgicas ~50% ao ano, bancos 33%-41%). Ver o pré-registro em planning/PLAN.md.
+EXTREMOS_TICKERS = ["GGBR4", "USIM5", "CSNA3", "ITUB4", "BBDC4", "BBAS3", "SANB11"]
+
+# Agrupamento setorial, só para o placar comparativo impresso no fim da execução.
+EXTREMOS_GRUPOS = {"siderurgia": ["GGBR4", "USIM5", "CSNA3"],
+                   "bancos": ["ITUB4", "BBDC4", "BBAS3", "SANB11"]}
+
+# Início FIXO da janela de teste (pré-registro de 22/08/2026). Data em calendário, e não corte
+# percentual: os históricos começam em anos diferentes, então a fração daria a cada papel uma janela
+# distinta e as derivas não seriam comparáveis. 2021-01-01 porque a ORDENAÇÃO A do usuário é datada
+# do fim de 2020 — a previsão precisa anteceder a janela medida.
+EXTREMOS_INICIO_TESTE = "2021-01-01"
+
+# As duas ordenações previstas pelo usuário, do MELHOR para o PIOR (qualidade de gestão + baixa
+# alavancagem). Registradas em planning/PLAN.md ANTES de qualquer resultado ser observado.
+# A = como ele via as empresas no fim de 2020 (previsão real, antecede a janela de teste).
+# B = como as vê hoje (contaminada pelo desfecho; serve de controle interno).
+EXTREMOS_ORDENACAO_A = ["PETR4", "VALE3", "BBDC4", "ITUB4", "NATU3", "BRKM5", "MRVE3", "KLBN11"]
+EXTREMOS_ORDENACAO_B = ["ITUB4", "VALE3", "PETR4", "BBDC4", "KLBN11", "MRVE3", "NATU3", "BRKM5"]
+
+# Janelas varridas na busca do gradiente dos decis (sweep_decis.py). Vai de 3 a 200 como a varredura
+# linear, para que as duas sejam comparáveis: lá o coeficiente de determinação ficou em ~0 no
+# espectro inteiro; aqui a pergunta é onde o GRADIENTE dos decis é máximo.
+SWEEP_DECIS_WINDOWS = list(range(3, 201))
+
+# Histórico baixado SÓ para este estudo (item 5.2 do backlog). "max" = tudo que a fonte tem.
+# Deliberadamente separado de PERIOD ("10y", que rege o pipeline OLS): eventos extremos são raros
+# e vinham de 1 único episódio no teste com 10 anos; mais história = mais episódios independentes,
+# que é a única saída real para o n≈1. Mudar o PERIOD global alteraria silenciosamente o pipeline.
+EXTREMOS_PERIOD = "max"
+
+# ============================================================================
 # Output and logging
 # ============================================================================
 
 # Directory for writing analysis results (xlsx summaries, plots, diagnostics)
 # Relative to project root; created if missing
 OUTPUT_DIR = "src/output"
+
+# ============================================================================
+# Tela de distribuição (src/distribuicao/gerar_tela.py)
+# ============================================================================
+
+# Janela da média móvel usada na tela diária. 90 fica na faixa em que o gradiente dos decis se
+# mostrou mais forte nos horizontes curtos, e é uma das duas que o usuário apontou por experiência.
+DIST_JANELA = 90
+
+# Horizonte reportado na tela, em pregões. 45 equilibra tamanho de efeito e número de episódios
+# independentes: em 90 dias o efeito é maior, mas sobram poucos episódios para sustentá-lo.
+DIST_HORIZONTE = 45
+
+# Papel tratado como LEITURA MESTRA. O efeito medido é de mercado inteiro, então o índice vem
+# antes dos papéis individuais — que são detalhamento dele, não apostas independentes.
+DIST_INDICE = "BOVA11"

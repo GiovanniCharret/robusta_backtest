@@ -54,3 +54,22 @@ def test_run_pipeline_multi_pools_tickers():
         slope_lag=5, min_events=5, test_frac=0.2, vif_threshold=10.0, standardize_dummies=True,
     )
     assert rep[5]["n_train"] > single[5]["n_train"]
+
+
+def test_write_report_emits_resumo_and_matching_dicionario(tmp_path):
+    # _write_report deve gravar a aba 'resumo' e uma aba 'dicionário' com uma linha por coluna do resumo.
+    from robusta_ml.run_mma_ml import _write_report
+    prices = _synthetic_prices()
+    rep = run_pipeline(
+        prices, windows=[5, 10], tols=[0.0], persists=[1], horizons=[5, 10],
+        slope_lag=5, min_events=5, test_frac=0.2, vif_threshold=10.0, standardize_dummies=True,
+    )
+    _write_report(rep, tmp_path, "report.xlsx")
+    sheets = pd.read_excel(tmp_path / "report.xlsx", sheet_name=None)
+    assert "resumo" in sheets and "dicionário" in sheets
+    # a legenda cobre exatamente as colunas do resumo (sem sobra nem falta).
+    resumo_cols = set(sheets["resumo"].columns)
+    legenda_cols = set(sheets["dicionário"]["coluna"])
+    assert resumo_cols == legenda_cols
+    # cada coluna tem uma descrição não vazia.
+    assert sheets["dicionário"]["descrição"].str.len().gt(0).all()
