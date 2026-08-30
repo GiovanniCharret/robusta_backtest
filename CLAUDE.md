@@ -27,8 +27,10 @@ modelo preditivo as simple as possible, mas eficaz de indicadores técnicos.
   (`ModuleNotFoundError`) because it is no longer on the path. Its planning docs are in
   `planning/finished.read_only/`. Its `indicators/mma.py` is the behavioral spec that
   `robusta_ml/features_mma.py` reproduces.
-- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`**, branch `feat/mma-ml`,
-  **44 tests passing (offline)**. Entrypoint `python -m robusta_ml.run_mma_ml`.
+- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`**, **90 tests passing (offline)**.
+  Entrypoint `python -m robusta_ml.run_mma_ml`. O trabalho de `feat/mma-ml` foi mesclado em `main`
+  em 23/08/2026 (a branch padrão precisava do workflow do GitHub Actions); **novo trabalho continua
+  em branch**, nunca direto na `main`.
 
 **`planning/PLAN.md` is the source of truth — read its `## ✅ STATUS` section first.** It carries
 the build history (Tasks 1–13, all done; the `- [ ]` checkboxes there are a historical record, not
@@ -69,6 +71,28 @@ These bias toward caution over speed; use judgment on trivial tasks.
   that reproduces it, then make it pass"). State a brief numbered plan with a verify step each.
 - **TDD.** Failing test → minimal implementation → green → commit. Tests are **offline by design**
   (synthetic fixtures); network lives only in `data.load_prices`, which is not unit-tested.
+
+### Repositório irmão — a tela de publicação (⚠️ cópias que derivam)
+
+A tela diária de triagem morava em `src/distribuicao/` e, em **23/08/2026**, virou um repositório
+próprio: **[`charretia_previsor_movimentos_b3`](https://github.com/GiovanniCharret/charretia_previsor_movimentos_b3)**
+(local: `C:\Users\gioch\Documents\Python_Projects\charretia_previsor_movimentos_b3`). Está **no ar**
+em **https://giovannicharret.github.io/charretia_previsor_movimentos_b3/**, publicada por GitHub
+Actions a cada push na `main` e às 18h30 de Brasília em dias úteis. Roda sozinho, e **não importa
+`robusta_ml`** — carrega uma **cópia** dela.
+
+O que está duplicado lá, em `nucleo/`:
+
+| lá | daqui |
+|---|---|
+| `data.py`, `target.py`, `features_mma.py`, `qualidade_dados.py` | cópia literal de `src/robusta_ml/` |
+| `faixas.py` | `add_dist_zscore`, `quantis_do_treino`, `atribui_faixa`, `conta_episodios`, `divide_por_calendario` de `extremos.py` |
+| `config.py` | dez constantes (janela 90, horizonte 45, índice BOVA11, 5 papéis exibidos, mais os `EXTREMOS_*` que a tela lê) |
+
+**Ao mudar qualquer um desses arquivos aqui, avise que a cópia de lá precisa ser refeita.** Enquanto
+os dois viviam juntos, `tests/test_distribuicao_sincronizada.py` comparava os dois lados a cada
+execução da suíte. Separados, o usuário optou (23/08/2026) por **resincronização manual**, com a
+proveniência registrada no README de lá. Não existe mais nada automático avisando da deriva.
 
 ## Files and folders that are NOT inputs
 
@@ -128,7 +152,25 @@ Module roles (import as `from robusta_ml.<mod> import ...`):
     `ic_bootstrap_blocos` (block bootstrap CI that returns **NaN when degenerate**, i.e. absence of an
     interval rather than a tight one). Uses `EXTREMOS_PERIOD="max"`, deliberately separate from the
     global `PERIOD` so the OLS pipeline is not silently altered.
-11. **`run_mma_ml.py`** — the orchestration. `run_pipeline` (single ticker) and `run_pipeline_multi`
+11. **`sweep_decis.py`** — replaced R² with the **decile gradient** across windows 3–200, then grew
+    into the toolbox for the protection criterion (findings N–R): `melhor_setup` (choose on train,
+    report on test), `agrupa_episodios`, `_limite_inferior_proporcao` (exact Clopper-Pearson lower
+    bound), `setup_mais_protegido` (the criterion in force — most episodes among those clearing the
+    bar, where the bar is `max(0.5, the paper's own base rate)`), `divide_por_janela_calendario`
+    (test closed on both sides) and `sweep_gradiente_encadeado` (walk-forward, accumulated or
+    rolling training).
+12. **`setup_por_papel.py`** — I/O shell over those pure functions: sweeps the grid, applies both
+    criteria, runs the walk-forward and the rolling-training check, writes
+    `setup_por_papel_{TICKER}.xlsx` (7 sheets) and three panels.
+13. **`permutacao.py`** — the permutation test (finding Q). Null = **circular rotation** of the
+    return series, never shuffling: rotation preserves the distribution, the local dependence of
+    overlapping returns and the volatility clusters, breaking only the alignment with the event day.
+    Two levels: `teste_permutacao` (marginal, treats the setup as pre-specified) and
+    `teste_permutacao_busca_global` (redoes the whole 1,386-combination search inside each rotation
+    — the honest one). Its statistic is the **lower bound**, not raw protection: raw protection
+    saturates at 100% because some tiny-sample combination always hits everything.
+14. **`triagem.py`** — the quality sieve plus both-tails profile over the 70 liquid tickers.
+15. **`run_mma_ml.py`** — the orchestration. `run_pipeline` (single ticker) and `run_pipeline_multi`
    (pooled panel) are **pure**: no network, no disk, so tests drive them with synthetic prices.
    `main()` is the I/O shell (download, xlsx, console, trees). `_write_report` is shared by both
    modes and emits sheets `coefs_{h}d` + `resumo` + `dicionário` (the last documents every `resumo`
@@ -183,6 +225,16 @@ re-litigate these**):
   stopped being *worse* than predicting the mean, but `mma` alone creates **no edge**. Directional
   accuracy of ~0.6–0.68 is a base-rate mirage (these blue chips mostly rose) — read the printed
   per-class precision/recall, not the accuracy.
+- **The protection line of work (findings N–R, 30/08/2026) — read `PLAN.md` before touching it.**
+  The user's criterion is **not** return: it is *"a strong technical trigger for not losing"*, with
+  excess entering only as a 1% floor. Portfolio, fundamentals, risk sizing and macro are explicitly
+  **out of scope here** — do not re-litigate that. What was established: searching for a per-paper
+  setup by gradient **fails** (N); measuring protection per **episode** against the paper's own base
+  rate **works** (O); walk-forward over 5,137 test sessions shows the protection crosses all five
+  epochs while the **excess vanishes** (P), and rolling training does not break it (P.2); the
+  permutation test corrected for the search gives **p = 0.0120** (Q); and with the 1% floor the
+  survivors are two contiguous bands — horizon 45 / windows 56–61 and horizon 90 / windows 37–42 (R).
+  Central sentence: **mma predicts the direction, not the magnitude.**
 - **⚠️ That verdict is about the LINEAR conditional mean over ALL days — and only that.** Finding L
   (`extremos.py`, GGBR4, 26 years) shows that **conditioning on the tails** there *is* signal: an
   out-of-sample monotonic gradient (+5.5% at the most-negative decile → −1.9% at the most-positive),
@@ -211,7 +263,7 @@ yfinance (network, isolated), openpyxl (xlsx), matplotlib/graphviz (tree renderi
 `pyproject.toml` sets `pythonpath = ["src"]` and `testpaths = ["tests"]`, so pytest needs no flags.
 
 ```powershell
-uv run pytest                          # full suite (44 tests, offline — synthetic fixtures)
+uv run pytest                          # full suite (90 tests, offline — synthetic fixtures)
 uv run pytest tests/test_run_mma_ml.py # one file
 uv run pytest -k persist               # tests matching an expression
 uv run pytest tests/test_ml_model.py::test_standardize_uses_train_stats_only -v   # one test
@@ -219,6 +271,13 @@ uv run pytest tests/test_ml_model.py::test_standardize_uses_train_stats_only -v 
 # Real pipeline: downloads prices, builds mma features, fits OLS per horizon, writes src/output/*.xlsx.
 # `-m` needs src on PYTHONPATH (pytest's pythonpath setting does not apply); run from the project root:
 $env:PYTHONPATH="src"; uv run python -m robusta_ml.run_mma_ml
+
+# Busca do setup por papel: varre 198 janelas x 7 horizontes, aplica os dois critérios, roda a
+# validação encadeada e o treino móvel. Escreve setup_por_papel_{TICKER}.xlsx e três painéis.
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.setup_por_papel
+
+# Teste de permutação sobre a mesma grade (marginal por setup + corrigido pela busca inteira).
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.permutacao
 ```
 
 Tests mirror modules one-to-one (`tests/test_<module>.py`); add a test file alongside any new module.

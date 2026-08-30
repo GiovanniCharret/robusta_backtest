@@ -201,6 +201,88 @@ SWEEP_DECIS_WINDOWS = list(range(3, 201))
 EXTREMOS_PERIOD = "max"
 
 # ============================================================================
+# Busca do setup por papel (setup_por_papel.py) — 28/08/2026
+# ============================================================================
+#
+# A premissa que muda aqui: até agora um par único (janela 90, horizonte 45) valia para todos os
+# papéis. A hipótese nova é que cada papel tem o seu. Testar isso exige separar ESCOLHA de
+# AVALIAÇÃO — a janela sai do gradiente medido no treino, o número reportado é o do teste.
+
+# O papel do primeiro teste. Um por vez, de propósito: se o método não se sustentar num papel com
+# 26 anos de histórico, não vale espalhar para os outros.
+SETUP_TICKER = "GGBR4"
+
+# Horizontes varridos. Inclui os CURTOS (1 a 10 pregões), que antes eram descartados como reversão
+# de curtíssimo prazo ligada à microestrutura do mercado. Passaram a interessar, e sem eles as
+# janelas curtas ficariam em desvantagem estrutural: medir uma média de 3 dias contra um retorno de
+# 45 pregões é descasamento de escala, não teste.
+SETUP_HORIZONS = [1, 3, 5, 10, 20, 45, 90]
+
+# A janela em uso hoje na tela, carregada como referência para responder "houve ganho?".
+SETUP_JANELA_REFERENCIA = 90
+
+# Quantos episódios independentes o decil extremo precisa ter NO TREINO para a janela entrar na
+# disputa. A peneira vive do lado do treino porque acontece antes da escolha; usá-la no teste seria
+# selecionar olhando a resposta. Oito é exigente o bastante para excluir os casos degenerados (a
+# janela 200 sobrava com 3 episódios) sem eliminar a ponta curta.
+SETUP_MIN_EPISODIOS_TREINO = 8
+
+# Divisões da VALIDAÇÃO ENCADEADA (setup_por_papel.py). Cada par é o intervalo de teste de uma
+# divisão; o treino de cada uma é ACUMULADO — tudo que veio antes dela, menos o embargo.
+#
+# Por que existe: com uma divisão só, o teste cobre 1.410 dos 6.691 pregões da GGBR4, e 79% da
+# história nunca verifica nada. É essa escassez, e não a falta de dados, que deixa as janelas longas
+# com dois episódios. Somando cinco divisões o teste passa de ~1.400 para ~5.000 pregões.
+#
+# Começa em 2006 porque antes disso o treino não alcança os 750 pregões úteis que a peneira de
+# qualidade exige, descontado o aquecimento de 451 (média de 200 mais desvio móvel de 252). Os
+# pregões de 2000 a 2005 não se perdem: continuam alimentando o treino das divisões seguintes.
+SETUP_DIVISOES = [("2006-01-01", "2010-01-01"), ("2010-01-01", "2014-01-01"),
+                  ("2014-01-01", "2018-01-01"), ("2018-01-01", "2022-01-01"),
+                  ("2022-01-01", "2027-01-01")]
+
+# Tamanho do TREINO MÓVEL, em pregões (setup_por_papel.py). ~2.500 pregões = cerca de dez anos.
+#
+# Por que existe: no treino acumulado, os cortes de decil usados para ler 2026 ainda carregam a
+# volatilidade de 2008. Se o efeito só se sustenta por causa disso, o resultado é um artefato de
+# calibração antiga, e no treino acumulado ele ficaria invisível. O móvel recalibra a régua a cada
+# divisão usando apenas o passado recente — é a pergunta "cortes de 2006 ainda valem em 2026?".
+#
+# Dez anos é o menor tamanho que ainda respeita a peneira de qualidade: descontado o aquecimento de
+# 451 pregões (média de 200 mais desvio móvel de 252), sobram ~2.050 úteis, bem acima dos 750
+# exigidos. A primeira divisão recebe menos, porque a série começa em 2000 — e ainda assim passa.
+SETUP_TREINO_MOVEL = 2500
+
+# Teste de permutação (permutacao.py) — item 5.1 do icebox.
+#
+# PERM_N_MARGINAL é generoso porque o teste marginal é barato: mede um setup só. PERM_N_BUSCA é
+# menor porque cada permutação ali refaz a busca inteira, 1.386 combinações, e o custo multiplica.
+# Quinhentas rotações dão resolução de duas casas no valor-p, suficiente para a decisão em jogo.
+PERM_N_MARGINAL = 2000
+PERM_N_BUSCA = 500
+
+# Deslocamento mínimo da rotação circular, em pregões. Girar 3 posições numa série de retornos de
+# 90 pregões deixa o alinhamento praticamente intacto, e essa permutação entraria na distribuição
+# nula fingindo ser independente — enviesando o teste a favor da hipótese. Um ano de pregões separa
+# o suficiente para que nenhum retorno rotacionado ainda se sobreponha ao original.
+PERM_DESLOCAMENTO_MINIMO = 252
+
+# Setups testados nomeadamente pelo teste de permutação, além dos escolhidos pela regra.
+# Existe porque a escolha automática entrega um por horizonte, e o usuário quer avaliar
+# combinações específicas que a regra não elege — a (99, 3) entre elas.
+PERM_SETUPS = [(99, 3), (37, 90)]
+
+# Piso econômico para a lista de candidatos: o critério de escolha é a PROTEÇÃO, e o excesso não
+# ordena nada, mas um gatilho cujo decil extremo rende igual a qualquer dia não interessa como
+# gatilho. Um por cento é o piso declarado pelo usuário. Atenção ao ler: o excesso escala com o
+# horizonte, então o mesmo piso é frouxo em 90 pregões e severo em 1 — a lista sai enviesada para
+# os horizontes longos, e isso é consequência do piso, não do fenômeno.
+PERM_EXCESSO_MINIMO = 0.01
+
+# Quantos candidatos da lista recebem teste de permutação individual.
+PERM_TOP_N = 12
+
+# ============================================================================
 # Output and logging
 # ============================================================================
 
@@ -209,22 +291,13 @@ EXTREMOS_PERIOD = "max"
 OUTPUT_DIR = "src/output"
 
 # ============================================================================
-# Tela de distribuição (src/distribuicao/gerar_tela.py)
+# Parâmetros da tela de publicação — MOVIDOS PARA OUTRO REPOSITÓRIO
 # ============================================================================
-
-# Janela da média móvel usada na tela diária. 90 fica na faixa em que o gradiente dos decis se
-# mostrou mais forte nos horizontes curtos, e é uma das duas que o usuário apontou por experiência.
-DIST_JANELA = 90
-
-# Horizonte reportado na tela, em pregões. 45 equilibra tamanho de efeito e número de episódios
-# independentes: em 90 dias o efeito é maior, mas sobram poucos episódios para sustentá-lo.
-DIST_HORIZONTE = 45
-
-# Papel tratado como LEITURA MESTRA. O efeito medido é de mercado inteiro, então o índice vem
-# antes dos papéis individuais — que são detalhamento dele, não apostas independentes.
-DIST_INDICE = "BOVA11"
-
-# Quantos papéis a tabela exibe. Uma tabela com os 41 aprovados polui a leitura e sugere 41
-# oportunidades independentes, que é justamente o erro que a página tenta evitar. Ordenados por
-# decil, desempate pela força da evidência.
-DIST_TOP_N = 5
+#
+# As constantes DIST_JANELA, DIST_HORIZONTE, DIST_INDICE e DIST_TOP_N viviam aqui enquanto a tela
+# diária morava em `src/distribuicao/`. Em 23/08/2026 ela virou o repositório irmão
+# `charretia_previsor_movimentos_b3`, e os valores passaram a viver no `nucleo/config.py` de lá.
+#
+# Este bloco fica como aviso: ao mudar aqui algo que a tela também usa — `data.py`, `target.py`,
+# `features_mma.py`, `qualidade_dados.py` ou as cinco funções de faixa de `extremos.py` — a cópia
+# daquele repositório NÃO acompanha sozinha. Recopie e atualize o commit de origem no README de lá.

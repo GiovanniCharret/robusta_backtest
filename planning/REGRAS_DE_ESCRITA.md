@@ -70,6 +70,22 @@ Sempre escrever a coluna da direita.
 | IID | observações independentes e identicamente distribuídas |
 | NaN | valor ausente |
 | CI | (em inglês) — usar sempre a forma em português: intervalo de confiança |
+| quantil | ponto de corte que divide a amostra em partes de tamanho igual |
+| decil | uma das dez faixas de 10% em que a amostra foi dividida (decil 0 = os 10% menores) |
+| bootstrap | reamostragem com reposição (pode manter "bootstrap" depois de explicado uma vez) |
+| bootstrap de blocos | reamostragem de trechos contíguos, que preserva a dependência entre dias vizinhos |
+| p-hacking | escolher o limiar depois de olhar o resultado (escrever por extenso na primeira vez) |
+| rho / ρ | correlação de postos de Spearman |
+| teste de permutação | comparar o resultado observado com o que a mesma medida dá em versões dos dados onde a relação sob teste foi desfeita de propósito |
+| rotação circular | deslocar a série inteira, colando o fim no começo — a permutação que preserva a dependência entre dias vizinhos, ao contrário do embaralhamento |
+| hipótese nula | o mundo de comparação em que a relação afirmada não existe |
+| valor-p | a fração desses mundos de comparação em que o acaso alcança o resultado observado |
+| Clopper-Pearson | o intervalo de confiança exato de uma proporção (usar o nome só depois de dizer "intervalo de confiança exato de uma proporção") |
+| limite inferior | a ponta de baixo do intervalo de confiança — o valor mais pessimista compatível com os dados |
+| validação encadeada | várias divisões treino/teste sucessivas, com os episódios somados no fim |
+| treino acumulado / treino móvel | cada divisão treina em toda a história anterior a ela / apenas nos N pregões imediatamente anteriores |
+| correção por múltiplas comparações | descontar o fato de que o melhor de muitas medidas é grande por construção |
+| saturação de uma estatística | quando a medida encosta no seu valor máximo e deixa de discriminar (proteção crua bate 100% com dois episódios) |
 
 ### Modelos e aprendizado de máquina
 
@@ -94,6 +110,27 @@ Sempre escrever a coluna da direita.
 | h | horizonte de previsão |
 | k | nível de persistência |
 | z / z-score | escore padronizado (quantos desvios-padrão) |
+| drawdown | queda máxima acumulada antes da recuperação |
+| pp | pontos percentuais |
+
+### Tela de publicação (vocabulário que o leitor final vê)
+
+Estes aparecem na página diária, para alguém que não acompanhou a pesquisa. A coluna da direita é
+a explicação que precisa estar visível junto do número — não basta usar o termo.
+
+| Termo | O que precisa estar dito |
+|---|---|
+| taxa-base | retorno médio do papel em **qualquer** dia do período, sem condicionar em nada |
+| excesso | retorno do decil **menos** a taxa-base, em pontos percentuais |
+| episódio independente | dias contíguos contam como **um**; é o número honesto de observações |
+| frequência positiva | de cada 100 dias na faixa, em quantos o retorno seguinte foi maior que zero |
+| zona de viés | os decis 0 a 2 — a faixa onde o efeito de reversão foi observado |
+| gradiente dos decis | se o retorno médio cresce de forma ordenada conforme o decil cai |
+| deriva | as cópias de código nos dois repositórios divergindo sem que ninguém perceba |
+| proteção | em que fração dos episódios independentes o retorno seguinte saiu positivo — **não** é quanto rendeu |
+| barra de aprovação | a maior entre 50% e a taxa-base do papel; proteger menos que a taxa-base é proteger menos que não fazer nada |
+| setup | um par (janela da média móvel, horizonte de previsão) |
+| piso econômico | o excesso mínimo exigido para um gatilho entrar na lista curta; não ordena nada, só exclui |
 
 ## Verificação antes de enviar
 

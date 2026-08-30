@@ -4,12 +4,55 @@
 
 ---
 
-## ✅ STATUS (2026-08-16): Tasks 1–13 concluídas + experimentos pós-plano
+## ✅ STATUS (atualizado 2026-08-30): Tasks 1–13 + experimentos + tela em produção + linha da proteção
 
 **Todas as 13 tasks abaixo estão implementadas, testadas e commitadas** (branch `feat/mma-ml`,
-**30 testes verdes**, offline). As caixas `- [ ]` no corpo das tasks são o **registro histórico do
-build** (todas feitas) — não relê-las como pendências. O que mudou em relação ao plano original e o
-que veio depois está resumido nesta seção; ela é a fonte de verdade do estado atual.
+depois mesclada em `main`; **90 testes verdes**, offline). As caixas `- [ ]` no corpo das tasks são
+o **registro histórico do build** (todas feitas) — não relê-las como pendências. O que mudou em
+relação ao plano original e o que veio depois está resumido nesta seção; ela é a fonte de verdade
+do estado atual.
+
+**Desde 23/08/2026 há uma tela de publicação diária no ar**, em repositório próprio — ver a seção
+"🚀 PRODUÇÃO" mais abaixo antes de mexer em `data.py`, `target.py`, `features_mma.py`,
+`qualidade_dados.py` ou nas funções de faixa de `extremos.py`.
+
+### 🎯 LINHA DA PROTEÇÃO (achados N a R, 30/08/2026) — leia antes de retomar
+
+**O enquadramento mudou, por decisão do usuário, e não deve ser re-litigado.** O objetivo deixou de
+ser maximizar retorno e passou a ser **achar um gatilho técnico forte para não perder**. Dinâmica de
+operação, portfólio, seleção fundamentalista, ajuste de risco, compra de proteção e momento
+macroeconômico entram na decisão **fora** deste estudo. O critério é a **proteção**; o excesso entra
+só como piso de 1%.
+
+A cadeia de salvaguardas, na ordem em que age (reconstruída — ver os erros registrados em cada achado):
+
+1. **Grade sem poda** — 198 janelas × 7 horizontes = 1.386. Nada é removido por ter ido mal, para o
+   denominador continuar significando alguma coisa.
+2. **Validação encadeada**, cinco divisões, cortes de decil só do treino de cada uma, embargo igual
+   ao horizonte. Teste vai de 1.409 para **5.137 pregões**.
+3. **Episódios, não dias** — dias contíguos contam como uma observação.
+4. **Proteção** = fração dos episódios com retorno seguinte positivo.
+5. **Barra = a taxa-base do próprio papel**, nunca 50%. Sem isso, "protege" seria só a deriva.
+6. **Limite inferior** (Clopper-Pearson) em vez da proporção crua, senão dois acertos em dois valem
+   100%.
+7. **Piso econômico de 1%** no excesso, para a lista curta.
+8. **Permutação** por rotação circular, em dois níveis: marginal por setup e **corrigida pela busca
+   inteira** — só a segunda autoriza conclusão.
+
+| achado | pergunta | veredito |
+|---|---|---|
+| **N** | buscar o setup por papel pelo gradiente funciona? | **Não.** Escolher empata com não escolher; o critério é monotônico na janela e o ótimo foge com a borda |
+| **O** | e trocando o alvo por proteção? | **Sim**, com a barra na taxa-base. A barra de 50% elegia setups que protegem menos que não fazer nada |
+| **P** | sobrevive a vinte anos e cinco épocas? | **A proteção sim; o excesso não.** Frequência de ganhar é estrutura, tamanho do ganho não é |
+| **P.2** | e com cortes recalibrados só no passado recente? | **Sim**, 6 de 7 setups. Não era calibração antiga |
+| **Q** | é artefato da busca? | **Não** — valor-p corrigido pela busca = **0,0120** |
+| **R** | quais gatilhos passam do piso econômico? | Duas faixas contíguas: **horizonte 45 / janelas 56–61** e **horizonte 90 / janelas 37–42** |
+
+**Frase central da linha:** a média móvel aritmética prevê a **direção**, não a **magnitude**.
+
+**Escopo do que foi testado:** um papel (GGBR4, 26 anos). A replicação em outros papéis continua
+aberta — e a triagem de 22/08 já avisa que papéis não são evidências independentes, porque o efeito
+é de mercado inteiro.
 
 ### O que divergiu do plano original (decisões do usuário, durante a execução)
 
@@ -406,6 +449,411 @@ empresas — a BRKM5 estava lá. A corrupção da BRKM5 é de 2002-2003, **fora*
 a deriva medida (2021-2026) e o resultado do pré-registro **permanecem válidos**; mas os cortes de
 decil daquele papel, calculados no treino, ficam suspeitos. Rodar `avalia_qualidade` antes de tudo.
 
+### 🔑 Achado N — o setup por papel NÃO é identificável (GGBR4, 30 de agosto de 2026)
+
+Módulo `setup_por_papel.py` (invólucro de entrada e saída) sobre duas funções puras novas em
+`sweep_decis.py`: `melhor_setup` e a extensão de `sweep_gradiente` com episódios e intervalo de
+confiança. Artefato: `src/output/setup_por_papel_GGBR4.xlsx` (abas `escolha`, `varredura`,
+`dicionário`). Testes: 67 verdes, quatro deles novos.
+
+**A premissa testada, do usuário:** *"não faz sentido produzir um modelo que acompanha a SANB11 com
+horizonte 45 e janela 90 quando há outro setup de melhor acurácia"* — ou seja, cada papel tem o seu
+próprio par (janela, horizonte). Junto veio a revisão de uma premissa nossa: a reversão de
+curtíssimo prazo ligada à microestrutura do mercado, antes descartada, passou a interessar, e por
+isso a varredura ganhou os horizontes de 1, 3, 5 e 10 pregões.
+
+**O desenho que separa escolha de avaliação.** Varrer 198 janelas × 7 horizontes e reportar a
+melhor produz número bonito até em dados aleatórios: o máximo de 1.386 medidas ruidosas é grande
+por construção. Então a janela é escolhida pelo gradiente medido **no treino** (2000→2020), com
+peneira de no mínimo oito episódios independentes no treino, e o número reportado é o que essa
+mesma janela produziu **no teste** (2021→2026), sem retoque. Três referências ao lado: a janela 90
+em uso na tela, a mediana de todas as janelas, e o máximo do teste — este último apenas como
+**teto do superajuste**, para dimensionar quanto da diferença seria sorte.
+
+| horizonte | janela escolhida | gradiente treino | gradiente teste | excesso | episódios | intervalo de confiança | janela 90 no teste | mediana das janelas |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 194 | 0,770 | 0,564 | +0,37% | 4 | [−0,83%, +1,80%] | 0,673 | 0,576 |
+| 3 | 7 | 0,697 | 0,188 | +0,28% | 59 | [−0,48%, +1,35%] | 0,697 | 0,721 |
+| 5 | 50 | 0,818 | 0,903 | +1,11% | 13 | [−0,14%, +2,40%] | 0,758 | 0,794 |
+| **10** | **75** | 0,564 | 0,794 | **+2,59%** | 5 | **[+1,02%, +4,02%]** | 0,830 | 0,855 |
+| 20 | 190 | 0,782 | 0,927 | +4,51% | **2** | sem intervalo | 0,818 | 0,891 |
+| 45 | 195 | 0,830 | 0,539 | +9,71% | **2** | sem intervalo | 0,358 | 0,564 |
+| 90 | 196 | 0,745 | 0,903 | +11,39% | **2** | sem intervalo | 0,867 | 0,879 |
+
+**🔴 A premissa NÃO passou. Quatro razões, em ordem de força:**
+
+1. **A escolha não bate quem não escolhe.** A janela escolhida no treino superou a janela 90 em
+   4 de 7 horizontes e superou a **mediana de todas as janelas** em apenas 3 de 7. Escolher deu o
+   mesmo que não escolher. Pelo excesso, o placar é 3 melhores, 2 piores, 2 empates.
+2. **O critério é monotônico na janela, não tem pico.** A correlação de postos entre janela e
+   gradiente **no treino** é +0,70 a +0,86 nos horizontes 1, 20, 45 e 90 — "escolher a melhor
+   janela" virou, na prática, "escolher a maior janela disponível". Quatro das sete escolhas caíram
+   em 190–196, na **borda** da varredura. Estendendo a varredura até 400 (diagnóstico avulso), o
+   ótimo do treino continua fugindo, agora para 330–340. Um ótimo que anda com a borda não é ótimo.
+3. **A ordenação das janelas não sobrevive ao teste.** Correlação de postos entre gradiente de
+   treino e de teste, entre as 198 janelas: +0,41 / +0,23 / **+0,01** / +0,32 / +0,17 / +0,38 nos
+   horizontes de 1 a 45. Só o horizonte de 90 dias tem +0,74 — e é justamente onde o critério apenas
+   pede a maior janela, que não precisa de busca nenhuma.
+4. **Onde o efeito é grande, o `n` é 1.** Além da janela 220, **o decil extremo inteiro do teste é
+   um único episódio** nos quatro horizontes. O gradiente de 0,9 ali é um evento repetido, não uma
+   medida. Foi por isso que os intervalos de confiança dos horizontes 20, 45 e 90 saíram vazios.
+
+**O que sobrou de pé:** um único setup dos sete tem intervalo de confiança excluindo o zero —
+**horizonte 10, janela 75**, excesso de +2,59% em 5 episódios, intervalo [+1,02%, +4,02%]. Com sete
+tentativas a 95%, um acerto é pouco acima do que o acaso entrega; vale como pista, não como achado.
+
+### 📊 Episódios contra tamanho do efeito — a pergunta respondida
+
+O usuário pediu para pesar "muitos episódios com retorno mediano contra raríssimos episódios com
+retorno grande". A resposta é uma **troca monotônica, dentro de cada horizonte**, e a correlação de
+postos entre episódios e excesso é **negativa nos sete** (−0,15 a −0,87):
+
+| faixa de janela | episódios (mediana, h=45) | excesso médio no teste (h=45) |
+|---|---|---|
+| 3 a 10 | 6 | +0,81% |
+| 11 a 25 | 9 | +2,60% |
+| 26 a 50 | 10 | +5,11% |
+| 51 a 100 | 4 | +4,72% |
+| 101 a 150 | 2 | +6,17% |
+| 151 a 200 | 2 | +9,60% |
+
+A leitura correta **não** é "poucos episódios mentem". A troca é real e tem sentido econômico: janela
+mais longa define um afastamento mais profundo e mais raro, e a volta depois dele é maior. O que a
+troca decide é outra coisa — **qual das duas pontas dá uma estimativa confiável**, e isso quem
+responde é o intervalo de confiança, que já devolve ausência de intervalo quando a amostra não
+comporta três blocos. Regra prática que fica: **abaixo de cinco episódios independentes não se
+reporta efeito**, por maior que ele pareça.
+
+### 📊 A ponta curta foi testada e está vazia (GGBR4)
+
+Os horizontes de 1 a 10 pregões entraram justamente para não descartar a reversão de curtíssimo
+prazo por decreto. Medida, ela não está lá — janelas de 3 a 10 dias, no papel com 26 anos de
+histórico:
+
+| horizonte | 1 | 3 | 5 | 10 | 20 |
+|---|---|---|---|---|---|
+| gradiente dos decis (teste) | −0,152 | +0,297 | −0,038 | −0,161 | +0,658 |
+| excesso do decil extremo | −0,03% | +0,14% | −0,03% | −0,39% | +1,52% |
+
+Zero até o horizonte de 10 pregões, e o efeito só aparece a partir de 20. Isso **corrige** a cautela
+que eu havia registrado em 22/08: o gradiente positivo das janelas curtas não é microestrutura de
+poucos dias, porque ele não existe nos horizontes de poucos dias. Seja o que for, precisa de pelo
+menos um mês para se manifestar — o que o aproxima do mesmo fenômeno das janelas longas, não o
+separa dele.
+
+**Consequência para a tela:** nada muda. O par (90, 45) continua sendo escolha defensável num espaço
+sem ótimo, e agora com um teste explícito mostrando que buscar setup por papel não entrega ganho.
+
+### 🔑 Achado O — trocando o alvo: proteção contra perda, com o máximo de episódios (30/08/2026)
+
+**A redefinição, do usuário:** *"o melhor setup é aquele que protege de perder com o maior número de
+episódios. O excesso não importa. Importa o intervalo de confiança de que o evento não virará
+negativo."* E, como corolário: se todos os setups devolvem a mesma coisa, vence o que reúne mais
+episódios, porque é ele que comporta receber um segundo parâmetro depois (um nó de árvore).
+
+É um alvo melhor que o do Achado N. O anterior perseguia o efeito mais forte, e o efeito mais forte
+mora exatamente onde há um ou dois episódios — a busca terminava sempre onde nada pode ser medido.
+
+**Como a proteção passou a ser medida.** No nível do **episódio**, não do dia: cada episódio vale
+uma observação (o retorno médio dele saiu positivo, sim ou não), e o intervalo é o binomial exato
+(Clopper-Pearson) sobre esse número. Isso dispensa o bootstrap e faz a exigência de amostra agir
+sozinha — dois acertos em dois episódios dão limite inferior de 0,16, e os setups degenerados se
+eliminam sem regra extra.
+
+**A barra é a taxa-base, não a moeda honesta.** Primeira versão usava 0,5 e escolhia, no horizonte
+de 10 pregões, um setup com 44 episódios e proteção de 68% — contra uma taxa-base de 55,5% e limite
+inferior de 52,4%. Ou seja, protegia **menos que não fazer nada**, com confiança. A barra efetiva
+passou a ser a maior entre 0,5 e a taxa-base do próprio papel no mesmo período. Corrigido em
+`setup_mais_protegido`, com teste.
+
+| horizonte | janela | episódios | positivos | proteção | limite inferior | taxa-base | ganho | excesso | aprovados |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 5 | **84** | 52 | 61,9% | 50,7% | 49,5% | +12,4 pp | +0,08% | 63/198 |
+| 3 | 4 | **77** | 50 | 64,9% | 53,2% | 53,2% | +11,8 pp | +0,10% | 66/198 |
+| 5 | 21 | 23 | 18 | 78,3% | 56,3% | 54,8% | +23,5 pp | +0,19% | 37/198 |
+| **10** | **32** | 16 | 15 | **93,8%** | **69,8%** | 55,5% | **+38,2 pp** | +1,58% | 27/198 |
+| 20 | 14 | 21 | 17 | 81,0% | 58,1% | 57,1% | +23,8 pp | +2,60% | 33/198 |
+| **45** | — | — | — | — | — | 57,3% | — | — | **0/198** |
+| 90 | 38 | 7 | 7 | 100% | 59,0% | 54,5% | +45,5 pp | +8,70% | 13/198 |
+
+**O que muda com o alvo novo:**
+
+1. **Agora existem setups aprovados** — 13 a 66 por horizonte, contra o resultado do Achado N, em
+   que a busca não entregava ganho nenhum. A diferença não é dos dados, é do alvo: o gradiente e o
+   excesso mediam o tamanho do efeito; a proteção mede a **consistência**, que é o que sobrevive.
+2. **🔴 O horizonte de 45 pregões — o da tela — é o único com ZERO aprovados.** ⚠️ **CORRIGIDO pelo Achado P:** com validação encadeada são 70 aprovados. O zero era escassez de amostra da janela 2021-2026, não propriedade do horizonte. O parágrafo abaixo fica como registro do que a divisão única mostrava. Nenhuma das 198
+   janelas protege acima da taxa-base com confiança de 95% naquele horizonte. O melhor deles
+   (janela 30, 10 episódios, proteção de 90%) tem limite inferior de 55,5% contra taxa-base de
+   57,3%. Isso é um resultado negativo direto sobre o par em produção.
+3. **A ponta curta NÃO está vazia — corrige o que registrei no Achado N.** Lá eu concluí, pelo
+   gradiente e pelo excesso, que os horizontes de 1 a 10 pregões não tinham nada. Sob a proteção
+   eles têm: horizonte de 1 pregão com janela 5 protege 61,9% contra taxa-base de 49,5%, em **84
+   episódios independentes**. O efeito é economicamente desprezível (+0,08%, abaixo de qualquer
+   custo de operação) — que é exatamente por que o critério antigo não o via — mas a direção é
+   consistente e a amostra é a maior de todas.
+4. **A troca continua, agora navegável.** O ganho de proteção sobre a taxa-base cresce
+   monotonicamente com a janela (+11 pontos percentuais nas janelas de 3 a 10; +45 nas de 151 a
+   200) enquanto os episódios despencam (mediana de 69 para 2). A barra mais a regra do máximo de
+   episódios aterrissa no meio, que é onde as duas coisas coexistem.
+
+**Para o próximo passo (segundo nó da árvore):** um nó binário parte a amostra em duas. O setup do
+horizonte de 10 pregões, com 16 episódios, viraria dois ramos de ~8 — fino demais. Os que comportam
+um nó são os de 77 a 84 episódios (horizontes de 1 e 3 pregões), e o custo de escolhê-los é que o
+efeito protegido ali é pequeno demais para operar sozinho. Essa é a decisão a tomar antes de
+correlacionar com o BOVA11 ou com volume.
+
+### ⚠️ Correção ao Achado N — a escolha por gradiente é instável entre execuções
+
+Duas execuções do mesmo código, com minutos de diferença, deram escolhas diferentes no horizonte de
+3 pregões: **janela 7 (gradiente de teste 0,188)** na primeira, **janela 173 (gradiente de teste
+0,830)** na segunda. A tabela do Achado N registra a primeira; a planilha atual traz a segunda.
+
+A causa está no empate: no treino daquele horizonte, os oito melhores gradientes são 0,6970 (janelas
+173 e 182), 0,6848 (janelas 6 e 29) e 0,6606 (janelas 7, 174, 176). Uma revisão minúscula na série
+do provedor de dados reordenou empates de terceira casa decimal — e a escolha pulou da ponta mais
+curta do espectro para a mais longa, mudando o número reportado em 0,64.
+
+Não é bug: é a demonstração mais limpa possível de que **o máximo entre 198 valores quase empatados
+não é um objeto estável**. Reforça o veredito do Achado N em vez de enfraquecê-lo, e vale como
+lição de método: quando o critério é um argumento de máximo sobre muitos candidatos parecidos,
+reportar a estabilidade entre execuções é parte do resultado.
+
+### 🔑 Achado P — validação encadeada: a proteção atravessa as épocas, o excesso não (30/08/2026)
+
+Função nova `sweep_gradiente_encadeado` em `sweep_decis.py`, mais `divide_por_janela_calendario`
+(teste fechado nos dois lados). Cinco divisões sucessivas, **treino acumulado**, cortes de decil
+recalculados em cada uma — a disciplina anti-vazamento fica mais estrita, não menos.
+
+**O problema que ela resolve.** Com uma divisão só, o teste da GGBR4 cobre 1.409 dos 6.691 pregões:
+**79% da história nunca verificava nada**, servia apenas para calibrar cortes. Não faltava dado —
+`EXTREMOS_PERIOD` já é `"max"` desde 22/08 — faltava janela de teste. Somando as cinco divisões o
+teste vai a **5.137 pregões**, 3,6 vezes mais.
+
+| horizonte | janela | episódios | positivos | proteção | limite inferior | taxa-base | excesso | aprovados | por época (acertos de episódios) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 4 | **354** | 204 | 57,6% | 52,3% | 44,6% | −0,12% | 181/198 | 29/45 · 47/85 · 46/88 · 44/65 · 38/71 |
+| 3 | 3 | 326 | 191 | 58,6% | 53,0% | 47,5% | −0,01% | 193/198 | 25/40 · 44/77 · 41/77 · 36/61 · 45/71 |
+| 5 | 3 | 259 | 165 | 63,7% | 57,5% | 48,9% | +0,24% | 192/198 | 25/32 · 38/62 · 35/62 · 36/49 · 31/54 |
+| 10 | 6 | 142 | 94 | 66,2% | 57,8% | 50,5% | −0,02% | 139/198 | 14/17 · 22/33 · 15/31 · 17/23 · 26/38 |
+| 20 | 10 | 73 | 50 | 68,5% | 56,6% | 52,6% | +0,23% | 95/198 | 12/13 · 9/13 · 7/12 · 8/15 · 14/20 |
+| 45 | 15 | 37 | 27 | 73,0% | 55,9% | 55,8% | −0,18% | **70/198** | 9/9 · 4/6 · 3/6 · 6/8 · 5/8 |
+| **90** | **37** | 20 | **18** | **90,0%** | **68,3%** | 53,9% | **+2,82%** | 62/198 | 4/4 · 2/3 · 2/3 · 4/4 · 6/6 |
+
+**1. ⚠️ CORREÇÃO ao Achado O: o horizonte de 45 pregões não é estéril.** Lá registrei "zero
+aprovados em 198" e li isso como resultado negativo sobre o par em produção. Com o teste
+multiplicado são **70 aprovados**. O zero era escassez de amostra da janela 2021-2026, não uma
+propriedade do horizonte. A leitura correta é mais branda: naquele horizonte a evidência exige mais
+história para aparecer, e ela aparece.
+
+**2. A ressalva de dependência de época, aberta desde 22/08, está respondida — e a resposta se
+divide em duas.** A coluna por época mostra a proteção **acima da taxa-base em todas as cinco
+divisões**, em todos os horizontes. Inclui 2006-2009, que contém 2008. Não é regime recente.
+
+Mas o **excesso** colapsa: −0,12% / −0,01% / +0,24% / −0,02% / +0,23% / −0,18% / +2,82%. Em
+2021-2026 os mesmos setups davam +1,58%, +2,60% e +8,70%. Ou seja:
+
+> **A frequência de ganhar sobrevive a vinte anos. O tamanho do ganho não.**
+
+O decil extremo acerta mais vezes que a taxa-base e, mesmo assim, rende o mesmo que qualquer dia —
+muitos ganhos pequenos compensados por perdas raras e grandes. É o achado mais desconfortável e
+mais sólido da série, e ele reconcilia o Achado L com o resultado nulo do coeficiente de
+determinação: sempre houve estrutura na **direção**, nunca na **média**.
+
+**3. O efeito é amplo, não pontual.** De 62 a 193 das 198 janelas passam da barra, conforme o
+horizonte. Confirma "não existe janela mágica" da varredura de 22/08, com o sinal invertido: não é
+que nenhuma janela funcione, é que quase todas funcionam um pouco.
+
+**4. O destaque:** horizonte de 90 pregões, janela 37 — **18 de 20 episódios positivos em 26 anos**,
+positivo nas cinco épocas (4/4, 2/3, 2/3, 4/4, 6/6), limite inferior de 68,3% contra taxa-base de
+53,9%, e o único com excesso relevante (+2,82%). É o candidato mais forte que o projeto produziu sob
+protocolo honesto.
+
+**Ressalvas a não omitir:**
+- Parte do salto no número de aprovados é **mecânica**: mais dias de teste estreitam o intervalo, e
+  a taxa-base de vinte anos é menor que a de 2021-2026 (44,6% contra 49,5% no horizonte de 1
+  pregão), o que abaixa a barra por dois caminhos ao mesmo tempo.
+- A regra "mais episódios entre os aprovados" agora escolhe **sempre a janela mais curta**, e é lá
+  que a proteção é mais fraca. No horizonte de 1 pregão a escolhida protege 57,6%, enquanto janelas
+  de 100 a 150 chegam a 85% com menos episódios. A regra continua correta para o objetivo declarado
+  (sustentar um segundo nó de árvore), mas a decisão entre "muitos episódios fracos" e "poucos
+  episódios fortes" voltou, agora numa faixa em que as duas pontas são mensuráveis.
+- ~~Falta o teste do treino móvel~~ — **feito, ver Achado P.2 logo abaixo:** a proteção sobrevive
+  à recalibração recente em 6 dos 7 setups.
+
+### 🔑 Achado P.2 — treino móvel: os cortes de 2006 não estão sustentando nada (30/08/2026)
+
+A segunda perna do Achado P, aprovada pelo usuário como teste posterior. Mesmas cinco divisões,
+mesmo teste, **só muda de onde vêm os cortes de decil**: em vez do treino acumulado (tudo que veio
+antes), uma janela fixa de **2.500 pregões**, cerca de dez anos. Parâmetro `janela_treino` em
+`divide_por_janela_calendario` e em `sweep_gradiente_encadeado`.
+
+**A pergunta:** no acumulado, a régua que lê 2026 ainda carrega a volatilidade de 2008. Se a
+proteção só existisse por causa dessa calibração antiga, seria artefato — e no acumulado ficaria
+invisível.
+
+| horizonte | janela | proteção acumulado | proteção móvel | limite inferior acumulado | limite inferior móvel | episódios | escolha própria do móvel |
+|---|---|---|---|---|---|---|---|
+| 1 | 4 | 57,6% | 58,1% | 52,3% | 52,7% | 354 → 344 | janela 4 (idêntica) |
+| 3 | 3 | 58,6% | 57,6% | 53,0% | 52,0% | 326 → 314 | janela 3 (idêntica) |
+| 5 | 3 | 63,7% | 62,6% | 57,5% | 56,3% | 259 → 254 | janela 3 (idêntica) |
+| 10 | 6 | 66,2% | 63,7% | 57,8% | 55,0% | 142 → 135 | janela 4 |
+| 20 | 10 | 68,5% | 68,9% | 56,6% | 57,1% | 73 → 74 | janela 9 |
+| 45 | 15 | 73,0% | 73,5% | 55,9% | **55,6%** | 37 → 34 | janela 23 |
+| 90 | 37 | 90,0% | 85,0% | 68,3% | 62,1% | 20 → 20 | janela 29 |
+
+**O resultado é a ausência de resultado, e é o que se queria.** A proteção continua acima da
+taxa-base em **6 dos 7** setups escolhidos pelo acumulado. A recalibração recente não derruba nada.
+
+1. **A escolha independente do móvel cai quase no mesmo lugar:** janelas 4, 3, 3, 4, 9, 23, 29
+   contra 4, 3, 3, 6, 10, 15, 37 do acumulado. Três idênticas, e nenhuma distante. Não há troca de
+   regime na régua.
+2. **O único que não passa é o horizonte de 45 pregões**, e por 0,2 ponto percentual (55,6% contra
+   taxa-base de 55,8%). Com a janela que o próprio móvel elegeria (23), ele passa: 58,9% contra
+   55,8%. Confirma o padrão: 45 pregões é o horizonte mais fraco da GGBR4, não um horizonte morto.
+3. **O destaque sobrevive.** Horizonte de 90 pregões, janela 37: proteção de 85,0%, limite inferior
+   de 62,1% contra taxa-base de 53,9%, excesso de **+2,47%**, positivo nas cinco épocas
+   (4/4, 2/3, 2/3, 4/4, 5/6). O excesso de +2,82% do acumulado praticamente não se moveu — é o
+   único horizonte em que o tamanho do efeito também resiste.
+4. **E o excesso continua nulo em todo o resto:** −0,10%, −0,02%, +0,29%, −0,12%, +0,01%, +0,13%.
+   O veredito central do Achado P fica intacto sob as duas calibrações: **a frequência de ganhar é
+   estrutura; o tamanho do ganho não é.**
+
+**O que isso ainda não testa:** o móvel valida a estabilidade da régua, não a do fenômeno em outro
+papel. A replicação transversal continua aberta — e o Achado da triagem de 22/08 já avisa que
+papéis não são evidências independentes, porque o efeito é de mercado inteiro.
+
+### 🔑 Achado Q — teste de permutação: o padrão sobrevive à correção pela busca (30/08/2026)
+
+Item 5.1 do icebox, marcado como prioridade alta desde 22/08. Módulo novo `permutacao.py`, doze
+testes. Artefatos: `src/output/permutacao_GGBR4.xlsx` e `permutacao_GGBR4.png`.
+
+**A hipótese nula: rotação, não embaralhamento.** Embaralhar os retornos dia a dia destruiria a
+autocorrelação — retornos de 90 pregões de dias vizinhos compartilham 89 dias — e produziria uma
+série que não se parece com mercado nenhum; o teste passaria fácil demais e a significância seria
+artefato. Em vez disso a série de retorno é **girada** por um deslocamento circular aleatório de no
+mínimo um ano. Isso preserva distribuição, dependência local e agrupamentos de crise, e destrói
+exatamente uma coisa: o alinhamento entre estar no decil extremo e o que veio depois.
+
+Detalhe que barateia tudo: os cortes de decil dependem só do escore padronizado, nunca do retorno.
+Sob rotação os episódios são sempre os mesmos — mesma quantidade, mesmas datas. Calculam-se uma vez.
+
+**Teste marginal** (cada setup como se tivesse sido fixado de antemão), 2.000 rotações:
+
+| horizonte | janela | episódios | proteção | nulo médio | nulo percentil 95 | valor-p |
+|---|---|---|---|---|---|---|
+| 1 | 4 | 354 | 57,6% | 46,8% | 52,3% | **0,0005** |
+| 3 | 3 | 326 | 58,6% | 49,2% | 54,6% | **0,0040** |
+| 5 | 3 | 259 | 63,7% | 50,6% | 56,4% | **0,0005** |
+| 10 | 6 | 142 | 66,2% | 53,5% | 59,9% | **0,0010** |
+| 20 | 10 | 73 | 68,5% | 55,7% | 64,4% | **0,0095** |
+| 45 | 15 | 37 | 73,0% | 59,0% | 70,3% | **0,0245** |
+| 90 | 37 | 20 | 90,0% | 59,6% | 75,0% | **0,0005** |
+
+Os sete passam. Nota importante: o nulo **não** é 50% — ele fica entre 46,8% e 59,6%, refletindo a
+deriva do papel e a assimetria dos retornos. Comparar contra 50% teria inflado a significância.
+
+**Teste corrigido pela busca**, 500 rotações, cada uma refazendo as 1.386 combinações:
+
+```
+estatística: limite inferior de 95% da proporção de episódios positivos
+máximo observado: 73,5%
+máximo do nulo:   média 58,9% | percentil 95 68,1% | máximo 78,2%
+VALOR-P CORRIGIDO: 0,0120
+```
+
+**⚠️ A primeira versão do teste corrigido saiu inútil, e o erro merece registro.** Medindo pela
+proteção crua, o máximo saturava em 100% — entre 1.386 combinações sempre existe alguma com dois
+episódios que acerta os dois — e o valor-p saía 0,3194, refletindo a saturação e não a evidência. A
+estatística certa é o **limite inferior**, que penaliza a amostra pequena por construção. O teste
+`test_busca_global_usa_o_limite_inferior_e_nao_a_proporcao_crua` tranca isso, e o runner ainda
+imprime a leitura saturada ao lado, rotulada como inútil, para o erro não ser refeito.
+
+**O que se pode e o que não se pode afirmar:**
+
+1. **✅ O padrão não é artefato da busca.** Encontrar, varrendo 1.386 combinações, evidência tão
+   forte quanto a observada acontece em **1,2%** das grades sem relação nenhuma.
+2. **⚠️ O candidato do Achado P, isolado, fica no limite.** O horizonte de 90 pregões com janela 37
+   tem limite inferior de 68,3%, contra um percentil 95 do nulo de **68,1%**. Passa raspando. Ele
+   continua sendo o melhor em excesso (+2,82%), mas como afirmação individual corrigida pela busca
+   é marginal, não confortável.
+3. **O ponto mais forte da grade é outro:** **horizonte de 3 pregões, janela 99** — 27 de 30
+   episódios positivos (90,0%) contra taxa-base de 47,5%, limite inferior 73,5%, positivo nas cinco
+   épocas (1/1, 6/8, 11/12, 3/3, 6/6). E excesso de **+0,15%**, isto é, nada. Volta o veredito do
+   Achado P na forma mais nítida até agora: **onde a evidência é mais forte, o dinheiro é menor.**
+4. **Um canto novo aparece:** as oito melhores combinações por limite inferior são todas de janela
+   longa (99 a 162) com horizonte curtíssimo (1 e 3 pregões). Afastamento profundo seguido de
+   repique imediato. Não é o mesmo fenômeno do Achado L, e não foi hipótese de ninguém — apareceu
+   ao ordenar a grade pela medida certa.
+
+**O que este teste ainda não cobre:** ele corrige pelo tamanho da busca em janelas e horizontes, mas
+não pelas escolhas de desenho tomadas antes dela — dez faixas, decil extremo, escore padronizado com
+desvio de 252 pregões, divisões de quatro anos. Cada uma dessas foi fixada por argumento, não por
+varredura, mas nenhuma foi pré-registrada.
+
+### 🔑 Achado R — a lista de gatilhos: duas faixas sobrevivem ao piso econômico (30/08/2026)
+
+**Mudança de enquadramento declarada pelo usuário, registrada para não ser re-litigada:** o objetivo
+não é maximizar retorno. É **achar um gatilho técnico forte para não perder**. Dinâmica de operação,
+portfólio, seleção fundamentalista, ajuste de risco, compra de proteção e momento macroeconômico
+entram na decisão **fora** deste estudo. Aqui o critério é a proteção crua; o excesso entra apenas
+como **piso** — um gatilho cujo decil extremo rende igual a um dia qualquer não serve como gatilho.
+Piso declarado: **1%**.
+
+**302 das 1.386 combinações passam do piso.** As doze melhores por limite inferior formam **duas
+faixas contíguas**, e nada mais:
+
+| horizonte | janela | episódios | positivos | proteção | limite inferior | taxa-base | excesso |
+|---|---|---|---|---|---|---|---|
+| 45 | 57 | 28 | 25 | 89,3% | **71,8%** | 55,8% | +1,04% |
+| 45 | 58 | 27 | 24 | 88,9% | 70,8% | 55,8% | +1,28% |
+| 45 | 59 | 26 | 23 | 88,5% | 69,8% | 55,8% | +1,58% |
+| 45 | 60 | 25 | 22 | 88,0% | 68,8% | 55,8% | +1,61% |
+| 90 | 37 | 20 | 18 | 90,0% | 68,3% | 53,9% | +2,82% |
+| 90 | 38 | 20 | 18 | 90,0% | 68,3% | 53,9% | +2,93% |
+| 90 | 39 | 20 | 18 | 90,0% | 68,3% | 53,9% | +2,93% |
+| 90 | 22 | 15 | 14 | 93,3% | 68,1% | 53,9% | +2,46% |
+| 45 | 61 | 24 | 21 | 87,5% | 67,6% | 55,8% | +1,69% |
+| 90 | 40 | 19 | 17 | 89,5% | 66,9% | 53,9% | +2,78% |
+| 90 | 41 | 19 | 17 | 89,5% | 66,9% | 53,9% | +2,87% |
+| 90 | 42 | 19 | 17 | 89,5% | 66,9% | 53,9% | +3,05% |
+
+Todas com valor-p marginal de **0,0005 a 0,0015** no teste de permutação.
+
+**🔴 O piso enviesa a lista, e isso não é do fenômeno.** O excesso escala com o horizonte: 1% em 90
+pregões é frouxo, 1% em 1 pregão é quase impossível. Por isso as doze são de 45 e 90 pregões e
+nenhuma é curta. A lista responde "onde há proteção **e** movimento", não "onde há mais proteção".
+
+**A faixa do horizonte de 45 pregões é a novidade prática.** É o horizonte que a tela já usa, e a
+faixa tem forma: as janelas 50 a 55 ficam em 78-82% de proteção, **a 56 sobe para 89,3%** e a queda
+depois é lenta (87,5% na 61, 85,0% na 68). Positivo nas cinco épocas: 5/5, 5/6, 3/5, 5/5, 7/7.
+
+⚠️ **Cuidado ao ler a faixa contígua.** Janelas vizinhas compartilham ~99% dos dados, então a
+suavidade é **mecânica** — a lição registrada em 22/08 continua valendo, e a faixa **não** é
+evidência independente. O que ela mostra é outra coisa, menor mas real: o resultado não depende de
+acertar a janela exata. Trocar 57 por 60 custa 1,5 ponto percentual de proteção.
+
+### O caso da (99, 3), pedida nomeadamente
+
+| | |
+|---|---|
+| proteção | 90,0% (27 de 30 episódios) |
+| taxa-base | 47,5% |
+| limite inferior | **73,5%** — o maior da grade inteira |
+| por época | 1/1 · 6/8 · 11/12 · 3/3 · 6/6 |
+| permutação marginal | observado 90,0% contra nulo médio de 53,3% e percentil 95 de 66,7% — **p = 0,0005** |
+| excesso | **+0,15%** |
+
+Estatisticamente é o ponto mais forte que a grade produziu. **Mas ele não passa do piso de 1% que o
+próprio usuário definiu** — o excesso é um sétimo do piso. As duas coisas são consistentes: ele
+acerta a direção com altíssima frequência e o movimento é minúsculo, que é o veredito do Achado P
+levado ao extremo.
+
+**Onde ele estava na planilha** (a pergunta do usuário): na aba **`varredura_encadeada`, linha 296**.
+Não está em `protecao` porque aquela aba traz só o setup **eleito** de cada horizonte, e no horizonte
+de 3 pregões a regra elegeu a janela 3 (326 episódios). E na aba `varredura` — a de divisão única,
+2021-2026 — a mesma combinação aparece com **5 episódios**, 100% de proteção e limite inferior de
+47,8%: a leitura de 30 episódios só existe na validação encadeada.
+
 ### Config atual (fonte de verdade = `src/robusta_ml/config.py`)
 
 `TICKER="GGBR4"`, `MULTI_TICKER=True`, `TICKERS=["GGBR4","VALE3","PETR4","ITUB4"]`, `PERIOD="10y"`,
@@ -432,6 +880,74 @@ Com `MULTI_TICKER=False` → single-ticker: `mma_ml_report.xlsx` + dump de featu
 - Dummies de rompimento **short** (lado vendido) — já testadas isoladas (exp. D) e revertidas; revisitar em conjunto.
 
 ---
+
+## 🚀 PRODUÇÃO — tela diária CharretIA (2026-08-23)
+
+O achado L saiu do laboratório. A tela de triagem diária está **no ar**:
+
+**https://giovannicharret.github.io/charretia_previsor_movimentos_b3/**
+
+| | |
+|---|---|
+| repositório | [`charretia_previsor_movimentos_b3`](https://github.com/GiovanniCharret/charretia_previsor_movimentos_b3) — **separado deste** |
+| local | `C:\Users\gioch\Documents\Python_Projects\charretia_previsor_movimentos_b3` |
+| publicação | GitHub Actions → Pages, a cada push na `main` e às 18h30 de Brasília em dias úteis |
+| parâmetros | janela 90, horizonte 45 pregões, índice BOVA11, 5 papéis exibidos |
+| testes de lá | 17, offline |
+
+### O que a tela encodifica das nossas conclusões
+
+Cada decisão de desenho é uma conclusão desta pesquisa virada interface:
+
+- **O índice vem primeiro, e ocupa a maior área.** O efeito é de mercado inteiro (aparece no próprio
+  BOVA11, 12 de 12 combinações), então os papéis são detalhamento dele. Tratá-los como apostas
+  independentes é o erro central que a página existe para impedir.
+- **Só o lado comprado.** O decil alto rende abaixo da média do próprio papel, mas só é negativo em
+  termos absolutos em cerca de metade dos casos (20/42, 19/42, 22/42). Render menos que a própria
+  média não é cair — não sustenta venda.
+- **Episódios independentes em toda linha**, e a escala de evidência medida por eles, não pelo
+  tamanho do retorno.
+- **Dois rótulos de alerta verificados antes de qualquer elogio:** "bate a base, mas perde" (excesso
+  positivo com retorno absoluto negativo) e "contradiz o padrão" (excesso negativo dentro da zona).
+- **Cinco papéis, não 41.** Tabela longa sugere 41 oportunidades independentes — o mesmo erro.
+- **Planilha de estudo baixável** por papel exibido, com a coluna `conjunto` marcando
+  `treino`/`embargo`/`teste`/`sem_retorno`. É a disciplina anti-vazamento **auditável por fora**.
+- **Peneira de qualidade antes de tudo:** liquidez, preço parado, volatilidade impossível
+  (desdobramento não ajustado) e **treino útil** após aquecimento. Hoje aprova 42 de 70.
+
+### ⚠️ Obrigação de resincronização
+
+O repositório de lá **não importa `robusta_ml`** — ele carrega uma **cópia** em `nucleo/`:
+
+| lá | daqui |
+|---|---|
+| `data.py`, `target.py`, `features_mma.py`, `qualidade_dados.py` | cópia literal de `src/robusta_ml/` |
+| `faixas.py` | `add_dist_zscore`, `quantis_do_treino`, `atribui_faixa`, `conta_episodios`, `divide_por_calendario` de `extremos.py` |
+| `config.py` | dez constantes reescritas |
+
+Enquanto os dois viviam juntos, `tests/test_distribuicao_sincronizada.py` comparava os dois lados a
+cada execução da suíte e falhava se divergissem. Na separação o usuário optou (23/08/2026) por
+**resincronização manual**, com a proveniência registrada no README de lá — hoje o commit
+`e55455b`. **Nada automático avisa da deriva.** Ao mudar qualquer daqueles arquivos aqui, avisar.
+
+### 📅 Janela de observação — uma semana (23/08/2026 → 30/08/2026)
+
+O usuário pediu para **observar a tela em produção por uma semana** antes de retomar os avanços.
+O que vale acompanhar, e por quê:
+
+- **O placar `ok N | fora M` estabiliza?** Hoje 42/28. Queda brusca nos aprovados é sintoma de fonte
+  de dados, não de mercado.
+- **O decil do BOVA11 se move de forma plausível?** Hoje 3 (terreno neutro). Se ele entrar na zona
+  0–2, é a primeira vez que a tela terá algo a dizer — e é justamente aí que o desenho será testado.
+- **Papéis reprovando por "volatilidade impossível"** — cada um é um desdobramento não ajustado que
+  entrou na série. É o modo de falha mais provável da fonte.
+- **A composição dos 5 exibidos gira ou fica travada?** Se os mesmos papéis aparecem todo dia, o
+  escore está lento demais para uso diário e o horizonte de 45 pregões talvez não sirva a esta tela.
+- **A execução das 18h30 realmente dispara.** Agendamento do GitHub atrasa e, em repositório com
+  pouca atividade, pode ser suspenso — vale conferir que os dias úteis têm execução.
+
+**Retomar depois disso:** item 4.3 do icebox (drawdown máximo antes da recuperação) e 5.1 (teste de
+permutação, prioridade alta).
 
 ## 🧊 ICEBOX — hipótese do afastamento extremo da mma (2026-08-22)
 
@@ -475,7 +991,9 @@ Retomar assim que a primeira leva fechar.
 - **4.2 — Probabilidade de recuperação em N dias.** Versão classificação binária do 4.1.
 - **4.3 — Drawdown máximo antes da recuperação.** Captura o risco ("quanto ainda dói antes de
   melhorar"), não só o retorno.
-- **5.1 — Teste de permutação para o evento.** Embaralhar o alvo e medir com que frequência o acaso
+- ~~**5.1 — Teste de permutação para o evento.**~~ **FEITO em 30/08/2026 — ver Achado Q.**
+  Valor-p corrigido pela busca = 0,0120.
+  Descrição original: Embaralhar o alvo e medir com que frequência o acaso
   produz o efeito observado no decil extremo. **PRIORIDADE ALTA** — agora é viável (16 episódios) e
   é o que fecharia a conta contra o acaso.
 - ~~**5.2 — Estender o histórico**~~ ✅ **FEITO (2026-08-22)** via `EXTREMOS_PERIOD="max"` (knob
