@@ -423,6 +423,14 @@ $env:PYTHONPATH="src"; uv run python -m robusta_ml.run_mma_ml   # baixa preços,
 Com `MULTI_TICKER=True` (atual) → escreve `src/output/mma_ml_report_pooled_4tickers.xlsx`.
 Com `MULTI_TICKER=False` → single-ticker: `mma_ml_report.xlsx` + dump de features + surrogate trees.
 
+### 🔁 Tela de produção portada do `robusta_market_analysis` (17 de setembro de 2026)
+
+`src/distribuicao/` deixou de aplicar o achado L e passou a rodar os algoritmos do projeto irmão:
+seis janelas de média móvel, `distortion_ranking` com avaliação fundamentalista, decis entre papéis
+(e não contra o próprio passado), página espelhada (`index.html` + `ticker.html`). A sincronia entre
+`nucleo/` e `robusta_ml/` acabou — **o laboratório não alimenta mais a produção**. Decisão, escolhas
+e divergências deliberadas em `planning/2026-09-17-alinhamento-distribuicao.md`.
+
 ### Backlog aberto (próximas fases)
 
 - **Fase 2 — Regularização:** OLS × Ridge × Lasso sobre o X pooled (regularização tende a empurrar o

@@ -1,8 +1,12 @@
 # Gera a tela de triagem e publica no GitHub Pages.
 #
-# Falha do BOVA11 derruba o job de propósito: `gerar_tela.py` encerra com erro quando o índice não
-# passa na peneira, porque sem a leitura mestra a página viraria uma lista de sinais soltos. Falhas
-# de papéis individuais o gerador absorve e segue.
+# Execução degenerada derruba o job de propósito: `persistence.grava_latest` encerra com erro quando
+# nenhum papel é aprovado, ou mais da metade falha, e nesse caso os dados anteriores não são
+# sobrescritos. Falhas de papéis individuais o gerador absorve e segue.
+#
+# Esta execução NUNCA raspa o Fundamentus: ela lê o cache versionado
+# (`src/distribuicao/all_ticker_financial_indicators.xlsx`). O site bloqueia faixas de rede de
+# datacenter, e foi assim que a publicação do projeto irmão quebrou em junho de 2026.
 name: Tela diária
 
 on:
@@ -56,7 +60,10 @@ jobs:
           find src/distribuicao/saida -maxdepth 2 | sort
           test -f src/distribuicao/saida/index.html \
             || { echo "::error::index.html não está na raiz da pasta publicada"; exit 1; }
-          echo "planilhas: $(ls src/distribuicao/saida/dados/*.xlsx | wc -l)"
+          test -f src/distribuicao/saida/data/latest.json \
+            || { echo "::error::latest.json não está em saida/data"; exit 1; }
+          test -f src/distribuicao/saida/data/latest.xlsx \
+            || { echo "::error::latest.xlsx não está em saida/data"; exit 1; }
 
       - uses: actions/configure-pages@v5
 

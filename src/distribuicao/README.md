@@ -1,139 +1,86 @@
 # Tela de triagem diária
 
-Gera uma página estática com a posição de cada papel líquido da B3 na escala de afastamento da
-média móvel, e o que historicamente aconteceu depois de dias naquela posição.
+Gera um site estático com as listas de compra e venda do dia. O cálculo é o do projeto irmão
+`robusta_market_analysis`, portado para cá em 17 de setembro de 2026 — a decisão e o que ficou
+diferente estão em `planning/2026-09-17-alinhamento-distribuicao.md`.
+
+Cada papel recebe um `distortion_ranking`, que soma:
+
+```
+(avaliação fundamentalista − 40) × −1  +  decil de Z_to_MMA50 × 4  +  decil de Z_to_MMA10 × 1
+```
+
+Valor **alto** significa preço esticado com fundamento fraco, e o papel vai para a lista de venda.
+Valor **baixo** significa preço descontado com fundamento forte, e vai para a de compra. O nome da
+coluna renomeada na saída (`Major->Long`) é herança do sistema antigo e **não** indica direção.
+
+`Z_to_MMA{n}` é a distância até a média dividida pelo desvio-padrão móvel de 252 pregões dela
+mesma: quantos desvios típicos, para aquele papel, a distância de hoje representa.
 
 ## Arquivos
 
 | arquivo | papel |
 |---|---|
-| `gerar_tela.py` | o gerador: baixa, peneira, calcula o estado de hoje, grava a página e as planilhas |
-| `template.html` | a página com marcadores `{{...}}`; sem dependência externa além das fontes |
-| `tickers.csv` | os 70 papéis líquidos rastreados |
-| `nucleo/` | cópia de produção do que a tela usa do laboratório (ver abaixo) |
-| `saida/index.html` | resultado gerado |
-| `saida/dados/{TICKER}.xlsx` | uma planilha de estudo por papel visível na tela |
+| `gerar_tela.py` | a casca: roda o pipeline e monta a pasta publicada. Não calcula nada |
+| `nucleo/` | o cálculo, portado do projeto irmão (ver abaixo) |
+| `site/` | a página versionada: `index.html`, `ticker.html`, `assets/`, `carteira.json` |
+| `tickers.csv` | os 70 papéis rastreados — única fonte do universo |
+| `all_ticker_financial_indicators.xlsx` | cache dos fundamentos; a execução automática só lê |
+| `saida/` | o que vai ao ar, montado do zero a cada execução (fora do controle de versão) |
 
-**Esta pasta roda sozinha.** Copiada para qualquer máquina com as dependências instaladas
-(pandas, numpy, yfinance, openpyxl, tqdm), `python gerar_tela.py` funciona — sem `PYTHONPATH`, sem
-o pacote `robusta_ml` no caminho de importação.
+### O núcleo
 
-**O artefato a publicar é a pasta `saida/` inteira**, não só o `index.html`: os botões de download
-apontam para `dados/` por caminho relativo e quebram se a pasta não subir junto. São 7 arquivos e
-cerca de 2 megabytes — a página, mais uma planilha por papel exibido (`DIST_TOP_N`, hoje 5) e uma
-do índice.
-
-## Quais papéis a tabela mostra
-
-Os `DIST_TOP_N` primeiros (hoje 5), ordenados pela **posição no decil** — mais afastado para baixo
-primeiro. Empate no decil é desfeito pela **força da evidência** (forte, moderada, fraca, e os dois
-rótulos de alerta por último, porque são anti-sinais); empate nisso também, pelo maior excesso.
-
-A lista completa dos aprovados não vai para a tela de propósito: 41 linhas poluem a leitura e,
-pior, sugerem 41 oportunidades independentes — exatamente o erro que a página existe para evitar,
-já que o efeito é de mercado inteiro.
-
-**Só os papéis exibidos geram planilha.** A mesma função (`seleciona_destaques`) decide quem
-aparece na tabela e quem vira arquivo, então a página nunca oferece download de arquivo inexistente
-nem o pacote leva arquivo que ninguém alcança.
-
-## O que vai nas planilhas de estudo
-
-Cada uma cobre todos os pregões com escore válido, com as colunas `Close`, `mma_w90`,
-`mma_dist_w90`, `mma_dist_z_w90`, `ret_45d`, `faixa` (o decil) e **`conjunto`**.
-
-A última é a que importa: ela marca cada linha como `treino`, `embargo`, `teste` ou `sem_retorno`,
-o que permite **conferir por fora** que a calibração dos cortes de decil não viu o futuro. No
-BOVA11, por exemplo, o treino termina em 2020-10-23, seguem exatamente 45 linhas de `embargo` (o
-tamanho do horizonte) e o teste começa em 2021-01-04. As 45 últimas linhas ficam `sem_retorno`
-porque o retorno de 45 pregões à frente ainda não existe — e é entre elas que está o pregão de hoje,
-o que a tela reporta.
-
-## A cópia em `nucleo/` — leia antes de mexer
-
-A tela precisa rodar sem o laboratório, então o que ela usa de `src/robusta_ml/` está **duplicado**
-aqui. É deliberado: o laboratório segue livre para mudar sem quebrar a publicação diária.
-
-| arquivo | origem |
+| módulo | papel |
 |---|---|
-| `data.py`, `target.py`, `features_mma.py`, `qualidade_dados.py` | cópia literal, byte a byte |
-| `faixas.py` | cinco funções extraídas de `extremos.py` (que tem 708 linhas e arrasta matplotlib) |
-| `config.py` | reescrito com as nove constantes que a tela lê, e só elas |
+| `config.py` | versão, janelas (9, 10, 26, 50, 150, 200), padronização (252), limiares da peneira, caminhos |
+| `data.py` | **única fronteira de rede e disco**: Yahoo Finance, Fundamentus, lista e cache |
+| `technical.py` | variação, médias, distâncias (`%_to_MMA{n}` e `Z_to_MMA{n}`), volatilidade, volume persistente, níveis de suporte e resistência, peneira de qualidade |
+| `fundamental.py` | leitura e limpeza do Fundamentus, indicadores recalculados por preço, decis, nota final |
+| `pipeline.py` | junta técnica e fundamentalista, calcula os decis entre papéis e o ranking |
+| `persistence.py` | escreve `latest.json` e `latest.xlsx` com escrita atômica e guarda de execução degenerada |
+| `qualidade_dados.py` | a peneira: histórico, liquidez, preço parado, volatilidade impossível |
 
-O preço da duplicação é a **deriva silenciosa**: alguém corrige o laboratório, a tela continua
-publicando o comportamento antigo, e nada avisa. O antídoto é
-`tests/test_distribuicao_sincronizada.py`, que compara os dois lados e falha se divergirem —
-arquivo a arquivo, função a função, e valor a valor nas constantes.
-
-**Nunca edite nada dentro de `nucleo/`.** Mude no laboratório e recopie; o teste diz se sobrou algo.
-
-## Testar localmente, na ordem
+## Como rodar
 
 ```powershell
-# 1. Testes (offline, com preços sintéticos — não toca a rede).
-#    Inclui o teste de sincronia entre o laboratório e a cópia de produção.
-uv run pytest
-
-# 2. Só os testes da tela, se quiser isolar
-uv run pytest tests/test_gerar_tela.py tests/test_distribuicao_sincronizada.py -v
-
-# 3. Gerar a página com dados reais (baixa ~70 papéis, leva alguns minutos).
-#    É o mesmo comando que o GitHub Actions vai rodar.
 cd src\distribuicao
-uv run python gerar_tela.py
-cd ..\..
-
-# 4. Abrir e conferir
-start src\distribuicao\saida\index.html
+python gerar_tela.py                      # o que a execução automática roda
+python gerar_tela.py --refresh-fundamentos   # + raspa o Fundamentus e regrava o cache
 ```
 
-## O que conferir antes de publicar
+**Esta pasta roda sozinha**, sem `PYTHONPATH` e sem o laboratório (`src/robusta_ml/`) no caminho de
+importação. As dependências estão em `requirements.txt`.
 
-O passo 3 mostra uma barra de andamento com o placar ao lado (`ok N | fora M`) e uma linha por papel,
-anunciada no momento em que ele é decidido:
+**O artefato publicado é a pasta `saida/` inteira**, não só o `index.html`: a página busca
+`./data/latest.json` por caminho relativo e fica vazia se a subpasta não subir junto.
 
-```
-  ok  RENT3    decil 0  +11,0 pp
-  fora WEGE3    preço parado em 29% dos dias (máximo 15%)
-```
+## Três regras que parecem detalhe e não são
 
-Não há resumo no fim — a barra já carrega os totais. Confira, enquanto roda:
+1. **A execução automática nunca raspa o Fundamentus.** O site bloqueia faixas de rede de
+   datacenter; foi assim que a publicação do projeto irmão congelou em junho de 2026. Ela lê o
+   cache versionado, e falha cedo se o cache não servir. A raspagem é manual, por
+   `--refresh-fundamentos`, e o cache atualizado deve ser commitado.
+2. **Preços ajustados por dividendos e desdobramentos** (`auto_adjust=True`), ao contrário do
+   projeto irmão. Como nesse modo a fonte não envia a coluna de fechamento ajustado, `data.py` a
+   repõe como cópia do fechamento — os níveis de suporte e resistência são calculados nela.
+3. **Papel reprovado na peneira de qualidade não entra.** Histórico curto demais para
+   `Z_to_MMA200` (que exige 451 pregões), liquidez baixa, preço parado ou volatilidade impossível
+   tiram o papel da análise, porque série ruim fabrica exatamente o padrão que a distância mede.
 
-- **o BOVA11 tem de sair como `ok`.** Se ele for reprovado, o gerador para com erro. É proposital:
-  sem a leitura mestra a tela perde o enquadramento e viraria uma lista de sinais soltos.
-- **o placar final da barra** — hoje `ok 42 | fora 28`. Uma queda brusca nos aprovados costuma
-  indicar problema na fonte de dados, não no mercado.
-- **motivos de reprovação** — vêm por extenso em cada linha `fora`. Um papel novo reprovando por
-  "treino insuficiente" é esperado; um papel antigo reprovando por "volatilidade impossível" significa que
-  a série ganhou um desdobramento não ajustado e precisa ser investigada.
+## Verificação manual antes de publicar
 
-Na página aberta, confira:
+1. `uv run pytest tests/test_gerar_tela.py tests/test_nucleo_*.py` — tudo verde.
+2. `cd src\distribuicao; python gerar_tela.py` e conferir no log quantos papéis foram aprovados e
+   quais foram recusados, com o motivo.
+3. Servir a pasta e abrir no navegador, porque nenhum teste enxerga a página renderizada:
+   ```powershell
+   python -m http.server 8765 --directory src\distribuicao\saida
+   ```
+   Conferir: as duas listas preenchidas, a distância em percentual ao lado da padronizada, o botão
+   de download funcionando, e `ticker.html?ticker=PETR4` mostrando régua e nota fundamentalista.
 
-- **nenhum `{{MARCADOR}}` visível** — se aparecer, o template e o gerador saíram de sincronia;
-- **a régua da leitura mestra tem exatamente um segmento escuro**;
-- **a tabela rola na horizontal dentro da moldura**, sem empurrar a página;
-- **estreite a janela até a largura de um celular** — a caixa final passa de duas colunas para
-  uma em 700 pixels, e é o ponto mais frágil do layout;
-- **clique um botão `↓ XLSX`** — um na seção do índice, um por linha da tabela. Se o navegador
-  abrir um erro em vez de salvar, a pasta `dados/` não foi gerada ou não subiu junto.
+## Limitação herdada
 
-## Ao configurar o GitHub Actions
-
-Três pontos que mordem:
-
-1. **A rede é a única dependência externa.** O `yfinance` falha em alguns papéis de forma
-   intermitente; o gerador já trata cada falha individualmente e segue. Mas se o **BOVA11** falhar,
-   o processo para com erro — o que é o comportamento certo, e o passo precisa ser marcado como
-   falha, não ignorado.
-2. **A pasta é o artefato.** Publique `saida/` inteira, com a subpasta `dados/`. Publicar só o
-   `index.html` deixa todos os botões de download quebrados — e quebrados em silêncio, porque a
-   página carrega normalmente. Não precisa de servidor nem de build.
-3. **Horário.** Rodar depois do fechamento da B3 (após 18h de Brasília), senão o último pregão
-   ainda está em formação e o "estado de hoje" muda ao longo do dia.
-
-## O que esta tela deliberadamente não faz
-
-Não emite sinal de venda — o decil alto rende abaixo da média do próprio papel, mas só é negativo
-em termos absolutos em cerca de metade dos casos. Não considera custo de operação nem risco.
-E não trata os papéis como apostas independentes: o efeito é de mercado inteiro, e por isso o
-índice vem antes de tudo na página.
+A coluna de setor sai vazia (`posição setorial` aparece como travessão na página do papel). É um
+comportamento do projeto de origem: o agrupamento por setor descarta a coluna que agrupa. O
+subsetor está correto e é o que a página usa.

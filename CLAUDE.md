@@ -27,8 +27,15 @@ modelo preditivo as simple as possible, mas eficaz de indicadores técnicos.
   (`ModuleNotFoundError`) because it is no longer on the path. Its planning docs are in
   `planning/finished.read_only/`. Its `indicators/mma.py` is the behavioral spec that
   `robusta_ml/features_mma.py` reproduces.
-- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`**, branch `feat/mma-ml`,
-  **44 tests passing (offline)**. Entrypoint `python -m robusta_ml.run_mma_ml`.
+- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`** (the "laboratório"), merged
+  into `main` (PR #1, from `feat/mma-ml`). Several study entrypoints, all offline-tested (see Commands).
+  **User's framing (2026-09-17):** this is a *separate, non-relational machine-learning study*. It
+  shares this repository with the daily screen only because both read the same price source — do not
+  present it as the parent of `src/distribuicao/`.
+- **Daily screen — PRODUCTION.** Package **`src/distribuicao/`** publishes the daily screen ("tela de
+  triagem diária") to GitHub Pages via `.github/workflows/tela-diaria.yml`. Since 17 Sep 2026 it is a
+  **port of the sibling project `robusta_market_analysis`**, not an application of the tail finding.
+  See the section *Production screen* below.
 
 **`planning/PLAN.md` is the source of truth — read its `## ✅ STATUS` section first.** It carries
 the build history (Tasks 1–13, all done; the `- [ ]` checkboxes there are a historical record, not
@@ -79,6 +86,22 @@ These bias toward caution over speed; use judgment on trivial tasks.
   HTML effectiveness examples).
 - `bug_fix/` — workspace for isolating bug reproductions (currently empty).
 - `src/output/` — generated xlsx/png artifacts, gitignored.
+- `suporte_contexto/robusta_market_analysis/` — **a full git clone of the sibling repository**
+  `robusta_market_analysis` (the B3 technical + fundamental screener published at its own GitHub
+  Pages site), next to `robusta-latest.xlsx`, one of its exports. It is **the specification that
+  `src/distribuicao/` was ported from** (17 Sep 2026): when the two disagree, that folder is right
+  unless the difference is one of the three documented divergences. Two consequences:
+  - It is a **repository inside a repository**. The outer `git status` shows only `?? suporte_contexto/`
+    and never lists files changed inside it. Work there with `git -C suporte_contexto/robusta_market_analysis`
+    (its own branches, its own remote, its own GitHub Actions). Its `main` receives bot commits several
+    times a day, so pull before merging anything into it.
+  - Inside that folder, **its own `CLAUDE.md`/`AGENTS.md`/`planning/PLAN.md` are the rules that apply**
+    (Portuguese without accents in its code, `pytest` from its root as the only accepted evidence, the
+    "fronteira bug vs metodologia" invariants). This file's rules govern `src/` here. Never import its
+    `robusta/` package from this project.
+- `planning/html/` — self-contained companion pages for reading and answering planning documents,
+  built from the prompt in `planning/PROMPT_COMPANION_HTML.md`. Views of the Markdown, not sources
+  of truth.
 
 ## Code architecture (`src/robusta_ml/`)
 
@@ -133,6 +156,63 @@ Module roles (import as `from robusta_ml.<mod> import ...`):
    `main()` is the I/O shell (download, xlsx, console, trees). `_write_report` is shared by both
    modes and emits sheets `coefs_{h}d` + `resumo` + `dicionário` (the last documents every `resumo`
    column, per project convention — `RESUMO_DICIONARIO` is that legend).
+12. **`sweep_decis.py`** — does for the decile *gradient* what `sweep_windows.py` did for R²: sweeps
+    windows and measures the gradient (Spearman rank correlation between decile index and mean forward
+    return, sign flipped so **positive = "most-negative decile earns more"**). Reuses the `extremos.py`
+    primitives.
+13. **`triagem.py`** — `perfil_extremos` profiles **both** tails in **absolute** return. Exists because
+    a top decile can earn *below the ticker's own mean and still be positive*: earning less than the
+    mean is not falling, so `d9_negativo_absoluto` asks the short-side question explicitly.
+14. **`qualidade_dados.py`** — `avalia_qualidade`, the mandatory data-quality filter run before any
+    study (minimum sessions, volume, fraction of stale-price days, impossible annual volatility,
+    usable training length via `treino_util`). Stale prices fabricate exactly the tail pattern this
+    project measures, so a bad series can manufacture the "finding".
+
+### Production screen (`src/distribuicao/`)
+
+`distribuicao/` is a **port of the sibling project `robusta_market_analysis`** (17 Sep 2026, user
+decision — see `planning/2026-09-17-alinhamento-distribuicao.md`). It ranks tickers *against each
+other today* with the `distortion_ranking`; it no longer measures anything against a ticker's own
+history. `src/distribuicao/README.md` is the manual for it.
+
+`distortion_ranking = (avaliacao_fundamentalista − 40) × −1 + Z_to_MMA50_Categoria × 4 + Z_to_MMA10_Categoria × 1`
+— **high = stretched price + weak fundamentals → shorts; low → longs.** `Z_to_MMA{n}` is
+`%_to_MMA{n}` divided by the 252-session rolling standard deviation of itself.
+
+Layout: `nucleo/` (config, data, technical, fundamental, pipeline, persistence, qualidade_dados) is
+the calculation; `site/` holds the versioned page (`index.html`, `ticker.html`, `assets/`,
+`carteira.json`); `gerar_tela.py` is a thin shell that runs the pipeline and assembles `saida/`
+(page at the root + `data/latest.json`, `data/latest.xlsx`, `data/carteira.json`).
+
+- **Must run standalone** (`cd src/distribuicao; python gerar_tela.py`, no `PYTHONPATH`) and also as
+  `distribuicao.gerar_tela` from tests — hence the `try: from .nucleo ... except ImportError: from nucleo`
+  import pattern. It has its own slim `requirements.txt` (no statsmodels/scikit-learn) for CI speed.
+- **The sync with `robusta_ml/` is over.** `nucleo/` used to be a byte-for-byte copy of the lab, kept
+  honest by `tests/test_distribuicao_sincronizada.py`; that test is deleted and `target.py`,
+  `features_mma.py`, `faixas.py` are gone. `nucleo/` now follows
+  `suporte_contexto/robusta_market_analysis/robusta/` — **that folder is the specification**. Change
+  the lab freely; it no longer reaches production.
+- **Three deliberate divergences from the sibling project**, each with a test:
+  1. **The automated run never scrapes Fundamentus** — it reads the versioned cache
+     `all_ticker_financial_indicators.xlsx` and fails fast if it is missing or empty. Fundamentus
+     blocks datacenter address ranges; that is exactly how the sibling project's publication froze in
+     June 2026 (`planning/falha_cron.md` there). Scraping only via `--refresh-fundamentos`, locally,
+     then commit the refreshed cache.
+  2. **Adjusted prices** (`auto_adjust=True`). In that mode yfinance omits `Adj Close`, which the
+     ported level code reads, so `data._repoe_fechamento_ajustado` restores it as a copy of `Close`.
+     Remove that and every ticker throws inside `screener`, which swallows per-ticker exceptions —
+     the run then dies far away, in the fundamentals, with an unrelated-looking `KeyError`.
+  3. **The quality filter runs before analysis** (`technical.extrai_cotacoes`), with
+     `QUALIDADE_MIN_PREGOES = 460` because `Z_to_MMA200` needs 451 sessions. Test fixtures have 260
+     sessions, so tests that exercise the full path take the `qualidade_frouxa` fixture from
+     `tests/conftest.py`.
+- **`executa_pipeline` fails fast when no ticker passes** the technical stage — without it the error
+  surfaces later as a missing-column `KeyError` in the fundamentals.
+- Tests ported from the sibling project live in `tests/test_nucleo_*.py`, with its synthetic data in
+  `tests/fixtures/` served by `tests/conftest.py` (the lab's own tests use none of it).
+- CI (`tela-diaria.yml`, Python 3.13, installs only `src/distribuicao/requirements.txt`) runs on
+  weekdays at 21:30 UTC (after the B3 close) on the default branch and publishes the **whole**
+  `saida/` folder. `saida/` is gitignored.
 
 ### The leak discipline (the point of the whole rebuild — do not break it)
 
@@ -196,8 +276,12 @@ re-litigate these**):
 
 The project uses [`uv`](https://docs.astral.sh/uv/). On Windows PowerShell:
 
+`pyproject.toml` declares **no dependencies** (it only configures pytest), so `uv run` does not install
+anything. Dependencies live in `requirements.txt`; install them into `.venv` before running tests:
+
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"   # install uv (once)
+uv venv; uv pip install -r requirements.txt   # create .venv and install the lab + test stack
 .venv\Scripts\activate                # activate the venv
 uv pip install <package>              # add a dependency
 uv pip freeze > requirements.txt      # then freeze
@@ -211,7 +295,7 @@ yfinance (network, isolated), openpyxl (xlsx), matplotlib/graphviz (tree renderi
 `pyproject.toml` sets `pythonpath = ["src"]` and `testpaths = ["tests"]`, so pytest needs no flags.
 
 ```powershell
-uv run pytest                          # full suite (44 tests, offline — synthetic fixtures)
+uv run pytest                          # full suite (offline — synthetic fixtures)
 uv run pytest tests/test_run_mma_ml.py # one file
 uv run pytest -k persist               # tests matching an expression
 uv run pytest tests/test_ml_model.py::test_standardize_uses_train_stats_only -v   # one test
@@ -219,6 +303,16 @@ uv run pytest tests/test_ml_model.py::test_standardize_uses_train_stats_only -v 
 # Real pipeline: downloads prices, builds mma features, fits OLS per horizon, writes src/output/*.xlsx.
 # `-m` needs src on PYTHONPATH (pytest's pythonpath setting does not apply); run from the project root:
 $env:PYTHONPATH="src"; uv run python -m robusta_ml.run_mma_ml
+# Other lab studies with a main(), same invocation: extremos, sweep_decis, sweep_windows, mlp_compare
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.extremos
+
+# Production screen (network, ~70 downloads) — run from inside the folder, exactly as CI does:
+cd src\distribuicao; uv run python gerar_tela.py; cd ..\..
+# Manual (local only): also scrapes Fundamentus and rewrites the versioned cache.
+cd src\distribuicao; uv run python gerar_tela.py --refresh-fundamentos; cd ..\..
+uv run pytest tests/test_gerar_tela.py tests/test_nucleo_*.py -v
+# Nothing renders the page, so serve it and look:
+uv run python -m http.server 8765 --directory src\distribuicao\saida
 ```
 
 Tests mirror modules one-to-one (`tests/test_<module>.py`); add a test file alongside any new module.
@@ -236,4 +330,4 @@ Tests mirror modules one-to-one (`tests/test_<module>.py`); add a test file alon
 - Column-name convention is locked and used across every module: value (not a feature) `mma_w{w}`;
   features `mma_state_w{w}_t{tol}`, `mma_signal_w{w}_t{tol}`, `mma_persist_w{w}_t{tol}_k{k}` (Int8),
   `mma_dist_w{w}`, `mma_slope_w{w}` (float); target `ret_{h}d` (float).
-- Work on a branch, never on `main` (current: `feat/mma-ml`).
+- Work on a branch, never on `main` (`feat/mma-ml` was merged via PR #1; create a new branch for new work).

@@ -13,3 +13,6 @@ minhas_notas/notes_regression_model/
 # Tela de distribuição: gerada a cada execução, e as planilhas de estudo são ~17 MB de binário
 # que mudam todo pregão. O GitHub Actions regenera e publica; o repositório guarda só a receita.
 src/distribuicao/saida/
+
+# Capturas do navegador feitas durante a verificação da tela; não fazem parte do site.
+.playwright-mcp/
