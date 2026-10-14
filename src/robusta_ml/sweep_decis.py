@@ -327,7 +327,15 @@ def sweep_gradiente_encadeado(prices, windows, horizons, slope_lag, vol_lag, n_f
             ainda têm retornos futuros sobrepostos, logo ainda são o mesmo episódio.
     Fase 4: medir proteção, excesso, gradiente e intervalo sobre o conjunto somado.
     Saída: DataFrame com uma linha por (janela, horizonte), com as MESMAS colunas de
-    `sweep_gradiente` mais `n_divisoes`, `episodios_por_divisao` e `positivos_por_divisao`.
+    `sweep_gradiente` mais `n_divisoes` (quantas divisões o cálculo de fato usou),
+    `divisoes_oferecidas` (quantas a peneira de qualidade entregou), `pregoes_medidos`,
+    `inicio_medido`/`fim_medido` (as bordas da janela de tempo medida),
+    `episodios_por_divisao` e `positivos_por_divisao`.
+
+    As quatro colunas da janela medida existem porque uma divisão pode cair DEPOIS da peneira, por
+    falta de treino anterior: a PRIO3 recebe três divisões aprovadas e usa duas, porque a de 2010
+    não tem história antes dela para calibrar os cortes. Sem essas colunas, a taxa-base sai na
+    planilha sem o período que a sustenta, e comparar dois papéis vira comparar duas épocas.
     """
     # Fase 1: uma única construção de features para todas as janelas.
     df, _feats = build_features(prices.copy(), list(windows), [0.0], [1], slope_lag)
@@ -346,6 +354,8 @@ def sweep_gradiente_encadeado(prices, windows, horizons, slope_lag, vol_lag, n_f
             # Amostra vazia: linha em branco, com as colunas extras da validação encadeada.
             if len(d) < 3 * n_faixas:
                 linhas.append({**_linha_vazia(w, h), "n_divisoes": 0,
+                               "divisoes_oferecidas": len(divisoes), "pregoes_medidos": 0,
+                               "inicio_medido": "", "fim_medido": "",
                                "episodios_por_divisao": "", "positivos_por_divisao": ""})
                 continue
             z, y = d[col_z], d[f"ret_{h}d"]
@@ -375,6 +385,8 @@ def sweep_gradiente_encadeado(prices, windows, horizons, slope_lag, vol_lag, n_f
             # Nenhuma divisão utilizável: linha em branco.
             if not teste_todas:
                 linhas.append({**_linha_vazia(w, h), "n_divisoes": 0,
+                               "divisoes_oferecidas": len(divisoes), "pregoes_medidos": 0,
+                               "inicio_medido": "", "fim_medido": "",
                                "episodios_por_divisao": "", "positivos_por_divisao": ""})
                 continue
             # Fase 3: unir as divisões e agrupar em episódios sobre o conjunto todo.
@@ -421,6 +433,13 @@ def sweep_gradiente_encadeado(prices, windows, horizons, slope_lag, vol_lag, n_f
                 "episodios_positivos": ep_pos, "prot_episodios": prot,
                 "prot_lo": prot_lo, "freq_pos_base": freq_base,
                 "n_divisoes": len(por_div),
+                # Sobre QUE janela de tempo a taxa-base foi medida. Sem isso, 60,4% da PRIO3 e
+                # 53,3% da GGBR4 parecem comparáveis, quando o primeiro cobre 2018-2026 e o segundo
+                # cobre vinte anos: das cinco divisões, a PRIO3 usa duas (06/09/2026).
+                "divisoes_oferecidas": len(divisoes),
+                "pregoes_medidos": len(te_uni),
+                "inicio_medido": str(d.index[te_uni[0]].date()),
+                "fim_medido": str(d.index[te_uni[-1]].date()),
                 "episodios_por_divisao": s_ep, "positivos_por_divisao": s_pos})
     # Saída: uma linha por (janela, horizonte), ordenada para leitura.
     return pd.DataFrame(linhas).sort_values(["horizonte", "window"]).reset_index(drop=True)

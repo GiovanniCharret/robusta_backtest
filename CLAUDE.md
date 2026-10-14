@@ -27,10 +27,40 @@ modelo preditivo as simple as possible, mas eficaz de indicadores técnicos.
   (`ModuleNotFoundError`) because it is no longer on the path. Its planning docs are in
   `planning/finished.read_only/`. Its `indicators/mma.py` is the behavioral spec that
   `robusta_ml/features_mma.py` reproduces.
-- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`**, **90 tests passing (offline)**.
+- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`**, **131 tests passing (offline)**.
   Entrypoint `python -m robusta_ml.run_mma_ml`. O trabalho de `feat/mma-ml` foi mesclado em `main`
   em 23/08/2026 (a branch padrão precisava do workflow do GitHub Actions); **novo trabalho continua
   em branch**, nunca direto na `main`.
+
+**Fase atual (desde 12/10/2026): EXPLORAÇÃO COM UM PAPEL SÓ.** As três telas estão no ar. Depois
+de um mês de uso real, o usuário passou a testar ideias novas de forma barata: **só a VALE3, sempre
+com o período `max`** do provedor de dados (nunca uma janela curta de pregões). `src/output/` foi
+esvaziado por ele e recebe só os resultados da ideia em curso. Regras desta fase:
+
+- Ideia nova se testa em roteiro de rascunho, **sem tocar no pacote nem na tela**, no mesmo
+  protocolo de sempre (cinco divisões, regra ajustada só no treino, proteção por episódio).
+- **Um papel serve para explorar, não para concluir.** O que parecer bom na VALE3 precisa replicar
+  em GGBR4 e LREN3 com a hipótese travada antes — duas ideias já pareceram boas e não replicaram.
+- O veredito de cada ideia entra na seção "FASE DE EXPLORAÇÃO NA VALE3" do `PLAN.md`, inclusive as
+  rejeitadas e as abandonadas, para não serem refeitas.
+- O usuário opera olhando os horizontes de 45 e 20 pregões; os mais curtos são reforço.
+
+**🔴 Achado W (12/10/2026) — leia antes de usar qualquer número de proteção.** A proteção por
+episódio (achados O a U, e a tela de gatilhos v2) é em grande parte **efeito mecânico da contagem**:
+séries de preços sem memória já devolvem 75% a 80%, contra a taxa-base de 52% a 55% usada como
+barra. O tamanho do episódio depende do desfecho, e o teste de rotação não pegava isso. Regras que
+valem daqui em diante:
+
+- **Toda medida nova é comparada com o placebo de preços sem memória**, e não só com a taxa-base.
+  Use o placebo que mantém o tamanho do movimento de cada dia e sorteia a direção; ao juntar papéis,
+  sorteie **uma vez por data** para todos.
+- **Meça por dia, não pela média do episódio.** O episódio serve só para contar observações
+  independentes.
+- O que sobrou é um **indício** (não um achado): contando dias, o excesso sobre a taxa-base cresce
+  com a profundidade do corte — +4,2 pontos em 20 pregões e +7,3 em 45 no percentil de 2,5%, com o
+  de 30% em zero —, mas só um de seis testes passa de 5% contra o placebo conjunto. É a **v3** da
+  tela (`faixa_extrema.py` aqui, `gerar_extremos.py` lá).
+- Os mesmos decis **não** indicam saída: o decil 9 não se separa do placebo.
 
 **`planning/PLAN.md` is the source of truth — read its `## ✅ STATUS` section first.** It carries
 the build history (Tasks 1–13, all done; the `- [ ]` checkboxes there are a historical record, not
@@ -87,12 +117,46 @@ O que está duplicado lá, em `nucleo/`:
 |---|---|
 | `data.py`, `target.py`, `features_mma.py`, `qualidade_dados.py` | cópia literal de `src/robusta_ml/` |
 | `faixas.py` | `add_dist_zscore`, `quantis_do_treino`, `atribui_faixa`, `conta_episodios`, `divide_por_calendario` de `extremos.py` |
-| `config.py` | dez constantes (janela 90, horizonte 45, índice BOVA11, 5 papéis exibidos, mais os `EXTREMOS_*` que a tela lê) |
+| `config.py` | as constantes que as telas leem, em dois blocos — um por versão |
 
 **Ao mudar qualquer um desses arquivos aqui, avise que a cópia de lá precisa ser refeita.** Enquanto
 os dois viviam juntos, `tests/test_distribuicao_sincronizada.py` comparava os dois lados a cada
 execução da suíte. Separados, o usuário optou (23/08/2026) por **resincronização manual**, com a
 proveniência registrada no README de lá. Não existe mais nada automático avisando da deriva.
+
+#### A segunda tela e o segundo artefato sincronizado (07/09/2026)
+
+O site de lá passou a ter **três páginas**: `index.html` (triagem, a v1 — janela 90, horizonte 45,
+inalterada), `alertas.html` (gatilhos de proteção, a v2 — os achados N a U) e `metodo.html` (o
+registro das versões). Os geradores são `gerar_tela.py`, `gerar_alertas.py` e `gerar_metodo.py`;
+`publicacao.py` carrega a barra de abas e a cópia dos estilos, comuns às três.
+
+Isso criou uma **segunda obrigação de resincronização**, além do `nucleo/`:
+
+| artefato | gerado por | quando refazer |
+|---|---|---|
+| `estudo/setups.csv` | `robusta_ml.exporta_setups`, aqui | sempre que `rank_protecao.xlsx` for regerado |
+| `estudo/faixa_extrema_cortes.csv` e `faixa_extrema_medidas.csv` | `robusta_ml.faixa_extrema`, aqui | periodicamente, para os cortes acompanharem a história; e sempre que a medida mudar |
+| `nucleo/*.py` | cópia manual | ao mudar `data`, `target`, `features_mma`, `qualidade_dados` ou as funções de faixa |
+
+O caminho completo, a partir da raiz **deste** repositório:
+
+```powershell
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.rank_protecao          # a varredura
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.rank_protecao --cortes # os cortes de decil
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.exporta_setups         # exporta para lá
+```
+
+`exporta_setups` grava `estudo/setups.csv` e `estudo/PROVENIENCIA.md` direto no repositório irmão,
+carimbando a data, o commit daqui e **se havia alterações não commitadas** na ocasião — um
+identificador de commit acompanhado de alterações locais não identifica o código que rodou.
+
+Duas coisas que a tela de lá **não faz**, e não devem ser "consertadas": ela não recalcula o corte
+do decil (com a história curta que baixa, o corte da GGBR4 com janela 200 troca de sinal, de −2,010
+para +0,465) e não roda varredura nenhuma. O laboratório mede; a aplicação lê.
+
+A pasta `distribuicao/`, que serviu de rascunho da v2 entre 06 e 07/09/2026, **foi movida para lá e
+deve ser apagada daqui** — mantê-la criaria uma terceira cópia do `nucleo/`.
 
 ## Files and folders that are NOT inputs
 
@@ -117,7 +181,11 @@ Module roles (import as `from robusta_ml.<mod> import ...`):
 2. **`target.py`** — `add_forward_returns(df, horizons)` appends `ret_{h}d = Close[t+h]/Close[t]−1`.
    **Continuous returns only** — the legacy `y_{h}d` sign flag was deliberately dropped.
 3. **`features_mma.py`** — `build_features(df, windows, tols, persists, slope_lag)` returns
-   `(df_enriquecido, feats)`. Two helpers: `_add_continuous_columns` (`mma_dist_w{w}` = `Close/mma−1`,
+   `(df_enriquecido, feats)`. ⚠️ **Todas as funções aqui DEVOLVEM colunas; nenhuma escreve no
+   DataFrame recebido** — acrescentar coluna a coluna fragmentava a estrutura interna do pandas e
+   disparava `PerformanceWarning` na varredura de 198 janelas (corrigido em 07/09/2026, com dois
+   testes de regressão). A média móvel de cada janela é calculada **uma vez** e passada aos dois
+   auxiliares. `add_dist_zscore` e `add_forward_returns` seguem a mesma disciplina. Two helpers: `_add_continuous_columns` (`mma_dist_w{w}` = `Close/mma−1`,
    `mma_slope_w{w}` = `mma/mma.shift(slope_lag)−1`) and `_add_trigger_columns`
    (`mma_state_*`, `mma_signal_*`, `mma_persist_*_k{k}`, all Int8). `feats` **excludes** the
    intermediate value column `mma_w{w}` and OHLCV. The `signal` onset requires a *valid* reference
@@ -170,7 +238,18 @@ Module roles (import as `from robusta_ml.<mod> import ...`):
     — the honest one). Its statistic is the **lower bound**, not raw protection: raw protection
     saturates at 100% because some tiny-sample combination always hits everything.
 14. **`triagem.py`** — the quality sieve plus both-tails profile over the 70 liquid tickers.
-15. **`run_mma_ml.py`** — the orchestration. `run_pipeline` (single ticker) and `run_pipeline_multi`
+15. **`exporta_setups.py`** — the bridge to the publication repository. Reads the `aprovados`
+    sheet of `rank_protecao.xlsx`, keeps the fifteen columns the screen actually reads, drops rows
+    without a measured cut point, and writes `estudo/setups.csv` plus `estudo/PROVENIENCIA.md` into
+    the sibling repo — stamped with the date, this repo's commit, and **whether the working tree was
+    dirty**. Pure functions `monta_tabela` and `texto_proveniencia` carry the rules; `main()` is the
+    I/O shell.
+16. **`faixa_extrema.py`** — the measure behind screen v3 (finding W). `cortes_faixa_extrema`
+    (full-history thresholds of the 2.5% and 5% percentiles per window) and `mede_faixa_extrema`
+    (walk-forward, train-only cuts, **frequency of positive forward return counted per DAY**, mean
+    across nine pre-fixed windows; the lower bound uses the number of episodes only as sample size).
+    `main()` exports both tables plus `PROVENIENCIA_FAIXA_EXTREMA.md` into the sibling repo.
+17. **`run_mma_ml.py`** — the orchestration. `run_pipeline` (single ticker) and `run_pipeline_multi`
    (pooled panel) are **pure**: no network, no disk, so tests drive them with synthetic prices.
    `main()` is the I/O shell (download, xlsx, console, trees). `_write_report` is shared by both
    modes and emits sheets `coefs_{h}d` + `resumo` + `dicionário` (the last documents every `resumo`
@@ -263,7 +342,7 @@ yfinance (network, isolated), openpyxl (xlsx), matplotlib/graphviz (tree renderi
 `pyproject.toml` sets `pythonpath = ["src"]` and `testpaths = ["tests"]`, so pytest needs no flags.
 
 ```powershell
-uv run pytest                          # full suite (90 tests, offline — synthetic fixtures)
+uv run pytest                          # full suite (131 tests, offline — synthetic fixtures)
 uv run pytest tests/test_run_mma_ml.py # one file
 uv run pytest -k persist               # tests matching an expression
 uv run pytest tests/test_ml_model.py::test_standardize_uses_train_stats_only -v   # one test
@@ -278,6 +357,17 @@ $env:PYTHONPATH="src"; uv run python -m robusta_ml.setup_por_papel
 
 # Teste de permutação sobre a mesma grade (marginal por setup + corrigido pela busca inteira).
 $env:PYTHONPATH="src"; uv run python -m robusta_ml.permutacao
+
+# Ranking de proteção dos 70 papéis líquidos, e depois os cortes de decil que a aplicação lê.
+# O segundo comando DEPENDE do primeiro: sem ele a coluna `corte` não existe.
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.rank_protecao
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.rank_protecao --cortes
+
+# Exporta os setups aprovados para o repositório de publicação (ver §Repositório irmão).
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.exporta_setups
+
+# Mede e exporta a faixa extrema (percentis de 2,5% e 5%, por dia) — o que a tela v3 lê.
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.faixa_extrema
 ```
 
 Tests mirror modules one-to-one (`tests/test_<module>.py`); add a test file alongside any new module.
@@ -295,4 +385,4 @@ Tests mirror modules one-to-one (`tests/test_<module>.py`); add a test file alon
 - Column-name convention is locked and used across every module: value (not a feature) `mma_w{w}`;
   features `mma_state_w{w}_t{tol}`, `mma_signal_w{w}_t{tol}`, `mma_persist_w{w}_t{tol}_k{k}` (Int8),
   `mma_dist_w{w}`, `mma_slope_w{w}` (float); target `ret_{h}d` (float).
-- Work on a branch, never on `main` (current: `feat/mma-ml`).
+- Work on a branch, never on `main` (current: `feat/melhor-setup-por-papel`).

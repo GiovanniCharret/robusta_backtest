@@ -282,6 +282,26 @@ PERM_EXCESSO_MINIMO = 0.01
 # Quantos candidatos da lista recebem teste de permutação individual.
 PERM_TOP_N = 12
 
+# Piso de episódios independentes para uma combinação entrar no ranking (rank_protecao.py).
+#
+# Por que 30: sem piso, a ordenação premia campeões de borda. Na NATU3 as janelas 190-200, com 15
+# episódios e 93% de proteção, venciam a janela 8 com 94 episódios e 75% — e as primeiras estão no
+# fim da grade varrida, que é o sintoma clássico de ótimo que não existe. Trinta episódios ainda
+# comportam um segundo nó de árvore partindo a amostra ao meio.
+RANK_MIN_EPISODIOS = 30
+
+# Quantas combinações entram em cada ponta da lista de setups (rank_protecao.py). O ranking por
+# papel tem 60 linhas — uma por papel —, então comparar pontas exige descer ao nível do setup.
+RANK_N_PONTAS = 200
+
+# Piso de escores para o corte do decil ser confiável (rank_protecao.py, modo --cortes).
+#
+# Por que existe: um decil estimado em 50 observações é o quinto menor de cinquenta. Medido em
+# 06/09/2026, o corte da GGBR4 na janela 200 saía **+0,465** com dois anos de história e **−2,010**
+# com a história completa — troca de sinal, e um corte positivo faria o "decil mais afastado para
+# baixo" incluir dias com o preço ACIMA da média. Abaixo deste piso o corte sai ausente, com motivo.
+CORTE_MIN_ESCORES = 500
+
 # ============================================================================
 # Output and logging
 # ============================================================================
@@ -301,3 +321,20 @@ OUTPUT_DIR = "src/output"
 # Este bloco fica como aviso: ao mudar aqui algo que a tela também usa — `data.py`, `target.py`,
 # `features_mma.py`, `qualidade_dados.py` ou as cinco funções de faixa de `extremos.py` — a cópia
 # daquele repositório NÃO acompanha sozinha. Recopie e atualize o commit de origem no README de lá.
+
+
+# ============================================================================
+# Faixa extrema (faixa_extrema.py) — a terceira versão da tela, achado W
+# ============================================================================
+
+# As nove janelas do teste conjunto de 12/10/2026, fixadas ANTES de olhar o resultado. Não são "as
+# melhores": são uma amostra espalhada entre 5 e 200 pregões, e o número de um papel é a média
+# entre elas. Trocar a lista depois de ver o resultado desfaria o que o teste vale.
+FAIXA_EXTREMA_JANELAS = [5, 10, 20, 30, 45, 60, 90, 130, 200]
+
+# Os dois cortes publicados. O indício é uma escada — quanto mais fundo o corte, maior o excesso
+# sobre a taxa-base — e o percentil de 30% serviu de controle no teste (ficou em zero).
+FAIXA_EXTREMA_PERCENTIS = [0.025, 0.05]
+
+# Os horizontes em que o indício aparece com mais força, e os que o usuário usa para montar posição.
+FAIXA_EXTREMA_HORIZONTES = [20, 45]

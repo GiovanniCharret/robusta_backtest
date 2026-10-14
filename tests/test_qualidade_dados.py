@@ -101,3 +101,82 @@ def test_acumula_varios_motivos():
     q = avalia_qualidade(_precos(n=150, preco=1.0, volume=100, repetidos=0.5))
     assert q["aprovado"] is False
     assert len(q["motivos"]) >= 3
+
+
+# ---------------------------------------------------------------------------------------------
+# Apara da cabeça inexistente e qualidade por divisão (05/09/2026)
+# ---------------------------------------------------------------------------------------------
+
+def _com_cabeca_morta(n_morto=800, n_vivo=2000):
+    # Reproduz o defeito real da LREN3: o provedor de dados preenche o período ANTERIOR à listagem
+    # do papel com um preço constante e volume zero. Não é preço parado de papel ilíquido — é
+    # série que não deveria existir.
+    rng = np.random.default_rng(3)
+    vivo = 20 + np.cumsum(rng.normal(0.02, 0.4, size=n_vivo))
+    close = np.concatenate([np.full(n_morto, 20.0), vivo])
+    volume = np.concatenate([np.zeros(n_morto), np.full(n_vivo, 8_000_000.0)])
+    idx = pd.bdate_range("2000-01-03", periods=n_morto + n_vivo)
+    return pd.DataFrame({"Open": close, "High": close, "Low": close,
+                         "Close": close, "Volume": volume}, index=idx)
+
+
+def test_apara_inicio_corta_o_trecho_anterior_a_listagem():
+    from robusta_ml.qualidade_dados import apara_inicio
+    p = _com_cabeca_morta()
+    cortado = apara_inicio(p)
+    # Sobra praticamente só a parte viva, e o começo já se move.
+    assert len(cortado) < len(p)
+    assert float((cortado["Close"].diff() != 0).mean()) > 0.9
+    # E o corte é no começo: o fim da série é preservado intacto.
+    assert cortado.index[-1] == p.index[-1]
+    assert cortado["Close"].iloc[-1] == p["Close"].iloc[-1]
+
+
+def test_apara_inicio_nao_mexe_em_serie_ja_viva():
+    from robusta_ml.qualidade_dados import apara_inicio
+    rng = np.random.default_rng(5)
+    close = 30 + np.cumsum(rng.normal(0.0, 0.5, size=1200))
+    idx = pd.bdate_range("2010-01-01", periods=1200)
+    p = pd.DataFrame({"Open": close, "High": close, "Low": close,
+                      "Close": close, "Volume": 9_000_000.0}, index=idx)
+    assert len(apara_inicio(p)) == len(p)
+
+
+def test_apara_inicio_salva_papel_que_a_peneira_reprovava():
+    # O ponto da correção: sem aparar, a fração de preço parado condena o papel inteiro por causa
+    # de um trecho que nem existia. Depois de aparar, ele passa.
+    from robusta_ml.qualidade_dados import apara_inicio, avalia_qualidade
+    p = _com_cabeca_morta()
+    antes = avalia_qualidade(p)
+    depois = avalia_qualidade(apara_inicio(p))
+    assert not antes["aprovado"]
+    assert any("parado" in m for m in antes["motivos"])
+    assert depois["aprovado"], depois["motivos"]
+
+
+def test_qualidade_por_divisao_reprova_so_a_divisao_ruim():
+    # O furo do desenho: a peneira global aprova o papel inteiro e esconde uma época degradada.
+    # A GGBR4 tem 34% de dias parados em 2006-2010 e 10,7% no total — passava sem ninguém ver.
+    from robusta_ml.qualidade_dados import avalia_qualidade_por_divisao
+    rng = np.random.default_rng(7)
+    n = 3000
+    # Passeio MULTIPLICATIVO: o aditivo com passo grande chega a preço negativo em 3.000 dias, o
+    # que produz volume financeiro negativo e volatilidade impossível — fixture quebrada, não teste.
+    close = 25 * np.exp(np.cumsum(rng.normal(0.0, 0.012, size=n)))
+    idx = pd.bdate_range("2006-01-02", periods=n)
+    # Congela metade dos dias de uma janela no meio da série, imitando a época degradada.
+    p = pd.DataFrame({"Open": close, "High": close, "Low": close,
+                      "Close": close, "Volume": 9_000_000.0}, index=idx)
+    ruim = (p.index >= "2010-01-01") & (p.index < "2014-01-01")
+    congelado = p["Close"].copy()
+    congelado[ruim] = congelado[ruim].where(np.arange(int(ruim.sum())) % 2 == 0).ffill()
+    p["Close"] = congelado
+    divisoes = [("2006-01-01", "2010-01-01"), ("2010-01-01", "2014-01-01"),
+                ("2014-01-01", "2018-01-01")]
+    r = avalia_qualidade_por_divisao(p, divisoes, max_fracao_parado=0.15)
+    assert len(r) == 3
+    # Só a divisão do meio reprova; as outras duas seguem.
+    assert [x["aprovado"] for x in r] == [True, False, True]
+    assert any("parado" in m for m in r[1]["motivos"])
+    # E cada linha diz a que divisão pertence, para o relatório poder nomear a época descartada.
+    assert r[1]["inicio"] == "2010-01-01" and r[1]["fim"] == "2014-01-01"

@@ -25,6 +25,7 @@ Este módulo é o invólucro de entrada e saída: baixa o papel, chama as duas f
 Não há lógica de análise aqui — por isso não tem arquivo de teste próprio, como `run_mma_ml.main`.
 """
 
+import sys                                                  # papel pela linha de comando
 from pathlib import Path                                    # caminho de saída
 import pandas as pd                                         # tabelas do relatório
 import matplotlib                                           # backend sem display
@@ -32,6 +33,8 @@ matplotlib.use("Agg")                                       # renderiza direto p
 import matplotlib.pyplot as plt                             # painéis da troca proteção x episódios
 from robusta_ml import config                               # fonte única dos parâmetros
 from robusta_ml.data import load_prices                     # download (único ponto de rede)
+from robusta_ml.qualidade_dados import (apara_inicio,
+                                        avalia_qualidade_por_divisao)  # peneira
 from robusta_ml.sweep_decis import (sweep_gradiente, sweep_gradiente_encadeado,
                                     melhor_setup, setup_mais_protegido)   # as funções puras
 
@@ -213,7 +216,10 @@ def main() -> None:
     """
     # Fase 1: diretório de saída e download.
     out = Path(config.OUTPUT_DIR); out.mkdir(parents=True, exist_ok=True)
-    ticker = config.SETUP_TICKER
+    # O papel vem da linha de comando quando informado; senão, o padrão da configuração.
+    # Existe para replicar o estudo em outro papel sem editar o arquivo de configuracao,
+    # que é a fonte de verdade e nao deve mudar a cada rodada exploratoria.
+    ticker = sys.argv[1] if len(sys.argv) > 1 else config.SETUP_TICKER
     janelas = config.SWEEP_DECIS_WINDOWS
     horizontes = config.SETUP_HORIZONS
     print(f"BUSCA DO SETUP POR PAPEL — {ticker}")
@@ -225,6 +231,25 @@ def main() -> None:
           f"treino para a janela entrar na disputa")
     prices = load_prices(f"{ticker}{config.TICKER_SUFFIX}", config.EXTREMOS_PERIOD)
     print(f"  {len(prices)} pregões baixados ({prices.index[0].date()} a {prices.index[-1].date()})")
+
+    # A cabeça anterior à listagem do papel, que o provedor preenche com valor constante, é
+    # aparada antes de qualquer medida — ela reprovava papéis bons por um defeito que é do dado.
+    n_bruto = len(prices)
+    prices = apara_inicio(prices)
+    if len(prices) < n_bruto:
+        print(f"  aparados {n_bruto - len(prices)} pregões anteriores à listagem "
+              f"(série começa em {prices.index[0].date()})")
+
+    # Qualidade avaliada POR DIVISÃO, não sobre a série inteira: a peneira global esconde época
+    # degradada, e descartar a época ruim preserva a história boa sem herdar a ruim.
+    qualidade = avalia_qualidade_por_divisao(prices, config.SETUP_DIVISOES)
+    divisoes = [(r["inicio"], r["fim"]) for r in qualidade if r["aprovado"]]
+    for r in qualidade:
+        if not r["aprovado"]:
+            print(f"  DIVISÃO DESCARTADA {r['inicio'][:4]}-{r['fim'][:4]}: "
+                  f"{'; '.join(r['motivos'])}")
+    print(f"  {len(divisoes)} de {len(qualidade)} divisões aprovadas")
+
 
     # Fase 2: varredura completa, sem intervalo de confiança.
     print("\n  varrendo...", flush=True)
@@ -317,13 +342,13 @@ def main() -> None:
     # anti-vazamento fica mais estrita. É o teste que decide se o achado sobrevive fora da época.
     print()
     print("=" * 100)
-    print(f"VALIDAÇÃO ENCADEADA — {len(config.SETUP_DIVISOES)} divisões, treino acumulado")
-    for inicio, fim in config.SETUP_DIVISOES:
+    print(f"VALIDAÇÃO ENCADEADA — {len(divisoes)} divisões aprovadas, treino acumulado")
+    for inicio, fim in divisoes:
         print(f"    treino até {inicio}  |  teste {inicio} a {fim}")
     print("  varrendo...", flush=True)
     enc = sweep_gradiente_encadeado(prices, janelas, horizontes, config.SLOPE_LAG,
                                     config.EXTREMOS_VOL_LAG, config.EXTREMOS_N_FAIXAS,
-                                    config.SETUP_DIVISOES)
+                                    divisoes)
     prot_enc = setup_mais_protegido(enc)
     print(f"\n{'horiz':>6} {'janela':>7} {'episodios':>10} {'positivos':>10} {'protecao':>9} "
           f"{'limite inf':>11} {'taxa-base':>10} {'excesso':>9} {'aprovados':>10}  por época")
@@ -354,7 +379,7 @@ def main() -> None:
     print("  varrendo...", flush=True)
     mov = sweep_gradiente_encadeado(prices, janelas, horizontes, config.SLOPE_LAG,
                                     config.EXTREMOS_VOL_LAG, config.EXTREMOS_N_FAIXAS,
-                                    config.SETUP_DIVISOES,
+                                    divisoes,
                                     janela_treino=config.SETUP_TREINO_MOVEL)
     prot_mov = setup_mais_protegido(mov)
     # A comparação que interessa: a MESMA janela escolhida no acumulado, relida com cortes móveis.
@@ -405,7 +430,7 @@ def main() -> None:
     for tabela, escolha, subtitulo, nome in (
             (tab, prot, f"uma divisão, teste a partir de {config.EXTREMOS_INICIO_TESTE}",
              f"setup_por_papel_{ticker}.png"),
-            (enc, prot_enc, f"validação encadeada, {len(config.SETUP_DIVISOES)} divisões",
+            (enc, prot_enc, f"validação encadeada, {len(divisoes)} divisões",
              f"setup_por_papel_{ticker}_encadeado.png"),
             (mov, prot_mov, f"treino móvel de {config.SETUP_TREINO_MOVEL} pregões",
              f"setup_por_papel_{ticker}_movel.png")):

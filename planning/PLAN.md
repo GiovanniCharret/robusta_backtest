@@ -4,17 +4,295 @@
 
 ---
 
-## ✅ STATUS (atualizado 2026-08-30): Tasks 1–13 + experimentos + tela em produção + linha da proteção
+## ✅ STATUS (atualizado 2026-09-07): Tasks 1–13 + experimentos + três telas em produção + linha da proteção
 
 **Todas as 13 tasks abaixo estão implementadas, testadas e commitadas** (branch `feat/mma-ml`,
-depois mesclada em `main`; **90 testes verdes**, offline). As caixas `- [ ]` no corpo das tasks são
+depois mesclada em `main`; **122 testes verdes**, offline). As caixas `- [ ]` no corpo das tasks são
 o **registro histórico do build** (todas feitas) — não relê-las como pendências. O que mudou em
 relação ao plano original e o que veio depois está resumido nesta seção; ela é a fonte de verdade
 do estado atual.
 
-**Desde 23/08/2026 há uma tela de publicação diária no ar**, em repositório próprio — ver a seção
-"🚀 PRODUÇÃO" mais abaixo antes de mexer em `data.py`, `target.py`, `features_mma.py`,
-`qualidade_dados.py` ou nas funções de faixa de `extremos.py`.
+**Desde 23/08/2026 há publicação diária no ar**, em repositório próprio. Em **07/09/2026** ela
+passou de uma para **três páginas** (triagem, gatilhos de proteção e método), com 67 testes do lado
+de lá — ver a seção "🚀 PRODUÇÃO" mais abaixo antes de mexer em `data.py`, `target.py`,
+`features_mma.py`, `qualidade_dados.py` ou nas funções de faixa de `extremos.py`. **São dois
+artefatos sincronizados à mão agora**: o `nucleo/` e o `estudo/setups.csv`.
+
+**Fase encerrada em 07/09/2026.** A linha da proteção saiu do laboratório e está publicada.
+
+**Primeiro retorno de uso real (12/10/2026), depois de um mês acompanhando os alertas:**
+- O usuário monta posição olhando os horizontes de **45 e 20 pregões**; os de 3, 5 e 10 entram como
+  reforço do mesmo gatilho, não como alternativa. Isto é preferência de uso, e **não revoga** o
+  registro de 05/09/2026 de que o estudo não privilegia horizonte nenhum.
+- A tela de gatilhos passou a ser **uma tabela só, com um papel por linha**, ordenada pela soma dos
+  dias dos horizontes em que o papel dispara; os números da linha vêm do maior horizonte, e a coluna
+  de proteção crua saiu (fica o limite inferior). Mudança só do lado da publicação, registrada como
+  **nota na v2** — a próxima versão nasce quando o modelo mudar. Testes de lá: 67 → 82.
+- Abriu-se uma **fase de exploração com um papel só** (VALE3, período `max`) — ver a seção logo
+  abaixo. Seis ideias testadas, nenhuma adotada; o pacote `robusta_ml` não mudou (122 testes).
+
+### 🔴 Achado W — a proteção por episódio é, em grande parte, mecânica (12/10/2026) — LEIA ANTES DE USAR QUALQUER NÚMERO DE PROTEÇÃO
+
+**Como apareceu.** Ao abrir a pesquisa da contramão (o decil alto indica saída ou venda?), a mesma
+medida da proteção, espelhada, devolveu 77% de episódios com queda no decil 9 — enquanto, contando
+dias, o decil 9 fica na taxa-base. Duas pontas opostas com resultado forte na medida por episódio e
+nulo na medida por dia pediram um controle.
+
+**O controle.** Os retornos diários reais da VALE3 foram embaralhados (mesma distribuição, mesma
+deriva, nenhuma dependência entre dias) e viraram séries de preços artificiais, em que a média móvel
+não pode prever nada por construção. Frequência de retorno seguinte positivo, janelas 10, 26, 57 e
+90, cinco divisões, média de 30 séries:
+
+| decil | horizonte | medida | VALE3 real | preços sem memória | taxa-base |
+|---|---|---|---|---|---|
+| 0 | 3 | **média do episódio** (a "proteção") | 84,7% | **75,3%** | 52,0% |
+| 0 | 20 | média do episódio | 82,7% | **77,5%** | 53,8% |
+| 0 | 45 | média do episódio | 82,5% | **79,3%** | 55,0% |
+| 0 | 3 | todos os dias | 54,7% | 51,9% | 52,0% |
+| 0 | 20 | todos os dias | 56,8% | 55,3% | 53,8% |
+| 0 | 20 | só o primeiro dia do episódio | 60,5% | 53,4% | 53,8% |
+| 9 | 3 | média do episódio | 27,4% | **32,1%** | 52,0% |
+| 9 | 20 | média do episódio | 36,8% | **36,9%** | 53,8% |
+
+**O mecanismo.** O tamanho do episódio é decidido pelo que acontece depois. Uma queda que reverte
+logo encerra o episódio e vira um episódio curto e positivo; uma queda que continua estica o MESMO
+episódio, que conta uma vez só. Dar o mesmo peso a cada episódio multiplica os casos que
+reverteram. No decil alto acontece o espelho: os picos que devolvem viram muitos episódios curtos e
+negativos. Nenhum dia usa informação do futuro para ser incluído — o viés está no peso, não no corte.
+
+**O que isso muda:**
+
+- **A barra estava errada.** A proteção por episódio vinha sendo comparada com a taxa-base por dia
+  (52% a 55%). A comparação correta é com o que a mesma medida devolve em preços sem memória: cerca
+  de 75% a 79% na VALE3. O que sobra de real no decil 0 é da ordem de **3 a 9 pontos**, não de 30.
+- **O teste de rotação não protegia contra isso.** Rotacionar os retornos desfaz justamente o
+  vínculo mecânico entre o episódio e o seu desfecho, então o nulo dele ficava perto da taxa-base.
+  Os valores-p dos achados Q, S e U (0,0120, 0,0020, 0,0220) mediram principalmente o efeito
+  mecânico. O nulo correto é o de preços com retornos embaralhados.
+- **Os números publicados na tela** (limite inferior contra taxa-base) carregam essa comparação.
+- **O que continua de pé:** contando dias, o decil 0 da VALE3 fica 2 a 3 pontos acima da taxa-base
+  nos horizontes de 3 e 20 pregões (contra menos de 1 ponto nas séries sem memória), e o primeiro
+  dia do episódio em 20 pregões dá 60,5% contra 53,4%. É coerente com o achado L (gradiente no
+  retorno médio) e com a frase central: efeito pequeno na direção. Mas ainda **sem teste** no nulo
+  correto.
+
+**Contramão (a pergunta que originou isto):** medido por dia ou pelo primeiro dia, o decil 9 da
+VALE3 fica na taxa-base — não há sinal de queda. O retorno médio seguinte do decil 9 é perto de
+zero nos horizontes curtos (0,01% em 3 pregões contra 0,21% de um dia qualquer), o que sugere
+"deixa de render", não "cai". O decil 8 é o melhor da metade de cima. Nada disso foi testado ainda.
+
+**Limites deste registro:** 30 séries embaralhadas, quatro janelas, três horizontes, um papel. O
+tamanho do efeito mecânico (75% contra taxa-base de 52%) não deixa dúvida sobre a existência dele;
+o tamanho exato do que sobra de real precisa da varredura refeita com o nulo correto.
+
+#### Passo 1 feito (12/10/2026): os 61 papéis do ranking contra o placebo
+
+Cada papel (período `max`, divisões aprovadas pela peneira) comparado com 100 séries de preços sem
+memória, em dois placebos: retornos embaralhados, e o mais rigoroso, que mantém o tamanho do
+movimento de cada dia (os períodos agitados ficam onde estavam) e sorteia só a direção. Nove janelas
+fixadas antes (5 a 200), cinco horizontes. Resultados em `src/output/placebo_ranking.csv`.
+
+Decil 0, **placebo rigoroso**, mediana entre os 61 papéis. Por acaso, esperam-se 3 papéis com
+valor-p abaixo de 5%.
+
+| horizonte | proteção por episódio: real / placebo | papéis significativos | efeito por dia: real / placebo | papéis significativos |
+|---|---|---|---|---|
+| 3 | 78,9% / 76,1% | 5 | +1,1 / 0,0 pontos | 3 |
+| 5 | 78,6% / 76,4% | 5 | +1,2 / 0,0 | 2 |
+| 10 | 77,9% / 76,6% | 1 | +1,1 / +0,1 | 4 |
+| 20 | 79,2% / 77,2% | 3 | +2,6 / +0,3 | 4 |
+| 45 | 82,9% / 78,3% | 4 | +3,9 / +0,4 | **9** |
+
+- **Papel a papel, a proteção por episódio não se distingue do efeito mecânico**: o número de papéis
+  significativos fica no nível do acaso em todos os horizontes. Com o placebo de retornos
+  embaralhados, menos rigoroso, seriam de 9 a 12 — a diferença entre os dois placebos mostra que
+  parte do que parecia sinal vinha dos períodos de agitação.
+- **A direção é consistente, mas pequena**: de 56% a 69% dos papéis ficam acima do próprio placebo
+  (50% seria acaso), com 2 a 5 pontos de diferença na mediana.
+- **Só o efeito por dia em 45 pregões passa do acaso** (9 papéis em 61): TAEE11, EGIE3, PRIO3,
+  ITUB4, BBDC3, DIRR3, ISAE4, ITSA4 e BOVA11. Em 20 pregões: MBRF3, PRIO3, EGIE3 e ITSA4. EGIE3,
+  PRIO3 e ITSA4 aparecem nos dois. Os papéis não são independentes entre si, então nem os 9 valem
+  como 9 confirmações.
+- **O primeiro dia do episódio não mostra nada** em horizonte nenhum.
+- **Papéis de referência, em 20 e 45 pregões**: VALE3, GGBR4, LREN3 e EMBJ3 não se distinguem do
+  placebo em nenhuma das medidas. A GGBR4, origem dos achados N a R, fica **abaixo** do placebo na
+  proteção por episódio (73,6% contra 80,9% em 20 pregões).
+- **Decil 9 (contramão)**: nada acima do acaso em nenhuma medida. Por dia, o decil 9 fica
+  ligeiramente acima do placebo nos prazos curtos — continuação, não devolução.
+
+**Conclusão do passo 1.** A linha da proteção, como medida e publicada, descreve principalmente o
+efeito mecânico da contagem por episódio. O que sobra é um efeito pequeno por dia (1 a 4 pontos
+acima da taxa-base), consistente na direção e só acima do acaso no horizonte de 45 pregões, em
+poucos papéis. É coerente com o resultado central antigo: a média móvel sozinha não cria vantagem
+relevante.
+
+#### Passo 2 feito (12/10/2026): a profundidade do corte, medida por dia, com os papéis juntos
+
+**Por que foi feito.** O usuário observou que, se tudo fosse placebo, os métodos dariam resultados
+indiferentes — e alguns vão melhor que outros. A conferência na VALE3 mostrou duas coisas: cada
+método tem o **seu próprio nível de placebo** (de 71% a 83% de proteção por episódio, conforme a
+duração dos episódios que ele forma; o percentil de 30% tem sobra zero), e, descontado o placebo,
+aparece uma escada na medida por dia: quanto mais fundo o corte, maior o efeito.
+
+**Desenho fixado antes de rodar.** 59 papéis (sem BOVA11 e SMAL11), período `max`; distância
+dividida pelo desvio-padrão móvel do próprio papel; percentil do próprio papel, só do treino;
+medida = dias acionados com retorno seguinte positivo menos a taxa-base do próprio papel, média de
+nove janelas; junção com peso igual por papel. Placebo conjunto: **uma moeda por data**, a mesma
+para todos os papéis, para manter o movimento conjunto do mercado (200 simulações). Família
+principal: percentis de 2,5%, 5% e 10% nos horizontes de 20 e 45 pregões. O de 30% é o controle.
+
+Excesso por dia sobre a taxa-base, em pontos (entre parênteses, o valor-p contra o placebo conjunto):
+
+| corte | 3 pregões | 5 | 10 | **20** | **45** |
+|---|---|---|---|---|---|
+| percentil 2,5% | +2,1 (0,23) | +2,3 (0,24) | +2,0 (0,37) | **+4,2 (0,15)** | **+7,3 (0,035)** |
+| percentil 5% | +1,2 (0,27) | +1,2 (0,32) | +1,2 (0,39) | **+3,1 (0,13)** | **+5,2 (0,065)** |
+| percentil 10% | +0,8 (0,19) | +0,8 (0,27) | +0,9 (0,32) | **+2,2 (0,11)** | **+3,8 (0,070)** |
+| percentil 30% (controle) | −0,2 (0,63) | −0,4 (0,73) | −0,4 (0,71) | +0,5 (0,39) | +1,6 (0,18) |
+
+- **A escada aparece em todos os horizontes**, e o controle de 30% fica em zero nos prazos curtos,
+  como previsto. O efeito cresce com o horizonte. De 36 a 45 dos 59 papéis têm excesso positivo no
+  corte de 2,5%.
+- **Mas o placebo conjunto é largo**: só por acaso, o excesso chega a 5,4 pontos em 20 pregões e a
+  6,8 em 45 no corte de 2,5%. Os dias extremos caem nas mesmas datas para quase todos os papéis
+  (as quedas são do mercado inteiro), então 59 papéis valem muito menos que 59 amostras.
+- **Só um dos seis testes principais passa de 5%** (2,5% em 45 pregões), e não resiste à correção
+  por seis testes. A média da família principal dá +4,3 pontos contra limite de 4,6 (valor-p 0,07).
+  A diferença entre os cortes de 2,5% e 30% (a escada) dá valor-p 0,035 em 45 pregões e 0,12 em 20.
+- A versão ponderada pelos dias acionados dá números menores e a mesma leitura.
+
+**Veredito.** O padrão é o que um efeito real concentrado nos dias mais extremos produziria:
+ordenado, na direção certa, maior nos prazos longos, com o controle em zero. Mas **não se separa do
+acaso com segurança**, e os dados disponíveis provavelmente não permitem separar: são poucos
+episódios de queda do mercado inteiro em vinte e seis anos. Fica como **indício**, não como achado.
+
+#### Passo 3 feito (12/10/2026): a v3 da tela — "Faixa extrema"
+
+Decisão do usuário: *"Temos uma v3. Não é um achado sólido, mas um indício muito interessante."*
+Uma página nova mostra quem fechou abaixo do percentil de 2,5% e quem está abaixo do de 5%; a
+página de gatilhos (v2) **continua no ar**, porque conta a evolução da pesquisa.
+
+- **Laboratório:** módulo novo `faixa_extrema.py` (9 testes; suíte em 131). `mede_faixa_extrema`
+  conta dias, com corte só do treino, média de nove janelas; `cortes_faixa_extrema` dá os limiares
+  sobre a história completa. Exporta `estudo/faixa_extrema_cortes.csv` e
+  `faixa_extrema_medidas.csv` para o repositório irmão, com proveniência própria.
+- **Publicação:** `gerar_extremos.py` e `extremos.html`, quarta aba do site. A linha de cada papel
+  traz em quantas das nove janelas ele está abaixo do corte, a frequência por dia e o limite
+  inferior em 20 e 45 pregões, a taxa-base e o período medido. Testes de lá: 82 → 97.
+- **O limite inferior por papel usa o número de episódios como tamanho de amostra** (dias seguidos
+  não são independentes). Com menos de dez episódios extremos por papel, ele fica em torno de 20% a
+  30% — abaixo da taxa-base — em quase todas as linhas. É o retrato correto de que papel a papel o
+  efeito não é detectável, e a página diz isso no quadro "Um indício, não um achado".
+- **A tela de gatilhos ganhou um aviso no topo** explicando que a medida dela não passou no
+  controle. Na página de método, a v3 entrou como vigente e a v2 passou a "mantida", com nota e
+  receita de retorno.
+- No primeiro dia gerado (pregão de 09/10/2026) nenhum papel estava na faixa extrema — o caso comum.
+
+**Ajustes da v3 em 13/10/2026, a pedido do usuário** (todos do lado da publicação):
+
+- A lista de papéis passou a ser `lista_tickers_liquidos.xlsx` (100 papéis, coluna `ticker`), a
+  mesma daqui; `rank_protecao.carrega_tickers` aceita a coluna nova. A faixa extrema foi reexportada
+  para a lista nova: 98 papéis com corte, 82 com medida. A tela de gatilhos (v2) continua com os 61.
+- A tabela da v3 segue o desenho da v2: papel, médias móveis no extremo (de nove), horizonte (45
+  pregões; 20 na falta do de 45), **frequência**, taxa-base e período medido. O limite inferior saiu
+  da tela — com cerca de dez episódios por papel ele ficava em 20% a 30% e foi lido como placebo.
+- **Só aparece o papel cuja frequência supera a própria taxa-base.** Os demais ficam no arquivo do
+  dia, e a página diz quantos ficaram de fora. Ressalva registrada: com tão poucos episódios, ficar
+  um pouco acima ou abaixo da taxa-base é em boa parte sorte; o filtro limpa a tela, não comprova.
+- **Planilha de estudo na v2 e na v3**, como na v1: um arquivo do Excel por papel exibido, com a
+  série linha a linha e o arranjo de treino e teste de cada divisão da validação encadeada, mais o
+  resumo por divisão com as duas contas (por dia e por episódio). Testes de lá: 97 → 115.
+
+**Pendente:** a pesquisa da contramão (sinal de saída) — os mesmos decis não servem; se continuar,
+precisa de outra variável, já medida contra o placebo desde o início.
+Arquivos: `src/output/conjunto_observado.csv`, `conjunto_placebo.csv`, `conjunto_por_papel.csv`.
+
+### 🔬 FASE DE EXPLORAÇÃO NA VALE3 (12/10/2026 em diante) — seis ideias testadas, nenhuma adotada
+
+Depois de um mês de uso real da tela, o usuário abriu uma fase de exploração com **um papel só**
+(VALE3, período `max`, 6.717 pregões), para testar ideias com custo baixo. Os roteiros ficaram fora
+do pacote, como rascunho; os resultados vão para `src/output/`. **Um papel serve para explorar, não
+para concluir** — o que sobreviver precisa replicar antes de virar achado.
+
+| ideia | o que se mediu | veredito |
+|---|---|---|
+| **Moda e mediana da distância, contra os decis** | Onde caem a moda, a mediana e a média da distância padronizada | **Sem caminho novo.** Nas janelas de 10 a 90 as três coincidem e a distribuição tem um pico só; a mediana é, por definição, a fronteira entre os decis 4 e 5. Só a janela de 200 tem topo achatado (moda em −0,11, mediana em +0,42) |
+| **Regime da média de 200** (o gatilho curto protege diferente acima e abaixo dela?) | Proteção por episódio em cada regime, com a taxa-base medida dentro do regime; rotação circular só da série de regime | **Abandonada pelo usuário.** Na VALE3, em 20 pregões, 85% abaixo contra 68% acima (valor-p 0,037, mas o horizonte foi escolhido nos mesmos dados). Réplica com a hipótese travada: GGBR4 +13,3 pontos (valor-p 0,147), LREN3 +6,9 (0,349). Mesma direção nos três, nenhuma réplica significativa; o teste tem pouca força com cerca de 20 episódios por regime |
+| **Outras formas de cortar a distância** (profundidade do percentil, curva monótona, árvore rasa, mistura de gaussianas, k-means) | Todas ajustadas só no treino de cada divisão, medidas pela proteção por episódio, 99 janelas × 5 horizontes | **O decil fica.** Ver abaixo |
+
+**A comparação das regras de corte** (mediana entre todas as combinações):
+
+| regra | dias acionados | episódios | proteção | limite inferior | combinações aprovadas | instabilidade do corte entre divisões |
+|---|---|---|---|---|---|---|
+| percentil 2,5% | 5,9% | 21 | 87,1% | 65,3% | 24% | 0,33 |
+| percentil 5% | 8,7% | 31 | 88,6% | 70,8% | 52% | 0,27 |
+| **percentil 10% (o decil 0)** | 14,0% | 37 | **89,5%** | **74,3%** | 65% | 0,25 |
+| percentil 15% | 20,3% | 45 | 87,5% | 72,2% | 71% | 0,24 |
+| percentil 20% | 26,9% | 45 | 85,9% | 71,8% | 69% | 0,24 |
+| percentil 30% | 39,5% | 46 | 85,5% | 69,2% | 69% | 0,25 |
+| curva monótona (5 pontos acima da taxa-base) | 6,2% | 19 | 87,2% | 63,6% | 21% | 0,70 |
+| árvore rasa | 33,6% | 41 | 84,8% | 69,6% | 65% | 0,68 |
+| mistura de três gaussianas | 36,8% | 47 | 85,0% | 71,5% | 70% | — |
+
+O que a tabela diz:
+
+- **O decil 0 já estava no melhor ponto**: maior proteção e maior limite inferior. Entre 10% e 15% há
+  uma troca pequena (um pouco menos de proteção por mais episódios e mais aprovações).
+- **Os episódios param de crescer depois de 15%.** Cortes mais largos acionam mais dias, mas os
+  dias novos se fundem aos episódios que já existiam.
+- **As três regras "inteligentes" não ganham de um percentil fixo.** A curva monótona escolhe cortes
+  fundos e instáveis (o corte varia quase três vezes mais entre as divisões); a árvore e a mistura
+  equivalem a um percentil de 20% a 35%.
+- **O k-means** foi medido só na forma: com dez grupos, o mais baixo fica com 1% a 2% dos dias —
+  poucos episódios e corte dependente dos dias mais extremos.
+- **A proteção quase não muda entre 2,5% e 30% dos dias.** O efeito não mora numa cauda fina; é um
+  efeito largo de "estar abaixo da média", coerente com a frase central da linha.
+
+Os dias acionados pelo percentil de 10% somam 14% do teste, e não 10%, porque o corte vem do treino
+e o teste de cada divisão teve mais dias extremos que o passado dela.
+
+**Normalização e linha de referência** (mesmo protocolo, percentil de 10%, mediana entre 99 janelas × 5 horizontes):
+
+| variante | episódios | proteção | limite inferior | combinações aprovadas | aprovadas em 20 pregões | dias em comum com a atual |
+|---|---|---|---|---|---|---|
+| distância ÷ desvio-padrão móvel (a atual) | 37 | 89,5% | 74,3% | 65% | 33% | — |
+| min-max móvel de 252 pregões | 36 | 80,0% | 62,5% | 63% | 25% | 48,5% |
+| distância crua, sem normalizar | 40 | 88,9% | 75,0% | 72% | 49% | 78,3% |
+| média móvel exponencial no lugar da simples | 42 | 90,5% | 75,3% | 72% | 60% | 95,3% |
+
+- **Min-max: rejeitado.** Perde quase dez pontos de proteção e aciona dias diferentes (menos da
+  metade em comum): vira "posição dentro da faixa do último ano", que é outro sinal. O min-max da
+  história inteira nem foi testado: usaria o futuro e, por ser transformação crescente, daria os
+  mesmos decis da distância crua.
+- **ARIMA como linha de referência: não se sustenta.** Ajustado ao preço da VALE3, o ARIMA(0,1,1)
+  devolve theta entre +0,01 e +0,06 em todos os treinos: a previsão dele é praticamente o fechamento
+  de ontem (janela equivalente menor que um pregão). A "distância até o ARIMA" vira o retorno de um
+  dia, e não um afastamento acumulado. A forma estrutural dele é a **média exponencial**, que foi
+  testada com as nossas janelas.
+- **Média exponencial: não replicou, a simples fica.** Na VALE3 parecia ligeiramente melhor (60%
+  de combinações aprovadas em 20 pregões contra 33%), mas a réplica com tudo travado desfez a
+  impressão. Diferença do limite inferior em 20 pregões (exponencial − simples), com teste de
+  rotação da série de retornos: **GGBR4 −5,8 pontos** (a exponencial gera menos episódios e piora
+  em todos os horizontes), **LREN3 +6,2** (valor-p 0,117) e a própria **VALE3 +1,2** (valor-p
+  0,390). O ganho de aprovações na VALE3 vinha de algumas combinações cruzarem o piso de 30
+  episódios, não de proteção maior.
+- **Distância crua: empata com a normalizada dentro de um papel.** A divisão pelo desvio-padrão se
+  justifica para comparar papéis entre si; na VALE3 sozinha ela não acrescenta proteção.
+
+**Percentil de 15%: registrado e não perseguido** (decisão do usuário, 12/10/2026). Nos horizontes
+de 20 e 45 pregões ele aprova um pouco mais combinações (42% contra 33% em 20 pregões), mas é
+diferença pequena, de um papel só, e adotá-la seria ajustar o corte aos mesmos dados.
+
+**Saldo da rodada:** nenhuma das seis ideias supera o que está em produção — média simples,
+distância dividida pelo desvio-padrão móvel, decil 0. Duas delas (regime da média de 200 e média
+exponencial) pareceram promissoras na VALE3 e **não replicaram** em GGBR4 e LREN3 com a hipótese
+travada; é a mesma lição dos achados S e T, de que um resultado nascido e medido no mesmo papel
+costuma ser o caso mais favorável.
+
+**Dúvida didática respondida, sem teste:** trocar a função de ativação só se aplica ao experimento
+da rede neural (`mlp_compare.py`, que usa a unidade linear retificada). A linha da proteção não tem
+função de ativação nenhuma, e naquele experimento o problema era ausência de sinal, não a forma da
+não linearidade.
 
 ### 🎯 LINHA DA PROTEÇÃO (achados N a R, 30/08/2026) — leia antes de retomar
 
@@ -47,8 +325,25 @@ A cadeia de salvaguardas, na ordem em que age (reconstruída — ver os erros re
 | **P.2** | e com cortes recalibrados só no passado recente? | **Sim**, 6 de 7 setups. Não era calibração antiga |
 | **Q** | é artefato da busca? | **Não** — valor-p corrigido pela busca = **0,0120** |
 | **R** | quais gatilhos passam do piso econômico? | Duas faixas contíguas: **horizonte 45 / janelas 56–61** e **horizonte 90 / janelas 37–42** |
+| **U** | protocolo corrigido (apara da cabeça pré-listagem + qualidade por divisão) | **SUPERA os números de P, Q, R e S.** GGBR4 perde a divisão 2006-2010 e enfraquece (valor-p 0,0120 → **0,0220**); LREN3 vira papel pleno e sua permutação passa a valer; NATU3 e VALE3 intactos. O par de varejo separa: **empresa em dificuldade protege no curto e não no médio** |
+| **V** | a taxa-base de papéis diferentes é comparável? | **Não.** Cada papel é medido numa janela de tempo distinta, porque nem toda época sobrevive à peneira. Só 13 dos 61 usam as cinco divisões; **6 usam uma só**, e nesses a validação encadeada não encadeou nada. Correção: as bordas do período medido passam a acompanhar todo número publicado |
+| **T** | e num papel de setor sem relação (LREN3)? | **O nível sim, a forma não.** A regularidade "janela mais longa é melhor" era do par GGBR4-VALE3, não do fenômeno. Sobrevive aos três: **horizonte 45, janela ~57**. Dois furos achados: a permutação não vale em série heterogênea, e a peneira de qualidade é global |
+| **S** | replica em outro papel (VALE3)? | **O fenômeno sim, o parâmetro não.** Forma da superfície igual e transferência nos dois sentidos; mas a correlação de postos janela a janela é ~0 e a faixa campeã é outra (h=10, janelas 131–143). Permutação corrigida = **0,0020** |
+
+**⚠️ CORREÇÃO DE ENQUADRAMENTO (05/09/2026, do usuário):** **não existem "horizontes que
+interessam"**. Eu vinha escrevendo que o gatilho vive em 45 e 90 pregões — isso era imposição minha,
+herdada da tela, e não do usuário. O critério é **dado sólido de proteção**, em qualquer horizonte,
+com uma única exclusão: **o horizonte de 1 pregão sai**, porque o sinal nasce no fechamento e a
+execução só acontece na abertura seguinte — o retorno de um pregão é consumido pela própria entrada.
+Por isso o setup **h=3 / janela 32 da NATU3** (79 episódios, 83,5% de proteção, limite inferior de
+73,5% contra taxa-base de 49,2%) **interessa e é testável no mundo real**, ainda que o excesso seja
+de 0,39%. Não filtrar por horizonte é o padrão daqui para a frente.
 
 **Frase central da linha:** a média móvel aritmética prevê a **direção**, não a **magnitude**.
+
+**Decisão de desenho que decorre do achado S:** nada de busca de setup por papel. Um setup
+único para todos os papéis, escolhido por tamanho de amostra e pelo piso econômico — o
+ranking dentro da grade é ruído, o nível é sinal.
 
 **Escopo do que foi testado:** um papel (GGBR4, 26 anos). A replicação em outros papéis continua
 aberta — e a triagem de 22/08 já avisa que papéis não são evidências independentes, porque o efeito
@@ -618,7 +913,7 @@ não é um objeto estável**. Reforça o veredito do Achado N em vez de enfraque
 lição de método: quando o critério é um argumento de máximo sobre muitos candidatos parecidos,
 reportar a estabilidade entre execuções é parte do resultado.
 
-### 🔑 Achado P — validação encadeada: a proteção atravessa as épocas, o excesso não (30/08/2026)
+### 🔑 ⚠️ SUPERADO PELO ACHADO U — Achado P — validação encadeada: a proteção atravessa as épocas, o excesso não (30/08/2026)
 
 Função nova `sweep_gradiente_encadeado` em `sweep_decis.py`, mais `divide_por_janela_calendario`
 (teste fechado nos dois lados). Cinco divisões sucessivas, **treino acumulado**, cortes de decil
@@ -722,7 +1017,7 @@ taxa-base em **6 dos 7** setups escolhidos pelo acumulado. A recalibração rece
 papel. A replicação transversal continua aberta — e o Achado da triagem de 22/08 já avisa que
 papéis não são evidências independentes, porque o efeito é de mercado inteiro.
 
-### 🔑 Achado Q — teste de permutação: o padrão sobrevive à correção pela busca (30/08/2026)
+### 🔑 ⚠️ SUPERADO PELO ACHADO U — Achado Q — teste de permutação: o padrão sobrevive à correção pela busca (30/08/2026)
 
 Item 5.1 do icebox, marcado como prioridade alta desde 22/08. Módulo novo `permutacao.py`, doze
 testes. Artefatos: `src/output/permutacao_GGBR4.xlsx` e `permutacao_GGBR4.png`.
@@ -790,7 +1085,7 @@ não pelas escolhas de desenho tomadas antes dela — dez faixas, decil extremo,
 desvio de 252 pregões, divisões de quatro anos. Cada uma dessas foi fixada por argumento, não por
 varredura, mas nenhuma foi pré-registrada.
 
-### 🔑 Achado R — a lista de gatilhos: duas faixas sobrevivem ao piso econômico (30/08/2026)
+### 🔑 ⚠️ SUPERADO PELO ACHADO U — Achado R — a lista de gatilhos: duas faixas sobrevivem ao piso econômico (30/08/2026)
 
 **Mudança de enquadramento declarada pelo usuário, registrada para não ser re-litigada:** o objetivo
 não é maximizar retorno. É **achar um gatilho técnico forte para não perder**. Dinâmica de operação,
@@ -854,6 +1149,358 @@ de 3 pregões a regra elegeu a janela 3 (326 episódios). E na aba `varredura` �
 2021-2026 — a mesma combinação aparece com **5 episódios**, 100% de proteção e limite inferior de
 47,8%: a leitura de 30 episódios só existe na validação encadeada.
 
+### 🔑 ⚠️ SUPERADO PELO ACHADO U — Achado S — VALE3: o fenômeno replica, o parâmetro não (05/09/2026)
+
+Repetição integral do protocolo dos achados O a R num segundo papel, sem nenhuma poda: 198 janelas
+× 7 horizontes, validação encadeada de cinco divisões, treino móvel e teste de permutação nos dois
+níveis. Artefatos: `setup_por_papel_VALE3.xlsx`, `permutacao_VALE3.xlsx` e três painéis.
+Os runners passaram a aceitar o papel pela linha de comando (`-m robusta_ml.setup_por_papel VALE3`).
+
+**Setups eleitos na VALE3** (mesma regra: mais episódios entre os que passam da barra):
+
+| horizonte | janela | episódios | proteção | limite inferior | taxa-base | por época |
+|---|---|---|---|---|---|---|
+| 1 | 4 | 302 | 57,6% | 51,8% | 49,9% | 46/69 · 34/68 · 34/61 · 31/44 · 29/60 |
+| 3 | 3 | 277 | 58,5% | 52,4% | 52,2% | 45/63 · 36/61 · 28/59 · 31/43 · 22/51 |
+| 5 | 4 | 205 | 67,3% | 60,4% | 53,2% | 26/37 · 33/48 · 24/40 · 24/32 · 31/48 |
+| 10 | 9 | 123 | 70,7% | 61,9% | 54,1% | 19/24 · 22/27 · 12/22 · 13/20 · 21/30 |
+| 20 | 8 | 78 | 75,6% | 64,6% | 53,9% | 11/13 · 11/14 · 9/15 · 11/14 · 17/22 |
+| 45 | 19 | 34 | 82,4% | 65,5% | 55,1% | 7/8 · 6/7 · 3/4 · 7/7 · 5/9 |
+| 90 | 35 | 18 | 83,3% | 58,6% | 53,9% | 2/3 · 3/3 · 2/2 · 5/5 · 3/5 |
+
+Treino móvel: a proteção fica acima da taxa-base em **7 de 7** (na GGBR4 foram 6 de 7).
+
+**Teste de permutação corrigido pela busca — o mais forte que o projeto produziu:**
+
+```
+máximo observado: 90,1%
+máximo do nulo:   média 60,3% | percentil 95 69,8% | MÁXIMO 76,2%
+VALOR-P CORRIGIDO: 0,0020
+```
+
+O observado supera o **máximo** das 500 grades sem relação nenhuma. Não é "raro no nulo": está
+inteiramente fora dele. (GGBR4: 0,0120, com o nulo chegando a 78,2% contra 73,5% observados.)
+
+### A comparação entre os dois papéis — a pergunta que motivou o estudo
+
+**O que é IGUAL:**
+
+1. **A superfície tem a mesma forma.** O ganho sobre a taxa-base cresce monotonicamente com a
+   janela nos dois: ~20 pontos percentuais nas janelas 3-25, 33 (GGBR4) e 42 (VALE3) nas de 151-200.
+   Correlação de postos entre as seis faixas: **+0,49 a +1,00 em seis dos sete horizontes**.
+2. **A transferência funciona nos dois sentidos.** As 12 candidatas da GGBR4 passam da barra na
+   VALE3 (**11 de 12**; a faixa h45/w57-61 dá 88,0% lá contra 89,3% aqui). As 13 candidatas da
+   VALE3 passam na GGBR4 (**13 de 13**, 82-83% contra taxa-base de 50,5%).
+3. **A VALE3 é mais forte:** 1.329 de 1.386 combinações passam da barra, contra 932 da GGBR4.
+
+**O que é DIFERENTE — e é o achado:**
+
+| | GGBR4 | VALE3 |
+|---|---|---|
+| faixa campeã | h=45 janelas 56-61 · h=90 janelas 37-42 | **h=10, janelas 131-143** |
+| melhor limite inferior | 71,8% (28 episódios) | **85,1%** (35 episódios, 34 acertos) |
+| proteção da campeã | 89,3% | **97,1%** |
+
+**Correlação de postos entre as duas grades, janela a janela: −0,55 a +0,19.** Zero ou negativa. Os
+picos caem em lugares sem relação (h=3: janela 99 na GGBR4, 171 na VALE3; h=45: 56 contra 6). E o
+candidato que vinha sendo destacado, **h=90 janela 37, NÃO é significativo na VALE3** — valor-p
+marginal de 0,0575.
+
+**🔴 Como as duas leituras convivem, e a consequência prática.** O efeito é **amplo**: quase toda
+janela funciona um pouco. Um setup escolhido na GGBR4 transfere não porque a escolha transfere, mas
+porque quase tudo funciona. **O ranking dentro da grade é ruído; o nível é sinal.** É a terceira
+confirmação do mesmo padrão — a varredura de 22/08 e o Achado N já diziam isso, agora vale também
+*entre* papéis e com a métrica da proteção.
+
+**Portanto: não fazer busca de setup por papel.** Um setup único para todos, escolhido por tamanho
+de amostra e pelo piso econômico, é ao mesmo tempo mais simples de construir e mais defensável.
+
+**Ressalvas:**
+- Dois papéis não são amostra, e pior: pela triagem de 22/08 o efeito é de **mercado inteiro**, então
+  GGBR4 e VALE3 **não são evidências independentes** — são duas vistas da mesma coisa.
+- Parte dos 96% de aprovação da VALE3 é mecânica: 5.143 pregões de teste estreitam o intervalo e
+  quase tudo passa. O número informativo é o ganho em pontos percentuais, não a contagem.
+- Nada disso mede risco: quanto o preço ainda cai antes de recuperar continua sendo o item 4.3 do
+  icebox, nunca feito, e é o que separa "protege" de "prêmio por aguentar o tranco".
+
+### 🔑 Achado T — LREN3: o nível replica, a forma não, e o teste de permutação falha (05/09/2026)
+
+Terceiro papel, escolhido pelo usuário justamente por **não** ser irmão dos outros dois: varejo
+contra siderurgia e mineração. Mesmo protocolo, mesma grade, mesmas divisões.
+
+**⚠️ A LREN3 é REPROVADA pela peneira de qualidade** — preço parado em 24,2% dos dias, contra um
+máximo de 15%. Rodada mesmo assim, a pedido, para manter a comparação idêntica. O defeito tem
+endereço: **92,8% dos dias de 2000 a 2005** têm preço igual ao anterior. De 2006 em diante a série é
+limpa (0,8% a 9,7%). Como o teste começa em 2006, o período morto entra só no **treino**, onde
+define os cortes de decil — e o sintoma aparece: a primeira época do horizonte de 1 pregão sai com
+182 episódios contra 85 a 113 nas outras, isto é, o corte ficou frouxo demais.
+
+**Setups eleitos:** proteção acima da taxa-base nos sete horizontes, 66 a 198 aprovados por
+horizonte. Destaques: h=1 janela 3 (567 episódios, 63,0% contra taxa-base de 48,5%) e h=45 janela 26
+(34 episódios, 88,2% contra 57,1%). Treino móvel preserva tudo.
+
+### A comparação entre os três papéis
+
+| | GGBR4 | VALE3 | LREN3 |
+|---|---|---|---|
+| setor | siderurgia | mineração | varejo |
+| aprovados da barra | 932/1386 (67%) | 1329/1386 (96%) | 951/1386 (69%) |
+| ganho sobre a taxa-base cresce com a janela? | **sim** (20→33 pp) | **sim** (22→42 pp) | **não** (~27 pp, sem tendência) |
+| faixa campeã (12 melhores) | h=45 w56-61 · h=90 w22,37-42 | **h=10 w131-143** | h=45 w22-44 · h=90 w19-31 |
+
+1. **O NÍVEL replica nos três.** Proteção acima da taxa-base de forma ampla, em todos os horizontes,
+   nos três papéis. Esta é a parte robusta.
+2. **A FORMA não replica.** GGBR4 e VALE3 têm ganho crescendo monotonicamente com a janela; a LREN3
+   é **plana**. Correlação de postos entre as seis faixas, GGBR4 × LREN3: **−0,94 a +0,60**, na
+   maioria negativa — contra +0,49 a +1,00 no par GGBR4 × VALE3. Ou seja: a regularidade estrutural
+   que os dois primeiros compartilhavam **era do par**, não do fenômeno. O usuário estava certo em
+   suspeitar do parentesco entre eles.
+3. **A JANELA específica nunca replica.** Correlação de postos janela a janela: −0,11 a +0,35 no par
+   GGBR4 × LREN3, −0,55 a +0,19 no par GGBR4 × VALE3. Zero nos dois.
+
+### 🎯 O que sobrevive aos três: horizonte 45, janela ~57
+
+A faixa foi **escolhida na GGBR4** e depois lida nos outros dois sem nenhum reajuste — é a
+verificação fora da amostra que faltava:
+
+| papel | proteção | limite inferior | episódios | taxa-base |
+|---|---|---|---|---|
+| GGBR4 | 89,3% | 71,8% | 28 | 55,8% |
+| VALE3 | 88,0% | 68,8% | 25 | 55,1% |
+| LREN3 | 90,9% | 70,8% | 22 | 57,1% |
+
+Três setores sem relação, números quase idênticos. Das 12 candidatas da GGBR4, **7 passam na LREN3**
+(todas as cinco de h=45; só 2 das sete de h=90) e 11 passam na VALE3. É o melhor argumento existente
+para **um setup único para todos os papéis**, e o horizonte de 45 é justamente o que a tela já usa.
+
+### 🔴 O teste de permutação da LREN3 NÃO é utilizável
+
+A rotação circular importa o passado do papel para dentro da janela de teste. Quando o passado
+**não se parece** com o presente, a hipótese nula deixa de ser comparável. Na LREN3 o período morto
+tem retornos exatamente iguais a zero — que a estatística conta como não-positivos — e isso **rebaixa
+o nulo em dez pontos percentuais**:
+
+| papel | fração de retornos positivos na série inteira | só de 2006 em diante | diferença |
+|---|---|---|---|
+| **LREN3** (h=1) | 38,2% | 48,5% | **+10,3** |
+| GGBR4 (h=1) | 44,6% | 44,6% | −0,0 |
+| VALE3 (h=1) | 48,7% | 49,9% | +1,2 |
+
+O nulo medido na permutação da LREN3 saiu em 38,4%, exatamente a fração da série inteira. **Todos os
+valores-p dela estão inflados** e não devem ser citados. O corrigido pela busca saiu em 0,0020 (nulo
+médio de 51,6% contra 81,2% observados) — número que **não vale**, porque aqueles 51,6% carregam o
+período morto. A leitura saturada da mesma rodada, aliás, denuncia sozinha: nulo médio de 99,3%,
+porque com retornos nulos qualquer combinação minúscula "acerta" tudo. Nos outros dois papéis a diferença é de no
+máximo 4,7 pontos, e no GGBR4 é nula — lá o teste é válido.
+
+**Limitação registrada do método:** o teste de permutação por rotação exige que a série seja
+razoavelmente homogênea ao longo de toda a história. Verificar isso — comparando a taxa-base da
+série inteira com a da janela de teste — passa a ser pré-requisito antes de rodar o teste em
+qualquer papel novo.
+
+### 🔴 Furo no desenho: a peneira de qualidade é global e esconde degradação por época
+
+Descoberto ao investigar a LREN3, mas o problema é nosso. A peneira avalia a série **inteira**: a
+GGBR4 dá 10,7% de dias parados no total e passa. Mas por época:
+
+| período | LREN3 | GGBR4 | VALE3 |
+|---|---|---|---|
+| 2000-2005 | 92,8% | 12,3% | 11,2% |
+| 2006-2010 | 3,9% | **34,6%** | 2,4% |
+| 2010-2014 | 9,7% | 12,9% | 2,8% |
+| 2014-2026 | ≤2,2% | ≤2,6% | ≤1,5% |
+
+A primeira divisão da validação encadeada testa **2006-2010**, onde um terço dos dias da GGBR4 tem
+preço repetido — e é justamente a época que contribui com os melhores números nos achados P, Q e R
+(5 de 5 no h=45/w57). Esses cinco episódios vêm de um período que a peneira reprovaria isolado.
+
+**Correção a fazer:** avaliar qualidade **por divisão** e descartar a divisão reprovada, em vez de
+aprovar ou reprovar o papel inteiro. Ainda não implementado.
+
+### 🔑 Achado U — protocolo corrigido e o par de varejo (05/09/2026)
+
+**⚠️ ESTE ACHADO SUPERA OS NÚMEROS DOS ACHADOS P, Q, R e S.** Eles foram medidos com uma divisão
+contaminada dentro. As conclusões qualitativas seguem; os números, não. Onde houver divergência,
+vale este.
+
+**As duas correções, aprovadas pelo usuário** (`qualidade_dados.py`, quatro testes novos):
+
+1. **`apara_inicio`** — corta a cabeça da série anterior à listagem do papel. Descoberto na LREN3:
+   antes de 2005-12 ela tem **volume zero e seis preços distintos em 1.303 pregões**. Não era papel
+   ilíquido, era o período em que o papel **não existia** e o provedor preenche com uma constante.
+   O critério é o movimento do preço, não o volume — volume zero também ocorre em pregão legítimo
+   sem negócio; preço imóvel por meses, não.
+2. **`avalia_qualidade_por_divisao`** — a peneira roda dentro de cada janela de teste, e a divisão
+   reprovada é descartada em vez do papel inteiro.
+
+**O efeito nos quatro papéis:**
+
+| papel | aparado | divisões | descartada |
+|---|---|---|---|
+| GGBR4 | — | **4 de 5** | **2006-2010** (35% de dias parados) |
+| VALE3 | 4 pregões | 5 de 5 | — |
+| LREN3 | **1.472 pregões** (começa em 2005-09) | 5 de 5 | — (era REPROVADA por inteiro) |
+| NATU3 | — | 5 de 5 | — |
+
+**O preço da honestidade: a GGBR4 enfraqueceu.** A divisão contaminada carregava peso. No setup
+h=45/janela 57: episódios 28 → **23**, proteção 89,3% → **87,0%**, limite inferior 71,8% → **66,4%**,
+janelas aprovadas em h=45 de 70 → **37**. E o valor-p corrigido pela busca subiu de 0,0120 para
+**0,0220**. Continua passando, com margem menor.
+
+**E a LREN3 virou papel pleno**, com vinte anos recuperados. Mais que isso: **o teste de permutação
+dela passou a ser válido**. A heterogeneidade que o invalidava (Achado T) desapareceu com a apara —
+a diferença entre a taxa-base da série inteira e a da janela de teste caiu de **+10,3** para **+0,1**
+ponto percentual no horizonte de 1 pregão.
+
+**Teste de permutação corrigido pela busca, protocolo novo:**
+
+| papel | máximo observado | máximo do nulo | valor-p |
+|---|---|---|---|
+| GGBR4 | 72,6% | 79,6% | **0,0220** |
+| LREN3 | 81,2% | 79,4% | **0,0020** |
+| NATU3 | 77,8% | 75,3% | **0,0020** |
+| VALE3 | 90,1% | 76,2% | 0,0020 *(medido antes da apara; a busca refeita depois não mudou nada, e a série perdeu 4 pregões — carregado)* |
+
+**A faixa h=45 / janela 57, escolhida na GGBR4, lida nos quatro:**
+
+| papel | episódios | proteção | limite inferior | taxa-base | passa? |
+|---|---|---|---|---|---|
+| GGBR4 | 23 | 87,0% | 66,4% | 52,2% | sim |
+| VALE3 | 25 | 88,0% | 68,8% | 55,1% | sim |
+| LREN3 | 15 | 86,7% | 59,5% | 55,2% | sim |
+| **NATU3** | 18 | **72,2%** | **46,5%** | 54,6% | **não** |
+
+### 🎯 O par de varejo: LREN3 (sólida) contra NATU3 (em dificuldade)
+
+Janelas aprovadas, de 198, por horizonte:
+
+| papel | 1 | 3 | 5 | 10 | **20** | **45** | 90 |
+|---|---|---|---|---|---|---|---|
+| LREN3 | 198 | 127 | 99 | 58 | **81** | **108** | 24 |
+| NATU3 | 198 | 197 | 196 | 142 | **4** | **8** | 17 |
+
+Ganho médio sobre a taxa-base: nos horizontes de 1 a 10 pregões a NATU3 empata ou supera a LREN3
+(31,9 · 32,5 · 29,7 · 27,0 contra 33,0 · 27,1 · 23,9 · 23,4 pontos percentuais). Nos de 20 e 45 ela
+desaba: 19,8 e 23,4 contra 25,1 e 32,1, com **4 e 8** janelas aprovadas contra 81 e 108.
+
+**A empresa em dificuldade protege no curtíssimo prazo e para de proteger no médio.** É o primeiro
+resultado desta linha que **separa empresas por qualidade** em vez de tratar todas igual.
+
+*Hipótese, não medida:* o repique de poucos dias é mecânico e independe da empresa; a recuperação em
+um a dois meses depende de haver para onde voltar. Empresa em deterioração cai, repica e continua
+caindo — o afastamento da média não é anomalia a corrigir, é a tendência. Testar isso exigiria uma
+variável de qualidade medida **antes** da janela, como no pré-registro de 22/08.
+
+*Ressalva:* a série da NATU3 começa em 2004 (4.147 pregões contra 5.224 da LREN3) e a última época
+quase não tem episódios — 3 contra 116 na primeira, no horizonte de 1 pregão. Parte da fraqueza no
+médio prazo pode ser falta de amostra recente.
+
+### ⚠️ Obrigação de resincronização criada por este achado
+
+`qualidade_dados.py` é **copiado** para o repositório da tela. As duas funções novas mudam quem passa
+na peneira dos 70 papéis — a LREN3 deixa de ser reprovada, e outros papéis com cabeça pré-listagem
+provavelmente também. A cópia de lá precisa ser refeita para a tela herdar a correção.
+**Feito em 07/09/2026.**
+
+---
+
+### 🔑 Achado V — a taxa-base de cada papel é medida numa janela de tempo diferente (06/09/2026)
+
+**A pergunta veio do usuário**, olhando a tela: *"estou muito curioso com a taxa-base de 60% em prio
+para janela de 20 pregões. Isso não parece ser real"*. Não era.
+
+| PRIO3, horizonte 20 | taxa-base |
+|---|---|
+| divisão 2010-2014 (preço 23,30 → 0,91) | 35,9% |
+| divisão 2018-2022 (1,71 → 20,64) | 60,9% |
+| divisão 2022-2026 (20,26 → 60,19) | 60,1% |
+| **história inteira** | **53,0%** |
+| **o que a planilha reportava** | **60,4%** |
+
+O número estava aritmeticamente certo e mesmo assim enganava: das cinco divisões, **duas** entraram
+na medição. A de 2014-2018 foi reprovada pela peneira (a PRIO3 negociou abaixo de R$1) e a de
+2010-2014 caiu **depois** da peneira, por não ter história anterior para calibrar os cortes de decil.
+Sobraram oito anos que são quase inteiramente uma alta de trinta e cinco vezes.
+
+#### A distinção que faltava: aprovada ≠ usada
+
+Uma divisão pode passar na peneira de qualidade e **ainda assim** não entrar na conta. Era um
+descarte silencioso, e a diferença entre `divisoes_oferecidas` e `divisoes_usadas` é agora explícita
+na planilha.
+
+#### Diagnóstico nos oito papéis com taxa-base acima de 58% em horizonte 20
+
+| papel | usadas / oferecidas | janela medida | medida | história inteira | diferença |
+|---|---|---|---|---|---|
+| **PRIO3** | 2 de 5 | 2018-2026 | 60,4% | 53,0% | **+7,5 pp** |
+| **DIRR3** | 2 de 5 | 2018-2026 | 60,1% | 54,7% | **+5,4 pp** |
+| SBSP3 | 4 de 5 | 2010-2026 | 59,4% | 57,1% | +2,4 pp |
+| CSMG3 | 2 de 5 | 2018-2026 | 59,3% | 57,1% | +2,2 pp |
+| TAEE11 | 3 de 5 | 2014-2026 | 59,1% | 60,7% | **−1,5 pp** |
+| ISAE4 | 3 de 5 | 2014-2026 | 58,8% | 58,6% | +0,2 pp |
+| EQTL3 | 3 de 5 | 2014-2026 | 58,7% | 59,8% | **−1,1 pp** |
+| WEGE3 | 3 de 5 | 2014-2026 | 58,3% | 57,0% | +1,3 pp |
+
+**A distorção é grave em dois, não em oito.** Na PRIO3 e na DIRR3 o filtro descartou exatamente a
+fase de destruição de valor e mediu só a de recuperação. Em TAEE11 e EQTL3 o estreitamento
+**deflacionou** a taxa-base, em vez de inflá-la.
+
+#### A causa: o piso de liquidez está em reais nominais
+
+Das dezessete divisões descartadas, **dezesseis** foram por liquidez baixa e apenas uma por falta de
+treino. O piso de 5 milhões por dia não corrige inflação nem o crescimento do próprio mercado, e é
+aplicado a uma janela que vai de 2006 a 2026. Ele reprova as épocas antigas de empresas que eram
+perfeitamente líquidas para o seu tempo — a SABESP em 2008 não era um papel ilíquido; a WEGE3 de
+2010 foi reprovada com **exatamente 5,0 contra 5,0**, uma diferença de arredondamento que custou
+quatro anos de dados.
+
+E como o filtro corta preferencialmente o passado, ele corta as épocas que continham **as quedas**:
+2008 e 2014-2016. O que sobra tende a ser 2018-2026.
+
+#### A cobertura dos 61 papéis, agora legível na planilha
+
+| divisões usadas | papéis |
+|---|---|
+| 1 | **6** (CEAB3, BPAC11, IRBR3, HAPV3, SUZB3, VBBR3 — todos 2022-2026) |
+| 2 | 13 |
+| 3 | 12 |
+| 4 | 17 |
+| 5 | **13** |
+
+**Só 13 dos 61 papéis usam as cinco divisões, e 21 perdem divisões depois da peneira.**
+
+#### ⚠️ O que isso faz com o achado P
+
+Uma divisão significa que a validação encadeada **não encadeou nada** — virou divisão única, que é
+exatamente o que ela existia para superar. A frase do achado P, *"a proteção atravessa todas as
+cinco épocas"*, vale para a GGBR4 e para os 13 papéis de cinco divisões. Para a BPAC11, com 36
+setups aprovados sobre uma única janela de quatro anos, **não há travessia de época nenhuma**.
+
+Isso não invalida os setups desses papéis; invalida a **garantia extra** que o encadeamento dava — e
+essa garantia vinha sendo lida como se valesse para todos.
+
+**Régua prática:** `divisoes_usadas` abaixo de 3 pede leitura como divisão única.
+
+#### A favor: o topo do ranking é medido em MAIS tempo, não menos
+
+```
+média de divisões usadas:  top 20 = 3,90   |   resto = 3,00
+correlação entre posição e divisões usadas = −0,554
+```
+
+EGIE3 (4 de 4), VALE3 (5 de 5), TOTS3 (4 de 4), ITSA4, BBAS3, ITUB4 (5 de 5). O topo **não** é
+artefato de janela estreita. O ponto de atenção está no meio e no fim da lista.
+
+#### Correção aplicada (opção escolhida pelo usuário)
+
+Tornar o problema **visível**, sem mexer na causa. `sweep_gradiente_encadeado` passou a emitir
+`divisoes_usadas`, `divisoes_oferecidas`, `pregoes_medidos`, `inicio_medido` e `fim_medido`, e
+`rank_protecao` as carrega até as três abas. A tela de gatilhos exibe o período ao lado de cada linha.
+
+**Não corrigido, deliberadamente:** o piso de liquidez continua em reais nominais. Deflacioná-lo (ou
+defini-lo em percentil do mercado da época) muda quais papéis passam na peneira e **reabre toda a
+varredura** — fica no backlog.
+
 ### Config atual (fonte de verdade = `src/robusta_ml/config.py`)
 
 `TICKER="GGBR4"`, `MULTI_TICKER=True`, `TICKERS=["GGBR4","VALE3","PETR4","ITUB4"]`, `PERIOD="10y"`,
@@ -872,6 +1519,17 @@ Com `MULTI_TICKER=True` (atual) → escreve `src/output/mma_ml_report_pooled_4ti
 Com `MULTI_TICKER=False` → single-ticker: `mma_ml_report.xlsx` + dump de features + surrogate trees.
 
 ### Backlog aberto (próximas fases)
+
+**A próxima fase é de OBSERVAÇÃO, não de código.** Com as três telas no ar (07/09/2026), o passo
+seguinte é o usuário acompanhar os alertas no mundo real e trazer resultados observados. Um gatilho
+disparado hoje só se resolve daqui a 3, 5, 10, 20, 45 ou 90 pregões, conforme o horizonte — a
+verificação fora da amostra **em tempo real** é a única evidência que o estudo ainda não tem, e ela
+não se compra com mais varredura. Nada abaixo é urgente até lá.
+
+- **Piso de liquidez em reais nominais (achado V).** 5 milhões por dia aplicados de 2006 a 2026, sem
+  corrigir inflação nem o crescimento do mercado. Reprova as épocas antigas de papéis que eram
+  líquidos para o seu tempo, e corta preferencialmente os períodos que continham as quedas.
+  Deflacioná-lo, ou defini-lo em percentil do mercado da época, **reabre toda a varredura**.
 
 - **Fase 2 — Regularização:** OLS × Ridge × Lasso sobre o X pooled (regularização tende a empurrar o
   R²_teste de "≈0 por baixo" para "≈0 por cima").
@@ -893,7 +1551,10 @@ O achado L saiu do laboratório. A tela de triagem diária está **no ar**:
 | local | `C:\Users\gioch\Documents\Python_Projects\charretia_previsor_movimentos_b3` |
 | publicação | GitHub Actions → Pages, a cada push na `main` e às 18h30 de Brasília em dias úteis |
 | parâmetros | janela 90, horizonte 45 pregões, índice BOVA11, 5 papéis exibidos |
-| testes de lá | 17, offline |
+| testes de lá | 17, offline (hoje 67 — ver a seção de 07/09/2026) |
+
+⚠️ **Esta seção descreve a v1.** Em 07/09/2026 o site ganhou mais duas páginas, e a triagem descrita
+aqui passou a ser uma das três. Os parâmetros acima continuam sendo os dela, inalterados.
 
 ### O que a tela encodifica das nossas conclusões
 
@@ -929,6 +1590,156 @@ Enquanto os dois viviam juntos, `tests/test_distribuicao_sincronizada.py` compar
 cada execução da suíte e falhava se divergissem. Na separação o usuário optou (23/08/2026) por
 **resincronização manual**, com a proveniência registrada no README de lá — hoje o commit
 `e55455b`. **Nada automático avisa da deriva.** Ao mudar qualquer daqueles arquivos aqui, avisar.
+
+---
+
+## 🚀 PRODUÇÃO — a segunda tela e a página de método (07/09/2026)
+
+A linha da proteção (achados N a U) saiu do laboratório. O site de lá passou de **uma para três
+páginas**, no mesmo repositório e no mesmo fluxo de publicação:
+
+| página | pergunta | fonte |
+|---|---|---|
+| `index.html` — **triagem** (v1) | onde cada papel está hoje na escala de afastamento | 70 downloads, janela 90 / horizonte 45 |
+| `alertas.html` — **gatilhos** (v2) | quem fechou hoje numa faixa que o estudo mediu como protetiva | `estudo/setups.csv` + 61 downloads |
+| `metodo.html` — **método** | como cada versão funciona e como voltar a uma anterior | `versoes.py`, sem rede |
+
+### As decisões de desenho, e a conclusão que cada uma encodifica
+
+- **As duas telas convivem; a triagem continua sendo a entrada.** A tela de gatilhos fica **vazia na
+  maioria dos pregões** — é o comportamento correto, os episódios são raros por definição. Um site
+  cuja página inicial costuma estar vazia comunica mal. A triagem sempre tem os setenta papéis.
+- **Um contador na barra de abas** (`3 papéis`) resolve o custo dessa escolha: da triagem dá para
+  ver que há gatilhos hoje sem abrir a outra página. E ele **some** no dia vazio, em vez de exibir
+  zero — um "0" permanente ensina o olho a ignorar o lugar onde o número aparece.
+- **A coluna de ganho foi removida da tabela** a pedido do usuário: exibi-la enviesa a decisão,
+  porque sugere que o objetivo é ganhar. O objetivo declarado é **proteger**. A taxa-base fica,
+  porque é a régua que distingue proteção real de deriva do papel.
+- **A colocação sai com o denominador** (`#31/61`): "#31" sozinho não se lê — 31 de 61 é meio de
+  tabela, 31 de 32 é o fim dela.
+- **Cada linha exibe o período medido** e quantas épocas o sustentam. É a correção do achado V
+  levada à interface: sem ela, 60,4% medidos em oito anos e 53,0% medidos em vinte aparecem lado a
+  lado como se fossem o mesmo tipo de número.
+- **O horizonte organiza a página em seções**, e não vira coluna de uma tabela única: é o horizonte
+  que define quanto tempo a afirmação cobre, e "positivo em 3 pregões" não é a mesma promessa que
+  "positivo em 45".
+
+### A página de método — por que ela existe
+
+Pedido do usuário: *"precisamos de uma página que conta o passo a passo de como funciona cada
+versão. Isso preserva a história da pesquisa e pode facilitar rollbacks no futuro"*.
+
+O conteúdo vive em `versoes.py`, e cada versão registra quatro coisas: **a pergunta** que responde
+(é ela que decide se uma versão foi superada ou é outra coisa — a v1 não foi aposentada, ela
+responde uma pergunta panorâmica que a v2 não responde), **os parâmetros exatos**, **o passo a
+passo** e, para as que não estão em produção, **a receita de retorno**.
+
+**Regra registrada:** uma versão nova nasce quando um achado muda a *pergunta*, não quando um número
+muda de valor. Recalibrações entram como nota na versão vigente. Sem esse critério, cada nova
+varredura viraria uma versão e o registro perde a serventia em poucos meses.
+
+### 🔧 Reforma: fragmentação do DataFrame e barras de andamento (07/09/2026)
+
+**O aviso que o usuário viu:** `PerformanceWarning: DataFrame is highly fragmented`, disparado a
+cada papel da varredura. Não era cosmético — a causa era real e o custo, medido.
+
+**A causa.** Três funções acrescentavam colunas uma a uma dentro de um laço
+(`df[coluna] = valor`). Cada atribuição insere um bloco novo na estrutura interna do pandas, e o
+custo cresce com o quadrado do número de colunas. Com 198 janelas e quatro colunas por janela eram
+quase oitocentas inserções por papel.
+
+| função | onde | o que fazia |
+|---|---|---|
+| `features_mma.build_features` | `features_mma.py` | uma inserção por coluna, por janela, por tolerância |
+| `extremos.add_dist_zscore` | `extremos.py:69` | uma inserção por janela |
+| `target.add_forward_returns` | `target.py:32` | uma inserção por horizonte |
+
+**A correção.** As colunas passam a ser acumuladas num dicionário e o DataFrame é montado com **uma
+única concatenação**. As três funções agora **devolvem** um DataFrame novo em vez de escrever no
+recebido — todos os chamadores já usavam o valor de retorno, então nada mais mudou.
+
+**O ganho colateral, e o maior deles:** a média móvel de cada janela passou a ser calculada **uma
+vez**. `_add_continuous_columns` e `_add_trigger_columns` chamavam `rolling(w).mean()` cada um por
+sua conta, então 198 janelas viravam 396 médias móveis por papel. Agora `build_features` calcula uma
+e passa às duas.
+
+```
+198 janelas x 5.000 pregões:  antes 1,58s  →  depois 0,97s   (1,6x)
+```
+
+Dois testes de regressão fixam o comportamento: um trata `PerformanceWarning` como erro sobre 57
+janelas, outro conta as chamadas a `rolling` e exige exatamente uma por janela.
+
+**Defeito encontrado de passagem.** `anexa_cortes` juntava a coluna `corte` por `merge`. Rodando
+`--cortes` **duas vezes** sobre a mesma planilha, o pandas renomeava para `corte_x` e `corte_y`, e a
+aplicação — que procura `corte` — falharia com um `KeyError` que não explica nada. Corrigido
+descartando as colunas antigas antes do `merge`, com teste.
+
+**Barras de andamento (`tqdm`), a pedido do usuário.** Entraram em `rank_protecao` (as duas
+varreduras) e em `gerar_alertas.py`, no padrão que `gerar_tela.py` já usava: `file=sys.stdout` para
+não se intercalar com os prints no log do GitHub Actions, e `barra.write` no lugar de `print` para
+as linhas não embaralharem a barra. O contador ao lado mostra o placar em tempo real —
+`gatilhos 3 | falhas 0` —, e **só quem dispara ganha linha**: sessenta linhas de "sem disparo"
+enterrariam as três que interessam. Quem ficou sem medida em todas as janelas também aparece,
+porque ausência de medida não é ausência de gatilho.
+
+### 🐛 O defeito que só o olho pegou — a barra de abas sem estilo (07/09/2026)
+
+Depois de tudo verde — 65 testes, três páginas geradas, conferência do fluxo de publicação passando
+— o usuário abriu a página inicial e a barra de navegação estava **crua**: três links sublinhados
+grudados uns nos outros, sem espaçamento, sem descritor, sem o contador.
+
+**A causa:** o `template.html` linkava só o `estilo.css`. As regras da barra estavam no outro
+arquivo, e a página inicial nunca o carregou.
+
+**Por que o nome do arquivo é parte da causa:** ele se chamava `estilo_alertas.css`. O nome
+descrevia como "da tela de alertas" um arquivo que define a navegação das **três** páginas, e foi
+por isso que o `template.html` passou sem o link. Renomeado para **`estilo_componentes.css`**, com o
+aviso no cabeçalho do próprio arquivo.
+
+**Por que o teste não pegou — a lição que interessa:** o teste que eu havia escrito verificava
+apenas *"todo estilo linkado está na lista que a cópia leva"*. O `index.html` linkava um arquivo, e
+esse arquivo era copiado; passava. **Faltava a direção inversa.** Acrescentados dois testes: todo
+estilo declarado precisa estar linkado em **todo** template, e as classes que `barra_de_abas` emite
+(`.abas`, `.aba`, `.selo`) precisam ter regra em algum estilo linkado.
+
+Uma verificação que confirma um lado de uma relação bidirecional **não é uma verificação da
+relação**. Foi o segundo caso do mesmo tipo nesta fase — o primeiro foi a divisão aprovada que
+mesmo assim não era usada (achado V).
+
+### ⚠️ Segunda obrigação de resincronização — `estudo/setups.csv`
+
+Agora são **dois** artefatos copiados, não um:
+
+| artefato | gerado por | quando refazer |
+|---|---|---|
+| `nucleo/*.py` | cópia manual | ao mudar `data`, `target`, `features_mma`, `qualidade_dados` ou as funções de faixa |
+| `estudo/setups.csv` | `robusta_ml.exporta_setups` | sempre que `rank_protecao.xlsx` for regerado |
+
+`exporta_setups` (módulo novo, 7 testes) carimba em `estudo/PROVENIENCIA.md` a data, o commit deste
+repositório e **se havia alterações não commitadas** — um identificador de commit acompanhado de
+alterações locais não identifica o código que rodou.
+
+**Por que o arquivo existe:** a aplicação baixa só o necessário para o escore de hoje, uns dois anos.
+Estimar o corte do decil com essa amostra foi tentado em 06/09/2026 e produziu um defeito grave — na
+GGBR4 com janela 200, o corte ia de **−2,010** para **+0,465**. Um corte positivo faria o "decil mais
+afastado para baixo" incluir dias com o preço *acima* da média. A divisão de trabalho ficou:
+**o laboratório baixa tudo e mede; a aplicação só lê e economiza.**
+
+### O que também mudou de lá
+
+- `qualidade_dados.py` **resincronizado**: ganhou `apara_inicio` e `avalia_qualidade_por_divisao`,
+  do achado U. Sem elas `gerar_alertas.py` não roda.
+- O bloco `<style>` de 237 linhas saiu de `template.html` para `estilo.css`. Com três páginas,
+  mantê-lo embutido significaria três cópias divergindo na primeira mudança de cor.
+- `publicacao.py` (novo) carrega o que as três páginas dividem: a barra de abas, a cópia dos estilos
+  e o estado do dia. Três geradores montando a própria barra divergiriam na primeira mudança de
+  rótulo, e o visitante veria dois sites conforme a página em que entrasse.
+- O fluxo de publicação ganhou dois passos, **em ordem obrigatória**: `gerar_alertas.py` roda antes
+  porque grava `saida/estado.json`, de onde as outras duas tiram o contador.
+- Testes de lá: **17 → 67**.
+- A pasta `distribuicao/` daqui, rascunho da v2 entre 06 e 07/09/2026, deve ser **apagada** — mantê-la
+  criaria uma terceira cópia do `nucleo/`.
 
 ### 📅 Janela de observação — uma semana (23/08/2026 → 30/08/2026)
 

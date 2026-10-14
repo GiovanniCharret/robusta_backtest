@@ -9,3 +9,7 @@ output/
 # do GitHub Actions. Ignorado para não voltar a entrar; os arquivos seguem versionados no repositório
 # deles mesmos.
 minhas_notas/notes_regression_model/
+
+# Rascunho aprovado em 07/09/2026 e já transportado para os três templates do repositório de
+# publicação. Fica no disco como referência da conversa, mas não é fonte de nada.
+mock_experiencia.html

@@ -28,6 +28,8 @@ corrigido é sempre maior, e é o honesto.
 import numpy as np                                          # rotação e estatísticas
 import pandas as pd                                         # séries e índices
 from robusta_ml.data import load_prices                     # download (único ponto de rede)
+from robusta_ml.qualidade_dados import (apara_inicio,
+                                        avalia_qualidade_por_divisao)  # peneira
 from robusta_ml.target import add_forward_returns           # alvos ret_{h}d
 from robusta_ml.features_mma import build_features          # distância até a média
 from robusta_ml.extremos import (add_dist_zscore, quantis_do_treino,
@@ -321,6 +323,7 @@ def main() -> None:
     Fase 4: teste corrigido pela busca inteira — o máximo da grade contra o máximo do nulo.
     Fase 5: gravar planilha e o histograma do nulo com o observado marcado.
     """
+    import sys                                               # papel pela linha de comando
     from pathlib import Path                                 # caminho de saída
     import matplotlib                                        # backend sem display
     matplotlib.use("Agg")                                    # renderiza direto para arquivo
@@ -330,16 +333,37 @@ def main() -> None:
 
     # Fase 1: diretório, download e montagem dos episódios.
     out = Path(config.OUTPUT_DIR); out.mkdir(parents=True, exist_ok=True)
-    ticker = config.SETUP_TICKER
+    # O papel vem da linha de comando quando informado; senão, o padrão da configuração.
+    # Existe para replicar o estudo em outro papel sem editar o arquivo de configuracao,
+    # que é a fonte de verdade e nao deve mudar a cada rodada exploratoria.
+    ticker = sys.argv[1] if len(sys.argv) > 1 else config.SETUP_TICKER
     print(f"TESTE DE PERMUTAÇÃO — {ticker}")
     print("  hipótese nula: rotação circular do retorno — preserva distribuição e dependência,")
     print("  destrói só o alinhamento com o dia de evento")
     prices = load_prices(f"{ticker}{config.TICKER_SUFFIX}", config.EXTREMOS_PERIOD)
     total = len(config.SWEEP_DECIS_WINDOWS) * len(config.SETUP_HORIZONS)
+    # A cabeça anterior à listagem do papel, que o provedor preenche com valor constante, é
+    # aparada antes de qualquer medida — ela reprovava papéis bons por um defeito que é do dado.
+    n_bruto = len(prices)
+    prices = apara_inicio(prices)
+    if len(prices) < n_bruto:
+        print(f"  aparados {n_bruto - len(prices)} pregões anteriores à listagem "
+              f"(série começa em {prices.index[0].date()})")
+
+    # Qualidade avaliada POR DIVISÃO, não sobre a série inteira: a peneira global esconde época
+    # degradada, e descartar a época ruim preserva a história boa sem herdar a ruim.
+    qualidade = avalia_qualidade_por_divisao(prices, config.SETUP_DIVISOES)
+    divisoes = [(r["inicio"], r["fim"]) for r in qualidade if r["aprovado"]]
+    for r in qualidade:
+        if not r["aprovado"]:
+            print(f"  DIVISÃO DESCARTADA {r['inicio'][:4]}-{r['fim'][:4]}: "
+                  f"{'; '.join(r['motivos'])}")
+    print(f"  {len(divisoes)} de {len(qualidade)} divisões aprovadas")
+
     print(f"  {len(prices)} pregões | montando os episódios das {total} combinações...", flush=True)
     mapa, ys, bases, excessos = grupos_por_combinacao(
         prices, config.SWEEP_DECIS_WINDOWS, config.SETUP_HORIZONS, config.SLOPE_LAG,
-        config.EXTREMOS_VOL_LAG, config.EXTREMOS_N_FAIXAS, config.SETUP_DIVISOES)
+        config.EXTREMOS_VOL_LAG, config.EXTREMOS_N_FAIXAS, divisoes)
 
     # Fase 2: a mesma tabela que a regra de escolha consome, montada a partir dos episódios.
     linhas = []

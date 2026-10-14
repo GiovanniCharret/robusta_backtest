@@ -131,6 +131,18 @@ a explicação que precisa estar visível junto do número — não basta usar o
 | barra de aprovação | a maior entre 50% e a taxa-base do papel; proteger menos que a taxa-base é proteger menos que não fazer nada |
 | setup | um par (janela da média móvel, horizonte de previsão) |
 | piso econômico | o excesso mínimo exigido para um gatilho entrar na lista curta; não ordena nada, só exclui |
+| regime | em que estado o papel está em relação a uma referência longa — por exemplo, fechamento acima ou abaixo da média de 200 pregões |
+| percentil do corte | que fração dos dias de treino fica abaixo do limiar que dispara o gatilho; o decil 0 é o percentil de 10% |
+| k-means | algoritmo de agrupamento que escolhe k centros e atribui cada ponto ao mais próximo; numa variável só, equivale a escolher onde pôr os cortes |
+| regressão isotônica | curva ajustada com a única exigência de nunca mudar de direção (só sobe ou só desce); aqui, "curva monótona" |
+| mistura de gaussianas | modelo que descreve os dados como a soma de algumas curvas em forma de sino e dá a probabilidade de cada ponto pertencer a cada uma |
+| min-max | normalização que subtrai o mínimo e divide pela amplitude (máximo menos mínimo), levando os valores para o intervalo de 0 a 1 |
+| ARIMA | modelo de série temporal autorregressivo integrado de médias móveis; prevê o próximo valor a partir dos valores e dos erros passados |
+| função de ativação | a transformação não linear que cada neurônio de uma rede neural aplica à soma das suas entradas |
+| preços sem memória | série artificial montada com os retornos diários reais do papel em ordem embaralhada: mesma distribuição e mesma tendência, mas o que aconteceu ontem não diz nada sobre amanhã. Serve de placebo — o que uma medida mostrar nela não pode ser previsão |
+| faixa extrema | os dias em que a distância padronizada até a média fica abaixo do percentil de 2,5% ou de 5% da história do próprio papel |
+| placebo conjunto | preços sem memória gerados para todos os papéis com o mesmo sorteio em cada data, para manter o movimento conjunto do mercado |
+| efeito mecânico | a parte de um resultado que vem da própria forma de contar, e não do mercado; aparece igual em preços sem memória |
 
 ## Verificação antes de enviar
 
