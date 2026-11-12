@@ -92,7 +92,7 @@ def cortes_faixa_extrema(prices, janelas, percentis, vol_lag, slope_lag, min_esc
 
 
 def mede_faixa_extrema(prices, janelas, horizontes, percentis, divisoes, vol_lag, slope_lag,
-                       min_treino=300):
+                       min_treino=300, por_janela=False):
     """
     Mede, por percentil e horizonte, a frequência de retorno positivo nos DIAS da faixa extrema.
 
@@ -103,15 +103,21 @@ def mede_faixa_extrema(prices, janelas, horizontes, percentis, divisoes, vol_lag
     O número de um papel é a média entre as janelas, porque o teste conjunto que sustenta o indício
     foi feito assim (nove janelas fixadas antes) e não existe janela vencedora a destacar.
 
+    Desde 19/10/2026 a função também pode devolver a medida de CADA janela (`por_janela=True`): a
+    tela passou a mostrar em quais médias o papel está no extremo, e o usuário pediu que a
+    frequência da linha fosse a dessas médias, e não a média das nove.
+
     Entrada: prices (OHLCV já aparado), janelas, horizontes, percentis, divisoes (pares de datas da
     validação encadeada, já filtrados pela peneira de qualidade), vol_lag, slope_lag, min_treino
-    (linhas mínimas de treino para uma divisão valer).
+    (linhas mínimas de treino para uma divisão valer), por_janela (devolver também a medida de cada
+    janela).
     Fase 1: construir escores e retornos futuros uma vez.
     Fase 2: por janela e horizonte, percorrer as divisões, cortando pelo treino de cada uma.
     Fase 3: por percentil, juntar os dias acionados do teste e medir frequência, taxa-base e
             episódios (estes só como tamanho de amostra).
     Fase 4: tirar a média entre as janelas e calcular o limite inferior.
-    Saída: DataFrame com uma linha por (percentil, horizonte).
+    Saída: DataFrame com uma linha por (percentil, horizonte); com `por_janela`, uma tupla com ele e
+    um segundo DataFrame com uma linha por (percentil, horizonte, janela).
     """
     # Fase 1: escores de todas as janelas e retornos de todos os horizontes, numa construção só.
     df, _feats = build_features(prices.copy(), list(janelas), [0.0], [1], slope_lag)
@@ -148,6 +154,7 @@ def mede_faixa_extrema(prices, janelas, horizontes, percentis, divisoes, vol_lag
                 if len(dias) == 0:
                     continue
                 parciais[(q, h)].append({
+                    "janela": int(w),
                     "freq": float((y[dias] > 0).mean()), "base": base, "dias": len(dias),
                     # Episódios entram só como contagem de observações independentes.
                     "episodios": len(agrupa_episodios(dias, h)), "divisoes": len(teste),
@@ -170,8 +177,18 @@ def mede_faixa_extrema(prices, janelas, horizontes, percentis, divisoes, vol_lag
                        "janelas_medidas": int(len(p)), "divisoes_usadas": int(p["divisoes"].max()),
                        "inicio_medido": str(p["inicio"].min().date()),
                        "fim_medido": str(p["fim"].max().date())})
-    # Saída: uma linha por (percentil, horizonte).
-    return pd.DataFrame(linhas)
+    agregado = pd.DataFrame(linhas)
+    if not por_janela:
+        # Saída: uma linha por (percentil, horizonte).
+        return agregado
+    # A medida de cada janela, com os mesmos nomes de coluna do agregado.
+    detalhe = [{"percentil": float(q), "horizonte": int(h), "janela": r["janela"],
+                "freq_dias": r["freq"], "taxa_base": r["base"], "dias": int(r["dias"]),
+                "episodios": int(r["episodios"]), "divisoes_usadas": int(r["divisoes"]),
+                "inicio_medido": str(r["inicio"].date()), "fim_medido": str(r["fim"].date())}
+               for (q, h), lista in parciais.items() for r in lista]
+    # Saída: o agregado e o detalhe por janela.
+    return agregado, pd.DataFrame(detalhe)
 
 
 def texto_proveniencia(n_papeis, n_cortes, commit, sujo, quando):
@@ -211,7 +228,9 @@ def texto_proveniencia(n_papeis, n_cortes, commit, sujo, quando):
         "- `freq_dias`: fração dos DIAS acionados com retorno seguinte positivo, na validação",
         "  encadeada, média entre as janelas. Conta dias, não episódios;",
         "- `lim_inf`: limite inferior exato de 95% dessa fração, usando o número de episódios como",
-        "  tamanho de amostra, porque dias seguidos não são independentes.",
+        "  tamanho de amostra, porque dias seguidos não são independentes;",
+        "- `faixa_extrema_por_janela.csv`: a mesma medida janela a janela. A tela exibe a média das",
+        "  janelas em que o papel está no extremo HOJE — cada uma vem de poucos episódios.",
         "",
         "## O que isto vale",
         "",
@@ -245,7 +264,7 @@ def main() -> None:
     janelas, percentis = config.FAIXA_EXTREMA_JANELAS, config.FAIXA_EXTREMA_PERCENTIS
     print(f"FAIXA EXTREMA — {len(tickers)} papéis, janelas {janelas}")
     print(f"  percentis {[100 * q for q in percentis]}%, horizontes {config.FAIXA_EXTREMA_HORIZONTES}")
-    cortes, medidas = [], []
+    cortes, medidas, detalhes = [], [], []
     # Fase 2: um papel por vez; falha isolada não derruba os demais.
     barra = tqdm(tickers, desc="papéis", unit="papel", ncols=78, file=sys.stdout)
     for t in barra:
@@ -263,8 +282,11 @@ def main() -> None:
         cortes.append(c)
         # Papel sem divisão aprovada fica com corte e sem medida — a página diz isso.
         if divisoes:
-            m = mede_faixa_extrema(prices, janelas, config.FAIXA_EXTREMA_HORIZONTES, percentis,
-                                   divisoes, config.EXTREMOS_VOL_LAG, config.SLOPE_LAG)
+            m, por_janela = mede_faixa_extrema(prices, janelas, config.FAIXA_EXTREMA_HORIZONTES,
+                                               percentis, divisoes, config.EXTREMOS_VOL_LAG,
+                                               config.SLOPE_LAG, por_janela=True)
+            por_janela.insert(0, "ticker", t)
+            detalhes.append(por_janela)
             m.insert(0, "ticker", t)
             medidas.append(m)
     barra.close()
@@ -277,6 +299,12 @@ def main() -> None:
     destino.mkdir(parents=True, exist_ok=True)
     cortes.to_csv(destino / "faixa_extrema_cortes.csv", index=False, lineterminator="\n")
     medidas.to_csv(destino / "faixa_extrema_medidas.csv", index=False, lineterminator="\n")
+    # O detalhe por janela: é dele que sai a frequência exibida na tela.
+    detalhes = pd.concat(detalhes, ignore_index=True)
+    # Contagens, janelas e horizontes como inteiros, pelo mesmo motivo do agregado.
+    inteiras_detalhe = ["horizonte", "janela", "dias", "episodios", "divisoes_usadas"]
+    detalhes[inteiras_detalhe] = detalhes[inteiras_detalhe].astype(int)
+    detalhes.to_csv(destino / "faixa_extrema_por_janela.csv", index=False, lineterminator="\n")
     (destino / "PROVENIENCIA_FAIXA_EXTREMA.md").write_text(
         texto_proveniencia(cortes["ticker"].nunique(), len(cortes), _commit_atual(),
                            _arvore_suja(), datetime.now()), encoding="utf-8", newline="\n")

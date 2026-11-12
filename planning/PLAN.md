@@ -4,19 +4,24 @@
 
 ---
 
-## ✅ STATUS (atualizado 2026-09-07): Tasks 1–13 + experimentos + três telas em produção + linha da proteção
+## ✅ STATUS (atualizado 2026-11-04): Tasks 1–13 + experimentos + quatro páginas (v1, v3, v4 em observação, método) + linha da proteção
 
 **Todas as 13 tasks abaixo estão implementadas, testadas e commitadas** (branch `feat/mma-ml`,
-depois mesclada em `main`; **122 testes verdes**, offline). As caixas `- [ ]` no corpo das tasks são
+depois mesclada em `main`; **135 testes verdes** hoje, offline). As caixas `- [ ]` no corpo das tasks são
 o **registro histórico do build** (todas feitas) — não relê-las como pendências. O que mudou em
 relação ao plano original e o que veio depois está resumido nesta seção; ela é a fonte de verdade
 do estado atual.
 
 **Desde 23/08/2026 há publicação diária no ar**, em repositório próprio. Em **07/09/2026** ela
-passou de uma para **três páginas** (triagem, gatilhos de proteção e método), com 67 testes do lado
-de lá — ver a seção "🚀 PRODUÇÃO" mais abaixo antes de mexer em `data.py`, `target.py`,
-`features_mma.py`, `qualidade_dados.py` ou nas funções de faixa de `extremos.py`. **São dois
-artefatos sincronizados à mão agora**: o `nucleo/` e o `estudo/setups.csv`.
+passou de uma para **três páginas** (triagem, gatilhos de proteção e método), e em **12/10/2026**
+para **quatro**, com a faixa extrema (v3, o indício do achado W). Em **04/11/2026** a tela de
+gatilhos (v2) foi **descontinuada** e, no mesmo dia, entrou a v4 (bancos e elétricas, em observação):
+são de novo **quatro** páginas (ver o retorno de uso abaixo). São 104 testes do lado de lá — ver
+a seção "🚀 PRODUÇÃO" mais abaixo antes de mexer em `data.py`, `target.py`, `features_mma.py`,
+`qualidade_dados.py` ou nas funções de faixa de `extremos.py`. **Os artefatos sincronizados à mão**:
+o `nucleo/`, os três arquivos `estudo/faixa_extrema_*.csv` (v3), os dois `estudo/setores_*.csv` (v4) e a lista de papéis
+`lista_tickers_liquidos.xlsx`. O `estudo/setups.csv` (v2) saiu de lá com a v2; **não rodar mais
+`robusta_ml.exporta_setups`**, que o recriaria.
 
 **Fase encerrada em 07/09/2026.** A linha da proteção saiu do laboratório e está publicada.
 
@@ -30,6 +35,24 @@ artefatos sincronizados à mão agora**: o `nucleo/` e o `estudo/setups.csv`.
   **nota na v2** — a próxima versão nasce quando o modelo mudar. Testes de lá: 67 → 82.
 - Abriu-se uma **fase de exploração com um papel só** (VALE3, período `max`) — ver a seção logo
   abaixo. Seis ideias testadas, nenhuma adotada; o pacote `robusta_ml` não mudou (122 testes).
+
+**Segundo retorno de uso real (04/11/2026), depois de duas semanas com a v3:**
+- **A v2 (gatilhos de proteção) foi descontinuada.** Nas palavras do usuário, ela "perdeu a
+  funcionalidade para a v3, que é mais criteriosa e melhor elaborada". Fica **só o registro dos
+  avanços**: a versão continua em `versoes.py` (estado "descontinuada", com nota de 04/11/2026 e a
+  receita de retorno pelo commit `84bfcb5` de lá), publicada na página de método.
+- Do lado de lá saíram `alertas.html`, `gerar_alertas.py`, `template_alertas.html`,
+  `estudo/setups.csv`, `estudo/PROVENIENCIA.md` e os testes da v2; as duas contas de download
+  (`pregoes_necessarios`, `periodo_do_download`) foram para `gerar_extremos.py`, que passou a
+  gravar o `saida/estado.json`. O contador da barra de abas agora conta **destaques da faixa
+  extrema**. Testes de lá: 122 → 93 (os 29 a menos eram da v2; entraram 6 que garantem que nada
+  aponta para a página retirada).
+- **Aqui nada mudou no código.** `exporta_setups.py`, `rank_protecao.py` e os achados N a U ficam
+  como registro e para reprodução; só não alimentam mais tela nenhuma.
+- **No mesmo dia, o teste por setor e a v4.** Agrupar por setor não separou os papéis, mas
+  elétricas e bancos no decil 0 ficaram no topo. Eles viraram uma **hipótese travada**, publicada
+  como v4 ("em observação"). Ver a seção "Hipótese travada e a v4 da tela", abaixo do resultado do
+  teste por setor.
 
 ### 🔴 Achado W — a proteção por episódio é, em grande parte, mecânica (12/10/2026) — LEIA ANTES DE USAR QUALQUER NÚMERO DE PROTEÇÃO
 
@@ -203,6 +226,13 @@ página de gatilhos (v2) **continua no ar**, porque conta a evolução da pesqui
   série linha a linha e o arranjo de treino e teste de cada divisão da validação encadeada, mais o
   resumo por divisão com as duas contas (por dia e por episódio). Testes de lá: 97 → 115.
 
+**Ajuste de 19/10/2026:** a coluna das médias passou a mostrar EM QUAIS janelas o papel está no
+extremo, no formato da v2 ("10–30 (3)"), e só no corte da tabela em que ele aparece — o texto
+"1 de 9 · 2 abaixo de 5%" misturava os dois cortes. A frequência e a taxa-base da linha passaram
+a ser as DESSAS janelas (média simples entre elas), e não a média das nove; o laboratório exporta
+agora também `faixa_extrema_por_janela.csv`. Cada linha vem de menos episódios — a incerteza por
+papel, que já era grande, aumenta.
+
 **Pendente:** a pesquisa da contramão (sinal de saída) — os mesmos decis não servem; se continuar,
 precisa de outra variável, já medida contra o placebo desde o início.
 Arquivos: `src/output/conjunto_observado.csv`, `conjunto_placebo.csv`, `conjunto_por_papel.csv`.
@@ -293,6 +323,362 @@ costuma ser o caso mais favorável.
 da rede neural (`mlp_compare.py`, que usa a unidade linear retificada). A linha da proteção não tem
 função de ativação nenhuma, e naquele experimento o problema era ausência de sinal, não a forma da
 não linearidade.
+
+### 📌 PRÉ-REGISTRO — somar os casos por setor (04/11/2026)
+
+**Escrito ANTES de rodar. Nenhum resultado deste teste foi observado.**
+
+**Mudança de regra, aprovada pelo usuário.** O setor entra como **forma de agrupar** papéis, e não
+como seleção fundamentalista. A declaração de que dados fundamentalistas estão fora de escopo
+continua valendo para todo o resto. E o protocolo da fase de exploração ("só a VALE3") ganha uma
+exceção: um teste por setor precisa, por natureza, de vários papéis. Todos usam o período máximo,
+em roteiro de rascunho, sem tocar no pacote nem na tela.
+
+**Motivo (do usuário).** A distância normalizada da v3 venceu o problema de poucos casos, mas pôs
+no mesmo bolo papéis de volatilidade baixa por **qualidade** e papéis de volatilidade baixa por
+**falta de atratividade** (o exemplo dele: um setor resiliente e outro preso num ciclo, como a
+celulose). Somar os casos dentro do setor aumenta o número de casos sem misturar mineradora com
+elétrica. A pergunta-chave: **na v3, só os cortes de 2,5% e 5% se separaram do acaso; por setor,
+o decil 0 da v2 (corte de 10%) passa a bater o placebo em algum setor?**
+
+**Classificação.** O setor (e não o subsetor, que é mais fino e deixaria menos papéis por grupo) de
+`minhas_notas/all_ticker_financial_indicators.xlsx`, completado para 22 papéis com
+`scripts legados/fundamental.py` (o site Fundamentus, sem editar o legado). ROXO34 (Nubank) e
+XPBR31 (XP Inc.) entram como bancos, por decisão do usuário. A tabela fica em
+`src/output/setores.csv`. **A classificação é a de hoje**: um papel que mudou de setor ao longo
+dos anos fica com o rótulo atual (efeito provavelmente pequeno, aceito).
+
+**Quem entra.** Setores com **três papéis medidos ou mais**, depois da peneira de qualidade por
+divisão. "Diversos" fica de fora, porque é uma sobra de classificação e não um setor. Os fundos de
+índice (BOVA11, SMAL11, IBOV11) ficam de fora porque não têm setor. Antes da peneira são 15 setores e
+74 papéis. "Madeira e Papel", o setor da celulose, tem só dois papéis e **não entra**. Regra do
+usuário: **se os setores maiores não derem resultado contra o placebo, os menores não serão
+testados.**
+
+**Medida (a mesma do passo 2 do achado W).**
+- **Por papel:** a distância até a média simples, dividida pelo desvio-padrão móvel de 252 pregões
+  do próprio papel. O corte é o percentil do próprio papel, calculado só no treino de cada divisão
+  aprovada, com embargo igual ao horizonte.
+- **Excesso por papel:** a fração dos **dias** na faixa com retorno seguinte positivo, menos a
+  taxa-base do papel, em média sobre as nove janelas fixas.
+- **Por setor:** a média dos excessos com **peso igual por papel**.
+- **Cortes:** 2,5%, 5% e 10% (o decil 0 da v2). **Horizontes:** 20 e 45 pregões.
+
+**Placebo.** Mil simulações. Em cada data, **uma moeda para todos os papéis** decide o sinal do
+desvio do retorno do dia em relação à média do papel. Isso mantém o movimento conjunto, inclusive
+dentro de cada setor, e desfaz só a memória de direção.
+
+**Testes, fixados agora.**
+1. **Principal: os setores diferem entre si?** Para cada um dos seis pares de corte e horizonte, a
+   estatística é o desvio-padrão, entre setores, do excesso do setor. O valor-p é a fração das
+   simulações em que essa estatística é igual ou maior que a observada. São seis testes, lidos
+   juntos.
+2. **Secundário: cada setor bate o placebo?** Para cada setor, corte e horizonte, o valor-p é a
+   fração das simulações com excesso do setor igual ou maior que o observado. A correção é a de
+   Benjamini e Hochberg sobre **todos** os testes secundários juntos, a 5%.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado.**
+- **Teste principal: não significativo.** O teste de 22/08/2026 (siderurgia contra bancos, sete
+  papéis, sem placebo) já encontrou diferença maior dentro dos setores do que entre eles.
+- **Teste secundário: nenhum setor passa a correção no corte de 10%.** No corte de 2,5%, até dois
+  setores podem ter valor-p bruto abaixo de 5%, mas não sobrevivem à correção.
+
+**Critério de decisão, fixado agora.**
+
+| resultado | conclusão |
+|---|---|
+| principal significativo e algum setor passa a correção | o setor carrega informação: desenhar a v4 por setor |
+| principal significativo, nenhum setor passa a correção | os setores diferem, mas nenhum se sustenta sozinho: indício, sem mudança de tela |
+| principal não significativo | o rótulo setorial não separa os papéis: a v3 continua como está, e os setores menores não são testados |
+
+### 📊 RESULTADO — somar os casos por setor (04/11/2026)
+
+**Rodado depois do registro acima.** Foram **814 das 1.000 simulações**: a execução foi interrompida
+por falta de memória no computador e é retomável (`src/output/setor_placebo.csv`). Os valores-p
+abaixo ficam longe das fronteiras, e as 186 simulações restantes não os moveriam o bastante para
+mudar o veredito. Entraram **11 setores e 56 papéis** depois da peneira: Energia Elétrica (10),
+Intermediários Financeiros (8), Petróleo (6), Construção Civil (6), Comércio (4), Siderurgia (4) e
+cinco setores com três papéis cada.
+
+**Teste principal: os setores NÃO diferem entre si mais do que o acaso.** Nos seis pares de corte e
+horizonte, o desvio-padrão do excesso entre setores fica **abaixo ou perto da média do placebo**,
+com valores-p de 0,35 a 0,83. A dispersão que aparece na tabela é a que setores de três a dez
+papéis teriam em séries sem memória nenhuma.
+
+**Teste secundário: nenhum dos 66 testes sobrevive à correção** (o menor valor-p corrigido é 0,18).
+Os menores valores-p brutos estão todos nos **dois maiores setores**:
+
+| setor | corte / horizonte | excesso | valor-p bruto |
+|---|---|---|---|
+| Energia Elétrica (10) | 10% / 45 | +8,5 pontos | 0,007 |
+| Intermediários Financeiros (8) | 2,5% / 45 | +15,6 | 0,012 |
+| Energia Elétrica (10) | 5% / 45 | +10,2 | 0,012 |
+| Intermediários Financeiros (8) | 5% / 45 | +12,5 | 0,014 |
+| Energia Elétrica (10) | 10% / 20 | +5,8 | 0,016 |
+| Intermediários Financeiros (8) | 10% / 45 | +9,7 | 0,016 |
+
+**Veredito pelo critério fixado: principal não significativo.** O rótulo setorial não separa os
+papéis; a v3 continua como está, e os setores menores não serão testados. **A previsão do
+assistente acertou nos dois testes.**
+
+**O que fica registrado como hipótese, e NÃO como achado.** Elétricas e bancos aparecem no topo, e o
+corte de 10% (o decil 0 da v2) aparece entre eles. Duas leituras concorrem:
+- **potência estatística:** são os únicos setores com papéis suficientes para um valor-p baixo
+  aparecer, e foram os primeiros colocados entre 66 testes;
+- **efeito de setores regulados ou defensivos.**
+
+Separar as duas exige dados que **não participaram desta escolha**, ou seja, os pregões que ainda
+vão acontecer. Refazer o teste nos mesmos dados com a hipótese "elétricas e bancos" seria
+escolher o vencedor e medir o vencedor no mesmo lugar, que é o erro dos achados S e T.
+
+### 🔒 HIPÓTESE TRAVADA E A v4 DA TELA (04/11/2026)
+
+**Hipótese, travada antes de qualquer pregão futuro:** nos 18 papéis abaixo, estar no **decil 0**
+(percentil de 10% da distância normalizada, corte do próprio papel) vem seguido de retorno positivo
+em **45 pregões** com frequência acima da taxa-base do próprio papel.
+
+- **Energia Elétrica (10):** AXIA3, CMIG4, CPFE3, CPLE3, EGIE3, ENEV3, ENGI11, EQTL3, ISAE4, TAEE11.
+- **Intermediários Financeiros (8):** BBAS3, BBDC3, BBDC4, BPAC11, BRSR6, ITSA4, ITUB4, SANB11.
+
+A lista é exatamente a dos papéis medidos no teste por setor, e **não muda**. A confirmação vem
+dos pregões a partir de 05/11/2026, que não participaram da escolha. O usuário vai trazer os dados
+empíricos do acompanhamento. **Dias de queda geral contam como um caso só**: em 04/11/2026, o
+primeiro dia da página, os 18 papéis estavam no decil 0 ao mesmo tempo, e 81 papéis da v3 estavam
+na faixa extrema. Isso é um episódio de mercado, não dezoito.
+
+**A v4 da tela** (`setores.html`, pedido do usuário) publica, dia a dia, quem desses 18 está no
+decil 0. O desenho da tabela é o da v3, com a frequência e a taxa-base **do próprio papel** nas
+janelas de hoje, uma seção por setor e só os destaques acima da própria taxa-base. A v3 continua
+em produção; a v4 fica registrada como "em observação". Aqui, `robusta_ml.setores_v4` exporta o
+que a tela lê (`config.SETORES_V4`, `SETORES_PERCENTIL = 0.10`, `SETORES_HORIZONTE = 45`); são 135
+testes. Lá, `gerar_setores.py` reaproveita as funções da v3; são 104 testes.
+
+### 👀 FASE DE OBSERVAÇÃO (desde 05/11/2026)
+
+A v4 foi publicada no commit `8436132` do repositório de publicação. O usuário testou os commits e
+passou a **acompanhar a eficácia e a usabilidade** das previsões das telas; ele vai trazer as
+informações novas. Enquanto isso, **nenhuma ideia nova entra** e nada muda no modelo: o que vale
+agora é o que acontece nos pregões futuros.
+
+**Como os dados de eficácia serão lidos (fixado antes de chegarem):**
+- **A unidade é o episódio de mercado, não o papel.** Dias seguidos no decil 0 formam um episódio
+  só. Dias em que muitos papéis entram juntos (como 04/11/2026, com os 18 da v4 e 81 da v3) também
+  contam como **um caso**, porque caem e se recuperam juntos.
+- **A pergunta da v4 é a da hipótese travada:** em 45 pregões, o retorno foi positivo com mais
+  frequência que a taxa-base de cada papel? Para a v3, a mesma pergunta nos cortes de 2,5% e 5%.
+- **O primeiro veredito precisa de tempo.** Um episódio só tem resultado 45 pregões depois. O de
+  04/11/2026 fecha por volta de 12/01/2027, e poucos episódios não decidem nada. O que chegar antes
+  disso é **leitura de usabilidade**, não de eficácia.
+- **O acaso continua sendo a régua.** Um resultado bom em poucos episódios é comparado com o que o
+  placebo de preços sem memória daria no mesmo número de casos, antes de virar conclusão.
+
+**Usabilidade** (como a tela se lê no uso real: colunas, ordem, o que falta ou sobra) entra como
+**nota na versão** em `versoes.py`, do lado de lá, e não como versão nova. Uma versão nova só nasce
+se a pergunta mudar.
+
+**Pendência de versionamento (05/11/2026), resolvida em 11/11/2026** com o commit do laboratório
+que leva este plano. Antes dele, o laboratório ainda não tinha commitado o trabalho de
+04/11/2026: `setores_v4.py`, o teste, a configuração da v4, o pré-registro e o resultado do teste
+por setor neste plano, e o glossário. Por isso a proveniência da v4 lá registra o commit `db50c2d`
+**com alterações não commitadas**. Para a origem ficar limpa, basta reexportar com
+`robusta_ml.setores_v4` depois deste commit. A reexportação também atualiza os cortes com os pregões
+novos, por isso fica a critério do usuário.
+
+### 📌 PRÉ-REGISTRO — a distância do papel contra o índice (11/11/2026), candidata à v5
+
+**Escrito ANTES de rodar. Nenhum resultado deste teste foi observado.** É só investigação no
+laboratório, em roteiro de rascunho: não toca o pacote nem as telas, e por isso não interfere na
+fase de observação (concordância do usuário em 11/11/2026).
+
+**A ideia (do usuário).** Todas as versões até agora medem o papel contra **a própria média**. Esta
+mede o papel **contra o mercado**: o decil 0 passa a querer dizer "o papel ficou para trás do
+índice", e não "o papel caiu". O ganho esperado é o que limita a v3 e a v4. Quedas de mercado põem
+dezenas de papéis no extremo no mesmo dia e contam como um caso só; uma queda própria do papel
+acontece em datas diferentes para cada um, e isso dá mais casos independentes.
+
+**Papéis.** Um por segmento, com história longa: PETR4, VALE3, LREN3, BBDC4 e SUZB3. Se aparecer
+alguma coisa, ou se faltarem casos, o passo seguinte é planejado depois. Cuidados com os dados:
+- **O índice é o Ibovespa (`^BVSP`)**, que o BOVA11 replica e que tem história desde 1993; o BOVA11
+  começa só em 2008.
+- **Cada série começa no primeiro dia com volume de negócio.** O BBDC4 tem volume zero até
+  28/05/2009 e o preço cai à metade quando os negócios aparecem: o trecho anterior é dado parado.
+- **SUZB3 só tem dados limpos desde 2017** (fusão com a Fibria) e entra com duas divisões.
+- **O pregão de 26/10/2026 é real**: o próprio Ibovespa caiu 14% naquele dia.
+
+**As três medidas, com a mesma peneira, as mesmas divisões e a mesma contagem por dia.**
+1. **Razão (a principal):** a série "preço do papel ÷ Ibovespa", com a fórmula da v3: a distância
+   até a média dividida pelo desvio-padrão móvel de 252 pregões.
+2. **Subtração (a forma do usuário):** o escore do papel menos o escore do Ibovespa, cada um com a
+   fórmula da v3.
+3. **Controle:** o escore do papel contra a própria média, que é a medida da v3. Serve para saber
+   se medir contra o índice **acrescenta** alguma coisa.
+
+Para cada medida: as nove janelas (5 a 200) e os dez decis, com os cortes só do treino de cada
+divisão.
+
+**Desfecho, como o usuário definiu:** não perder, ou seja, fechamento daqui a h pregões **maior ou
+igual** ao de hoje. Excesso = frequência nos dias do decil menos a taxa-base do papel no mesmo
+teste. Os horizontes de 20 e 45 pregões são os principais. Como leitura secundária, o mesmo com o
+desfecho **relativo**: o papel rendeu pelo menos o mesmo que o índice no período.
+
+**Junção e placebo.** A média entre as nove janelas, depois entre os cinco papéis com peso igual.
+São mil simulações, com uma moeda por data valendo **para os cinco papéis e para o Ibovespa ao
+mesmo tempo**. Se o índice fosse sorteado separado, o placebo quebraria a ligação entre papel e
+mercado e a comparação ficaria fácil demais.
+
+**Testes, fixados agora.**
+- **Principais:** o excesso do decil 0 da razão, em 20 e em 45 pregões, contra o placebo (dois
+  testes).
+- **Secundários, lidos sem conclusão:**
+  - o decil 0 da subtração e do controle;
+  - a escada entre os decis;
+  - janelas curtas (5 a 30) contra longas (130 e 200);
+  - o desfecho relativo.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado.**
+- **Janelas curtas:** o decil 0 da razão tem excesso positivo, pela reversão de curto prazo de quem
+  ficou para trás.
+- **Janelas longas:** excesso perto de zero ou negativo, pelo momento de médio prazo de quem ficou
+  para trás em 6 a 12 meses.
+- **Na média das nove janelas:** excesso positivo, mas menor que o do controle. Com cinco papéis,
+  os testes principais **não** passam de 5% contra o placebo.
+
+**Critério de decisão, fixado agora.**
+
+| resultado | conclusão |
+|---|---|
+| algum teste principal abaixo de 5% | planejar a replicação em mais papéis, com a hipótese travada, antes de qualquer tela |
+| principal acima de 5%, mas a escada dos decis ou o corte por janela aparecem | indício a explorar com mais papéis, se o usuário quiser |
+| nada se separa do placebo | a distância contra o índice não acrescenta; registrar e não perseguir |
+
+### 📊 RESULTADO — a distância do papel contra o índice (11/11/2026)
+
+**Rodado depois do registro acima, com as 1.000 simulações.** As planilhas para conferência estão em
+`src/output/contra_indice_series.xlsx` (a série dia a dia de cada papel, janela de 20 e horizonte de
+45, com o corte e o decil de cada linha) e `src/output/contra_indice_resultado.xlsx` (os resultados
+com o placebo).
+
+**Correção de dados feita antes de olhar qualquer resultado.** A regra "primeiro dia com negócio"
+não pegava o BBDC4, que tem alguns pregões com volume em janeiro de 2008 antes do trecho parado. Ela
+virou: **começar depois do último trecho de 20 pregões seguidos sem negócio**. Com isso, BBDC4
+começa em 12/07/2010 e LREN3 em 21/12/2010 (o LREN3 também tinha trechos parados); PETR4 e VALE3
+começam em 2000, e SUZB3 em 2017.
+
+**Testes principais: nada.** O decil 0 da razão, na média das nove janelas, teve excesso de
+**+0,0 ponto em 20 pregões (valor-p 0,54) e +0,2 em 45 (0,54)**. É o que o placebo dá.
+
+| decil 0, desfecho "não perder" | 20 pregões | 45 pregões |
+|---|---|---|
+| razão (principal) | +0,0 (0,54) | +0,2 (0,54) |
+| subtração (a forma do usuário) | −2,1 (0,81) | −3,0 (0,83) |
+| controle: o papel contra a própria média (v3) | +1,6 (0,36) | +4,4 (0,18) |
+
+**O controle ficou à frente das duas medidas contra o índice**, sem passar no placebo com cinco
+papéis. Tirar o mercado da conta **tirou junto o que havia de sinal**: o que a v3 capta parece vir,
+ao menos em parte, das quedas do próprio mercado, e não do papel ficar para trás dele.
+
+**A escada dos decis não aparece.** Na razão, os dez decis ficam entre −2,1 e +2,0 pontos, sem
+ordem. Na subtração, o meio é positivo e as duas pontas são negativas.
+
+**A previsão do assistente errou a direção das janelas.** Eu previ reversão nas janelas curtas e
+momento nas longas. Veio o contrário, e sem significância: curtas −2,2 e −1,8; longas +1,8 e +3,8
+(valores-p de 0,37 a 0,78). Acertei que os principais não passariam de 5%, e que a razão ficaria
+abaixo do controle.
+
+**O desfecho relativo** (render pelo menos o mesmo que o índice) também não se separa do placebo:
++3,0 e +3,3 pontos na razão, com valores-p de 0,20 e 0,26.
+
+**Veredito pelo critério fixado: nada se separa do placebo.** A distância contra o índice não
+acrescenta; **registrada e não perseguida**, salvo nova decisão do usuário. A candidata à v5 não
+nasce daqui.
+
+### 📌 PRÉ-REGISTRO — último teste da distância contra o índice, 97 papéis (11/11/2026)
+
+**Escrito ANTES de rodar.** Pedido do usuário depois do resultado nulo com cinco papéis. **É o
+último teste desta frente:** se não passar, ela fecha, sem novas variações nos mesmos dados.
+
+**Por que repetir.** Cinco papéis enxergam pouco: o placebo chegava a +5 e +6 pontos por acaso. E
+a vantagem da medida contra o índice, de que as quedas próprias de cada papel acontecem em datas
+diferentes, só aparece com muitos papéis.
+
+**Desenho.**
+- **Papéis:** os 100 da lista de líquidos, menos os fundos de índice (BOVA11, SMAL11, IBOV11), o que
+  dá 97.
+- **Dados:** a mesma limpeza do teste anterior, ou seja, começar depois do último trecho de 20
+  pregões sem negócio, aparar o começo e aplicar a peneira por divisão.
+- **Medida principal:** só a **razão** papel ÷ Ibovespa. A subtração foi pior em tudo e sai.
+- **Comparação:** o controle (a medida da v3) entra como leitura secundária.
+- **Cortes:** os percentis de **10%, 5% e 2,5%** do próprio papel, só do treino de cada divisão.
+- **Horizontes:** 20 e 45 pregões.
+- **Medida e junção:** contagem por dia, desfecho "não perder" (maior ou igual), média das nove
+  janelas, peso igual por papel.
+- **Placebo:** 500 simulações, com uma moeda por data para todos os papéis **e** o Ibovespa.
+
+**Testes principais (seis):** a razão, nos três cortes e nos dois horizontes, desfecho absoluto,
+média das nove janelas. A correção de Benjamini e Hochberg vale sobre os seis.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado.**
+- **A razão** fica entre −1 e +2 pontos nos três cortes, **sem escada**, e nenhum dos seis testes
+  passa a correção.
+- **O controle** repete a escada da v3, crescendo do corte de 10% para o de 2,5%, e fica acima da
+  razão.
+
+**Critério de decisão, fixado agora.**
+
+| resultado | conclusão |
+|---|---|
+| algum teste principal passa a correção | indício: a candidata à v5 existe, e o próximo passo é planejar a tela com o usuário |
+| nenhum passa a correção, mas há escada positiva na razão | registrar como sinal fraco, sem tela |
+| nenhum passa e não há escada | **a frente fecha**: ficar para trás do mercado não indica recuperação |
+
+### 📊 RESULTADO — último teste contra o índice, 95 papéis (11/11/2026) — FRENTE FECHADA
+
+**Rodado depois do registro acima.** Entraram 95 papéis: AUAU3 e RAIZ4 ficaram de fora por história
+curta. O computador parou a execução por falta de memória em **371 das 500 simulações**. Os
+valores-p ficam longe das fronteiras, e as simulações restantes não mudariam o veredito. A
+planilha está em `src/output/contra_indice_97_resultado.xlsx`.
+
+**Os seis testes principais (razão, nove janelas, "não perder"):**
+
+| corte | 20 pregões | 45 pregões |
+|---|---|---|
+| 10% (decil 0) | +0,3 (placebo +0,6; valor-p 0,59) | +0,3 (placebo +0,9; 0,66) |
+| 5% | +0,4 (placebo +0,9; 0,60) | +0,9 (placebo +1,1; 0,57) |
+| 2,5% | +0,6 (placebo +1,1; 0,59) | +2,1 (placebo +1,3; 0,40) |
+
+**Nenhum passa a correção** (todos os valores-p corrigidos ficam em 0,66). A razão cresce um pouco
+com o corte mais fundo, mas o **placebo cresce junto**, de +0,9 para +1,3 em 45 pregões. Descontado
+o placebo, os três cortes ficam entre −0,6 e +0,8 ponto. **Não há escada além da que o acaso
+produz.**
+
+**A previsão do assistente acertou, com uma margem:**
+- **Nenhum teste passou, e o controle ficou acima da razão.** Acertou.
+- **O controle repetiu a escada da v3:** +2,2, +3,2 e +3,7 em 20 pregões; +3,6, +5,4 e +7,4 em 45.
+  Acertou.
+- **A razão ficaria entre −1 e +2 pontos:** o corte de 2,5% em 45 pregões chegou a +2,1, logo
+  acima da faixa prevista, e dentro do que o placebo dá.
+
+**Veredito pelo critério fixado: nenhum passa e não há escada além do acaso — a frente fecha.**
+Ficar para trás do mercado não indica recuperação, nem com 95 papéis. A candidata à v5 não
+nasce desta ideia.
+
+**Observação secundária, registrada sem conclusão e sem perseguir agora.** No **controle** (a
+medida da v3), as **janelas longas** (130 e 200) concentram o excesso: +14,7 pontos no corte de
+2,5% em 45 pregões (valor-p bruto 0,024) e +11,5 no de 5% (0,046). Nas janelas curtas, ele fica
+perto de zero. É leitura secundária, sem correção e escolhida depois de ver os números. Ela
+contradiz a ressalva do achado L, de que a evidência estava nas janelas curtas. Se um dia for
+testada, precisa de hipótese travada antes.
+
+**Decisão do usuário (11/11/2026): não investigar.** Os testes propostos (concentração em poucas
+crises, papéis fora da lista, separar janelas curtas e longas no acompanhamento) "não são
+produtivos". No uso diário, a forma como a v3 lista os papéis já funciona como confirmação: mais
+janelas no extremo, mais apontamentos. Não é preciso separar a curta da longa.
+
+**Em vez disso, gráficos na v3.** A tabela da v3 ganhou a coluna "gráficos", antes de "dados".
+Cada destaque tem uma página com o retorno em 45 pregões em cada faixa de afastamento: os decis,
+com o primeiro aberto em 0–2,5%, 2,5–5% e 5–10%. Há um seletor das nove janelas e a faixa de hoje
+aparece destacada. É leitura descritiva, com as faixas da história inteira do papel, e foi
+registrada como nota da v3. Lá são 113 testes.
 
 ### 🎯 LINHA DA PROTEÇÃO (achados N a R, 30/08/2026) — leia antes de retomar
 
@@ -1595,6 +1981,9 @@ cada execução da suíte e falhava se divergissem. Na separação o usuário op
 
 ## 🚀 PRODUÇÃO — a segunda tela e a página de método (07/09/2026)
 
+> **Registro histórico.** A tela de gatilhos descrita aqui (v2) foi descontinuada em 04/11/2026 —
+> ver o segundo retorno de uso no STATUS.
+
 A linha da proteção (achados N a U) saiu do laboratório. O site de lá passou de **uma para três
 páginas**, no mesmo repositório e no mesmo fluxo de publicação:
 
@@ -1708,6 +2097,8 @@ relação**. Foi o segundo caso do mesmo tipo nesta fase — o primeiro foi a di
 mesmo assim não era usada (achado V).
 
 ### ⚠️ Segunda obrigação de resincronização — `estudo/setups.csv`
+
+> **Encerrada em 04/11/2026**, com a v2. O arquivo não existe mais lá.
 
 Agora são **dois** artefatos copiados, não um:
 

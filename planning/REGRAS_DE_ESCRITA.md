@@ -143,6 +143,9 @@ a explicação que precisa estar visível junto do número — não basta usar o
 | faixa extrema | os dias em que a distância padronizada até a média fica abaixo do percentil de 2,5% ou de 5% da história do próprio papel |
 | placebo conjunto | preços sem memória gerados para todos os papéis com o mesmo sorteio em cada data, para manter o movimento conjunto do mercado |
 | efeito mecânico | a parte de um resultado que vem da própria forma de contar, e não do mercado; aparece igual em preços sem memória |
+| correção de Benjamini e Hochberg | ajuste dos valores-p quando muitos testes são feitos juntos, para que o acaso não produza "vencedores" só porque se testou muito |
+| potência estatística | a chance de um teste detectar um efeito que existe; cresce com o número de casos, por isso grupos grandes chegam a valores-p baixos com mais facilidade |
+| desvio-padrão entre setores | o quanto o resultado varia de um setor para outro; é a estatística do teste "os setores diferem entre si?" |
 
 ## Verificação antes de enviar
 

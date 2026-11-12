@@ -338,3 +338,25 @@ FAIXA_EXTREMA_PERCENTIS = [0.025, 0.05]
 
 # Os horizontes em que o indício aparece com mais força, e os que o usuário usa para montar posição.
 FAIXA_EXTREMA_HORIZONTES = [20, 45]
+
+
+# ============================================================================
+# Bancos e elétricas (setores_v4.py) — a quarta versão da tela, hipótese em observação
+# ============================================================================
+
+# Os papéis exatos do teste por setor de 04/11/2026: os dez de Energia Elétrica e os oito de
+# Intermediários Financeiros que passaram na peneira. A lista é TRAVADA — é a hipótese que a v4
+# acompanha nos pregões futuros. ROXO34 e XPBR31 ficaram fora porque não passaram na peneira.
+SETORES_V4 = {
+    "Energia Elétrica": ["AXIA3", "CMIG4", "CPFE3", "CPLE3", "EGIE3", "ENEV3", "ENGI11", "EQTL3",
+                         "ISAE4", "TAEE11"],
+    "Intermediários Financeiros": ["BBAS3", "BBDC3", "BBDC4", "BPAC11", "BRSR6", "ITSA4", "ITUB4",
+                                   "SANB11"],
+}
+
+# O corte da hipótese: o decil 0 da v2 (os 10% de dias mais afastados para baixo). No teste por
+# setor ele teve valor-p bruto de 0,007 nas elétricas e 0,016 nos bancos, sem sobreviver à correção.
+SETORES_PERCENTIL = 0.10
+
+# O horizonte da hipótese, o mesmo em que o sinal foi mais forte nos dois setores.
+SETORES_HORIZONTE = 45

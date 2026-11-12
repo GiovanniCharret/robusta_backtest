@@ -27,12 +27,23 @@ modelo preditivo as simple as possible, mas eficaz de indicadores técnicos.
   (`ModuleNotFoundError`) because it is no longer on the path. Its planning docs are in
   `planning/finished.read_only/`. Its `indicators/mma.py` is the behavioral spec that
   `robusta_ml/features_mma.py` reproduces.
-- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`**, **131 tests passing (offline)**.
+- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`**, **135 tests passing (offline)**.
   Entrypoint `python -m robusta_ml.run_mma_ml`. O trabalho de `feat/mma-ml` foi mesclado em `main`
   em 23/08/2026 (a branch padrão precisava do workflow do GitHub Actions); **novo trabalho continua
   em branch**, nunca direto na `main`.
 
-**Fase atual (desde 12/10/2026): EXPLORAÇÃO COM UM PAPEL SÓ.** As três telas estão no ar. Depois
+**Fase atual (desde 05/11/2026): OBSERVAÇÃO.** O usuário está acompanhando a eficácia e a
+usabilidade das telas v3 e v4 no uso real e vai trazer os dados. Nada muda no modelo enquanto
+isso; as regras de leitura desses dados estão fixadas na seção "FASE DE OBSERVAÇÃO" do `PLAN.md`
+(episódio de mercado como unidade, 45 pregões para cada resultado fechar, comparação com o placebo).
+
+Durante a observação, uma frente só de laboratório foi aberta e **fechada** em 11/11/2026: medir o
+papel **contra o Ibovespa** (razão papel ÷ índice, candidata à v5) não se separou do placebo, nem
+com 5 nem com 95 papéis. Não reabrir sem decisão do usuário (ver `PLAN.md`). No mesmo dia, a v3
+ganhou a coluna "gráficos" lá (`graficos.py`), e o usuário decidiu **não** investigar janelas curtas
+contra longas: o número de janelas no extremo já serve de confirmação no uso diário.
+
+**Fase anterior (12/10 a 04/11/2026): EXPLORAÇÃO COM UM PAPEL SÓ.** Quatro páginas estão no ar (v1, v3, v4 e método); a v2 foi descontinuada em 04/11/2026, e a v4 (bancos e elétricas, decil 0) entrou no mesmo dia como hipótese em observação. Depois
 de um mês de uso real, o usuário passou a testar ideias novas de forma barata: **só a VALE3, sempre
 com o período `max`** do provedor de dados (nunca uma janela curta de pregões). `src/output/` foi
 esvaziado por ele e recebe só os resultados da ideia em curso. Regras desta fase:
@@ -46,7 +57,7 @@ esvaziado por ele e recebe só os resultados da ideia em curso. Regras desta fas
 - O usuário opera olhando os horizontes de 45 e 20 pregões; os mais curtos são reforço.
 
 **🔴 Achado W (12/10/2026) — leia antes de usar qualquer número de proteção.** A proteção por
-episódio (achados O a U, e a tela de gatilhos v2) é em grande parte **efeito mecânico da contagem**:
+episódio (achados O a U, e a tela de gatilhos v2, já descontinuada) é em grande parte **efeito mecânico da contagem**:
 séries de preços sem memória já devolvem 75% a 80%, contra a taxa-base de 52% a 55% usada como
 barra. O tamanho do episódio depende do desfecho, e o teste de rotação não pegava isso. Regras que
 valem daqui em diante:
@@ -128,31 +139,43 @@ proveniência registrada no README de lá. Não existe mais nada automático avi
 
 O site de lá passou a ter **três páginas**: `index.html` (triagem, a v1 — janela 90, horizonte 45,
 inalterada), `alertas.html` (gatilhos de proteção, a v2 — os achados N a U) e `metodo.html` (o
-registro das versões). Os geradores são `gerar_tela.py`, `gerar_alertas.py` e `gerar_metodo.py`;
+registro das versões). Em 12/10/2026 entrou a quarta, `extremos.html` (faixa extrema, a v3 — o
+indício do achado W), gerada por `gerar_extremos.py`. **Em 04/11/2026 a v2 foi descontinuada**
+(decisão do usuário, depois de duas semanas de uso da v3, "mais criteriosa e melhor elaborada"):
+`alertas.html`, `gerar_alertas.py` e `estudo/setups.csv` saíram de lá — o código fica no commit
+`84bfcb5` de lá — e resta só o registro em `versoes.py`, publicado na página de método. O site
+ficou com **três páginas** até a v4 entrar, no mesmo dia, como quarta (`setores.html`, gerada por
+`gerar_setores.py`, bancos e elétricas no decil 0, "em observação"). O contador da barra de abas passou a ser o de destaques da faixa
+extrema, gravado por `gerar_extremos.py`. Desde 13/10/2026
+a lista de papéis das telas é `lista_tickers_liquidos.xlsx`, cópia de
+`scripts legados/src/entrada/tickers_liquidos.xlsx` (100 papéis, coluna `ticker`). Os geradores são `gerar_tela.py`, `gerar_extremos.py`, `gerar_setores.py` e `gerar_metodo.py`;
 `publicacao.py` carrega a barra de abas e a cópia dos estilos, comuns às três.
 
 Isso criou uma **segunda obrigação de resincronização**, além do `nucleo/`:
 
 | artefato | gerado por | quando refazer |
 |---|---|---|
-| `estudo/setups.csv` | `robusta_ml.exporta_setups`, aqui | sempre que `rank_protecao.xlsx` for regerado |
-| `estudo/faixa_extrema_cortes.csv` e `faixa_extrema_medidas.csv` | `robusta_ml.faixa_extrema`, aqui | periodicamente, para os cortes acompanharem a história; e sempre que a medida mudar |
+| `estudo/faixa_extrema_cortes.csv`, `faixa_extrema_medidas.csv` e `faixa_extrema_por_janela.csv` | `robusta_ml.faixa_extrema`, aqui | periodicamente, para os cortes acompanharem a história; sempre que a medida mudar; e sempre que a lista de papéis mudar |
+| `estudo/setores_cortes.csv` e `setores_por_janela.csv` (v4) | `robusta_ml.setores_v4`, aqui | periodicamente, para os cortes acompanharem a história; a lista de 18 papéis é **travada** e não muda |
+| `lista_tickers_liquidos.xlsx` | cópia manual de `scripts legados/src/entrada/tickers_liquidos.xlsx` | sempre que a lista daqui mudar |
 | `nucleo/*.py` | cópia manual | ao mudar `data`, `target`, `features_mma`, `qualidade_dados` ou as funções de faixa |
 
-O caminho completo, a partir da raiz **deste** repositório:
+O caminho, a partir da raiz **deste** repositório:
 
 ```powershell
-$env:PYTHONPATH="src"; uv run python -m robusta_ml.rank_protecao          # a varredura
-$env:PYTHONPATH="src"; uv run python -m robusta_ml.rank_protecao --cortes # os cortes de decil
-$env:PYTHONPATH="src"; uv run python -m robusta_ml.exporta_setups         # exporta para lá
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.faixa_extrema          # mede e exporta para lá
 ```
 
-`exporta_setups` grava `estudo/setups.csv` e `estudo/PROVENIENCIA.md` direto no repositório irmão,
-carimbando a data, o commit daqui e **se havia alterações não commitadas** na ocasião — um
+O comando grava os três arquivos e `estudo/PROVENIENCIA_FAIXA_EXTREMA.md` direto no repositório
+irmão, carimbando a data, o commit daqui e **se havia alterações não commitadas** na ocasião — um
 identificador de commit acompanhado de alterações locais não identifica o código que rodou.
 
-Duas coisas que a tela de lá **não faz**, e não devem ser "consertadas": ela não recalcula o corte
-do decil (com a história curta que baixa, o corte da GGBR4 com janela 200 troca de sinal, de −2,010
+⚠️ **Não rode mais `robusta_ml.exporta_setups`.** Ele alimentava só a v2 e recriaria lá
+`estudo/setups.csv` e `estudo/PROVENIENCIA.md`, que nenhuma tela lê desde 04/11/2026. O módulo
+continua aqui porque os achados N a U dependem dele para serem refeitos.
+
+Duas coisas que a tela de lá **não faz**, e não devem ser "consertadas": ela não recalcula corte
+(a lição veio da v2) (com a história curta que baixa, o corte da GGBR4 com janela 200 troca de sinal, de −2,010
 para +0,465) e não roda varredura nenhuma. O laboratório mede; a aplicação lê.
 
 A pasta `distribuicao/`, que serviu de rascunho da v2 entre 06 e 07/09/2026, **foi movida para lá e
@@ -238,7 +261,8 @@ Module roles (import as `from robusta_ml.<mod> import ...`):
     — the honest one). Its statistic is the **lower bound**, not raw protection: raw protection
     saturates at 100% because some tiny-sample combination always hits everything.
 14. **`triagem.py`** — the quality sieve plus both-tails profile over the 70 liquid tickers.
-15. **`exporta_setups.py`** — the bridge to the publication repository. Reads the `aprovados`
+15. **`exporta_setups.py`** — ⚠️ **feeds only screen v2, discontinued on 04/11/2026; do not run it**
+    (it would recreate files the sibling no longer reads). Formerly the bridge to the publication repository. Reads the `aprovados`
     sheet of `rank_protecao.xlsx`, keeps the fifteen columns the screen actually reads, drops rows
     without a measured cut point, and writes `estudo/setups.csv` plus `estudo/PROVENIENCIA.md` into
     the sibling repo — stamped with the date, this repo's commit, and **whether the working tree was
@@ -248,8 +272,18 @@ Module roles (import as `from robusta_ml.<mod> import ...`):
     (full-history thresholds of the 2.5% and 5% percentiles per window) and `mede_faixa_extrema`
     (walk-forward, train-only cuts, **frequency of positive forward return counted per DAY**, mean
     across nine pre-fixed windows; the lower bound uses the number of episodes only as sample size).
-    `main()` exports both tables plus `PROVENIENCIA_FAIXA_EXTREMA.md` into the sibling repo.
-17. **`run_mma_ml.py`** — the orchestration. `run_pipeline` (single ticker) and `run_pipeline_multi`
+    With `por_janela=True` it also returns the per-window detail; `main()` exports the cuts, the
+    aggregate, `faixa_extrema_por_janela.csv` (the screen shows the mean over the windows that are
+    in the extreme TODAY) and `PROVENIENCIA_FAIXA_EXTREMA.md` into the sibling repo.
+17. **`setores_v4.py`** — what screen v4 reads (bancos e elétricas, decil 0, horizon 45). The
+    sector test of 04/11/2026 (see `PLAN.md`) found no difference between sectors and no survivor
+    after correcting for 66 tests, but the lowest raw p-values were all in Energia Elétrica and
+    Intermediários Financeiros. Those 18 papers are **locked** in `config.SETORES_V4` and tracked
+    forward as a **hypothesis**. Reuses `cortes_faixa_extrema` and `mede_faixa_extrema` with
+    `SETORES_PERCENTIL = 0.10` and `SETORES_HORIZONTE = 45`; `main()` writes `setores_cortes.csv`,
+    `setores_por_janela.csv` (both with a `setor` column) and `PROVENIENCIA_SETORES.md` into the
+    sibling repo.
+18. **`run_mma_ml.py`** — the orchestration. `run_pipeline` (single ticker) and `run_pipeline_multi`
    (pooled panel) are **pure**: no network, no disk, so tests drive them with synthetic prices.
    `main()` is the I/O shell (download, xlsx, console, trees). `_write_report` is shared by both
    modes and emits sheets `coefs_{h}d` + `resumo` + `dicionário` (the last documents every `resumo`
@@ -342,7 +376,7 @@ yfinance (network, isolated), openpyxl (xlsx), matplotlib/graphviz (tree renderi
 `pyproject.toml` sets `pythonpath = ["src"]` and `testpaths = ["tests"]`, so pytest needs no flags.
 
 ```powershell
-uv run pytest                          # full suite (131 tests, offline — synthetic fixtures)
+uv run pytest                          # full suite (135 tests, offline — synthetic fixtures)
 uv run pytest tests/test_run_mma_ml.py # one file
 uv run pytest -k persist               # tests matching an expression
 uv run pytest tests/test_ml_model.py::test_standardize_uses_train_stats_only -v   # one test
@@ -363,11 +397,12 @@ $env:PYTHONPATH="src"; uv run python -m robusta_ml.permutacao
 $env:PYTHONPATH="src"; uv run python -m robusta_ml.rank_protecao
 $env:PYTHONPATH="src"; uv run python -m robusta_ml.rank_protecao --cortes
 
-# Exporta os setups aprovados para o repositório de publicação (ver §Repositório irmão).
-$env:PYTHONPATH="src"; uv run python -m robusta_ml.exporta_setups
 
 # Mede e exporta a faixa extrema (percentis de 2,5% e 5%, por dia) — o que a tela v3 lê.
 $env:PYTHONPATH="src"; uv run python -m robusta_ml.faixa_extrema
+
+# Mede e exporta o decil 0 dos 18 bancos e elétricas — o que a tela v4 lê.
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.setores_v4
 ```
 
 Tests mirror modules one-to-one (`tests/test_<module>.py`); add a test file alongside any new module.

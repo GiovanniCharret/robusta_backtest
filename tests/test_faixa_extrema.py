@@ -75,6 +75,17 @@ class TestMedida:
         assert (m["inicio_medido"] >= "2014-01-01").all()
         assert (m["fim_medido"] < "2022-01-01").all()
 
+    def test_a_medida_por_janela_reconstroi_o_agregado(self):
+        # A tela passou a exibir a frequência das janelas em que o papel está no extremo hoje
+        # (19/10/2026). O detalhe precisa ser o mesmo cálculo do agregado, janela a janela: a média
+        # dos detalhes devolve a frequência agregada.
+        agregado, detalhe = mede_faixa_extrema(_precos(), [10, 30], [20, 45], [0.025, 0.05],
+                                               DIVISOES, vol_lag=252, slope_lag=5, por_janela=True)
+        assert set(detalhe["janela"]) == {10, 30}
+        media = detalhe.groupby(["percentil", "horizonte"])["freq_dias"].mean()
+        for _, r in agregado.iterrows():
+            assert media[(r["percentil"], r["horizonte"])] == pytest.approx(r["freq_dias"])
+
     def test_divisao_sem_treino_nao_entra(self):
         # A divisão de 2010 não tem história anterior para calibrar o corte; fica de fora, e o
         # número de divisões usadas mostra isso.
