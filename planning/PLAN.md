@@ -669,10 +669,85 @@ perto de zero. É leitura secundária, sem correção e escolhida depois de ver 
 contradiz a ressalva do achado L, de que a evidência estava nas janelas curtas. Se um dia for
 testada, precisa de hipótese travada antes.
 
+### 📌 PRÉ-REGISTRO — a ponta vendida contra o índice: quem disparou à frente devolve? (12/11/2026)
+
+**Escrito ANTES de rodar.** O usuário reabriu a frente contra o Ibovespa em 12/11/2026, com outra
+pergunta. Procuramos **indícios**, por enquanto.
+
+**Por que não é o mesmo teste invertido.** "Não ganhar" (fechamento futuro **menor ou igual** ao de
+hoje) é o espelho de "não perder". No **mesmo** decil, o excesso só troca de sinal: o decil 0 da
+razão daria −0,3 ponto, já medido como nulo. A pergunta nova está na **outra ponta**: o papel
+**disparou à frente do índice** (decil 9 da razão) e devolve, ou seja, não ganha nos pregões
+seguintes com mais frequência que num dia qualquer. Nunca foi testada contra o índice com muitos
+papéis. Com 5 papéis, o decil 9 da razão deu +0,5 e +2,0 pontos em "não ganhar", sem placebo por
+decil.
+
+**O que já pesa contra.** Com a medida da v3, o decil 9 não se separou do placebo (achado W). E o
+momento de médio prazo diz que quem sobe à frente do mercado tende a continuar subindo.
+
+**Desenho.**
+- **Papéis:** os **70 com mais história** entre os 97 da lista sem os fundos de índice. A ordem é
+  pelo número de divisões aprovadas na peneira e, no desempate, pelo número de pregões. A mesma
+  limpeza de dados do teste anterior.
+- **Medida:** só a razão papel ÷ Ibovespa normalizada, isto é, a distância até a média dividida pelo
+  desvio-padrão móvel de 252 pregões, nas nove janelas.
+- **Cortes da ponta de cima:** os percentis de **90% (decil 9), 95% e 97,5%** do próprio papel, só do
+  treino de cada divisão. Entram os dias com escore no corte ou acima.
+- **Desfecho principal:** **não ganhar** (fechamento daqui a h pregões menor ou igual ao de hoje),
+  em 20 e 45 pregões. Excesso é a frequência nesses dias menos a taxa-base de "não ganhar" do papel.
+- **Desfecho secundário:** render menos ou o mesmo que o índice no período.
+- **Junção e placebo:** média das nove janelas, peso igual por papel, 500 simulações com uma moeda
+  por data para os 70 papéis e o Ibovespa.
+
+**Testes principais (seis):** os três cortes nos dois horizontes, com a correção de Benjamini e
+Hochberg. **É indício** se algum passar a correção, ou se os seis forem positivos com uma escada
+(excesso crescendo do 90% para o 97,5%) acima da escada do placebo.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** nulo nos testes principais, entre −1 e
++2 pontos sem passar a correção. Talvez algum sinal fraco nas janelas curtas, por reversão de curto
+prazo, sem significância.
+
+### 📊 RESULTADO — a ponta vendida contra o índice, 70 papéis (12/11/2026)
+
+**Rodado depois do registro acima.** O computador parou a execução por falta de memória em **317
+das 500 simulações**; os valores-p ficam longe das fronteiras. A planilha está em
+`src/output/ponta_vendida_resultado.xlsx`, com abas para os principais, todas as leituras, cada
+papel, a lista dos 70 e um dicionário.
+
+**Os seis testes principais (razão, ponta de cima, "não ganhar", nove janelas):**
+
+| corte | 20 pregões | 45 pregões |
+|---|---|---|
+| 90% (decil 9) | +0,1 (placebo +1,0; valor-p 0,78) | +0,8 (placebo +1,3; 0,66) |
+| 95% | +1,5 (placebo +1,6; 0,53) | +1,4 (placebo +1,9; 0,62) |
+| 97,5% | +2,9 (placebo +2,3; 0,38) | +2,2 (placebo +2,6; 0,58) |
+
+**Nenhum passa a correção** (todos os valores-p corrigidos ficam em 0,78). A escada que aparece nos
+números (de +0,1 para +2,9 em 20 pregões) é **a mesma que o placebo produz** (de +1,0 para +2,3):
+quanto mais estreito o corte, mais o acaso empurra o número para cima. Descontado o placebo, os seis
+ficam entre −0,9 e +0,6 ponto. As janelas curtas também não mostram nada. O desfecho relativo
+(render menos que o índice) também não se separa.
+
+**A previsão do assistente acertou:** os seis ficaram entre +0,1 e +2,9 pontos, sem passar a
+correção, e sem sinal nas janelas curtas.
+
+**Veredito: sem indício.** Disparar à frente do Ibovespa não indica que o papel vá devolver. Com
+este, os dois lados da distância contra o índice foram testados com muitos papéis: ficar para trás
+não indica recuperação (95 papéis) e ficar à frente não indica devolução (70 papéis). **A frente
+contra o índice fica fechada nas duas pontas.**
+
 **Decisão do usuário (11/11/2026): não investigar.** Os testes propostos (concentração em poucas
 crises, papéis fora da lista, separar janelas curtas e longas no acompanhamento) "não são
 produtivos". No uso diário, a forma como a v3 lista os papéis já funciona como confirmação: mais
 janelas no extremo, mais apontamentos. Não é preciso separar a curta da longa.
+
+**Pedidos de 23/11/2026, só do lado da publicação.** Na triagem (v1), saiu o painel
+"Detalhamento por papel" (era ruído): a página ficou só com o índice, e o gerador passou a baixar
+apenas o BOVA11. Os **gráficos da v3 foram retirados**, depois de uma tentativa de trocar as caixas por pontos.
+Um ponto por dia mostrava "75 dias" onde havia poucos episódios, o que contradiz a forma como a v3
+é lida. E o custo era diário: cerca de 6 megabytes e um download da história completa por
+destaque. Um gráfico só de episódios foi discutido, usando o primeiro dia de cada um, e não foi
+feito. As duas mudanças entraram como notas nas versões. Lá são 92 testes.
 
 **Em vez disso, gráficos na v3.** A tabela da v3 ganhou a coluna "gráficos", antes de "dados".
 Cada destaque tem uma página com o retorno em 45 pregões em cada faixa de afastamento: os decis,

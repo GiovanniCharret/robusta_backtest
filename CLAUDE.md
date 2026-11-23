@@ -39,9 +39,11 @@ isso; as regras de leitura desses dados estão fixadas na seção "FASE DE OBSER
 
 Durante a observação, uma frente só de laboratório foi aberta e **fechada** em 11/11/2026: medir o
 papel **contra o Ibovespa** (razão papel ÷ índice, candidata à v5) não se separou do placebo, nem
-com 5 nem com 95 papéis. Não reabrir sem decisão do usuário (ver `PLAN.md`). No mesmo dia, a v3
-ganhou a coluna "gráficos" lá (`graficos.py`), e o usuário decidiu **não** investigar janelas curtas
-contra longas: o número de janelas no extremo já serve de confirmação no uso diário.
+com 5 nem com 95 papéis. Não reabrir sem decisão do usuário (ver `PLAN.md`). O usuário decidiu
+**não** investigar janelas curtas contra longas: o número de janelas no extremo já serve de
+confirmação no uso diário. A coluna "gráficos" da v3 existiu de 11 a 23/11/2026 e foi retirada por
+excesso de detalhe; em 23/11/2026 saiu também o painel de papéis da triagem (v1), que passou a
+baixar só o BOVA11.
 
 **Fase anterior (12/10 a 04/11/2026): EXPLORAÇÃO COM UM PAPEL SÓ.** Quatro páginas estão no ar (v1, v3, v4 e método); a v2 foi descontinuada em 04/11/2026, e a v4 (bancos e elétricas, decil 0) entrou no mesmo dia como hipótese em observação. Depois
 de um mês de uso real, o usuário passou a testar ideias novas de forma barata: **só a VALE3, sempre
