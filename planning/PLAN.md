@@ -755,6 +755,227 @@ com o primeiro aberto em 0–2,5%, 2,5–5% e 5–10%. Há um seletor das nove j
 aparece destacada. É leitura descritiva, com as faixas da história inteira do papel, e foi
 registrada como nota da v3. Lá são 113 testes.
 
+### 📌 PRÉ-REGISTRO — a árvore de decisão sobre os papéis padronizados, contra a v3 (24/11/2026)
+
+**Escrito ANTES de rodar.** Pedido do usuário: cruzar a v3 com a árvore de decisão para procurar
+**indícios**, não modelos. Em 2026-08 a árvore (`binning.py`) perdeu para os decis, mas em outras
+condições: um papel só, distância bruta e julgamento pelo coeficiente de determinação sobre todos os
+dias. Agora são muitos papéis padronizados e empilhados, julgados pelo critério da v3 e contra o
+placebo.
+
+**A armadilha que o desenho evita.** A árvore escolhe os cortes e a folha olhando o desfecho do
+treino, e qualquer busca assim encontra algo, até em preços sem memória. Por isso o placebo
+**refaz as árvores dentro de cada série sorteada**, como o teste de permutação que refazia a busca
+inteira (achado Q).
+
+**Desenho.**
+- **Papéis:** os **70 com mais história** da lista de líquidos, sem os fundos de índice, com a mesma
+  limpeza da ponta vendida (apara da cabeça, apara de trechos parados, peneira por divisão).
+- **Medida:** o afastamento normalizado da v3 (distância até a média ÷ desvio-padrão móvel de 252
+  pregões), nas nove janelas. **Uma árvore por janela** (decisão do usuário).
+- **Alvo:** retorno em **45 pregões** positivo, contado **por dia**.
+- **Árvore:** classificação por entropia, profundidade até 3, folha mínima de 2,5% do treino. Em cada
+  divisão, uma árvore ajustada no **treino empilhado** dos papéis (cada papel dividido antes de
+  empilhar, embargo de 45).
+- **Folha do sinal:** a de **maior frequência de retorno positivo no treino** (decisão do usuário).
+  Ela pode não ser a mais funda.
+- **Comparação, no mesmo teste:** a v3 fixa, com o corte de 2,5% do treino de cada papel.
+- **Junção:** excesso por dia sobre a taxa-base do papel no teste, média das nove janelas, peso igual
+  por papel.
+- **Placebo:** 200 simulações com uma moeda por data para os 70 papéis; em cada uma, as árvores e os
+  cortes da v3 são refeitos.
+
+**Testes (três):** a árvore contra o placebo, a v3 contra o placebo e a diferença árvore menos v3
+contra o placebo. **A árvore melhora a v3 só se** a diferença for positiva **e** o valor-p dela
+contra o placebo ficar abaixo de 5%. Fora disso, o veredito é "não melhora".
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** a folha escolhida será quase sempre uma
+cauda funda, mais larga que 2,5% (a folha mínima obriga). A árvore dará um excesso parecido com o da
+v3 ou menor, entre +2 e +6 pontos, e o placebo dela será mais alto que o da v3, porque a escolha da
+folha olhando o treino também favorece o acaso. A diferença não passará de 5%.
+
+### 📊 RESULTADO — a árvore de decisão contra a v3, 70 papéis (24/11/2026)
+
+**Rodado depois do registro acima**, com as 200 simulações completas. Planilha em
+`src/output/arvore_contra_v3_resultado.xlsx` (abas: principais, por janela, folhas, por papel,
+papéis, dicionário). Roteiro de rascunho `arvore_v3.py`, fora do pacote.
+
+| leitura (nove janelas, 45 pregões) | excesso | placebo (média / 95%) | valor-p |
+|---|---|---|---|
+| v3 fixa (2,5%) | **+6,6 pontos** | +1,4 / +7,3 | 0,085 |
+| árvore | +0,3 | −5,5 / +2,9 | 0,12 |
+| árvore menos v3 | **−6,3** | −6,8 / +4,1 | 0,44 |
+
+**Veredito: a árvore não melhora a v3.** A diferença é negativa, e o critério registrado exigia
+que fosse positiva com valor-p abaixo de 5%.
+
+- **A perda é do método, não dos dados.** Em preços sem memória, a árvore também fica 6,8 pontos
+  abaixo da v3: ela escolhe a folha olhando o desfecho do treino, e essa escolha não se repete no
+  teste. Nos dados reais ela perde quase o mesmo (−6,3, valor-p 0,44).
+- **Onde ela escolheu:** na janela de 45, a cauda funda nas cinco divisões (cerca de 2,7% do treino,
+  praticamente a v3), e ali ganhou (+7,4 contra +5,4; valor-p da árvore 0,04, sem correção). Nas
+  janelas longas (90, 130 e 200), quase sempre o lado de **cima** (+1 a +2 desvios), um efeito de
+  tendência dos anos de alta que não se repetiu no teste. Nas curtas (5 e 10), fatias finas perto
+  do zero.
+- **A v3, de passagem:** +6,6 pontos com valor-p 0,085 na média das nove janelas, coerente com o
+  indício do achado W (+7,3 no percentil de 2,5% em 45 pregões, um de seis testes abaixo de 5%).
+  Janela a janela, as longas ficam entre 0,035 e 0,040, sem correção.
+- **A previsão do assistente** acertou a direção (a árvore não bate a v3; o placebo da árvore se
+  comporta diferente do da v3) e errou o tamanho: a árvore deu +0,3, abaixo dos +2 a +6 previstos, e o
+  placebo dela ficou **abaixo** do da v3, e não acima.
+
+**Lição, agora com 70 papéis padronizados:** reduzir a entropia em todos os dias puxa a árvore para
+onde está a maior parte da informação do treino, que não é a cauda. O corte fixo ganha justamente
+por não olhar o desfecho. Confirma o resultado de 2026-08 (`BIN_DIST = False`) em condições mais
+favoráveis à árvore.
+
+### 📌 PRÉ-REGISTRO — o placebo da v1 exata (25/11/2026)
+
+**Escrito ANTES de rodar.** Revisão pedida pelo usuário: a v1 (triagem do BOVA11) nunca foi testada
+exatamente como está publicada. A triagem de 22/08/2026 só contou sinais positivos (12 de 12
+combinações), sem nulo; o ranking de 12/10/2026 deu valor-p 0,0495 ao BOVA11, mas com outro desenho
+(frequência por dia, média das nove janelas, cinco divisões, 100 séries). A árvore e a floresta
+aleatória ficaram de fora desta rodada: o usuário pediu só o placebo, depois de o assistente
+argumentar que uma série só, com poucos episódios, é ainda mais fácil de decorar.
+
+**Desenho (o da página, sem mudar nada).** BOVA11, período `max`; afastamento normalizado da média
+de **90**; retorno em **45** pregões; decis com cortes do treino; **uma divisão**: treino até 2020,
+teste de 2021 em diante, embargo de 45. Medida da página: **retorno médio** dos dias do decil no
+teste menos o retorno médio de um dia qualquer do teste.
+
+**Placebo:** 2.000 séries que mantêm o tamanho do movimento de cada dia e sorteiam a direção (o
+rigoroso), com os cortes refeitos em cada uma.
+
+**Testes principais (dois):**
+1. **Marginal:** o excesso do **decil 0** contra o placebo, como se janela e horizonte tivessem sido
+   fixados antes.
+2. **Corrigido pela escolha:** a janela 90 e o horizonte 45 saíram da triagem de 22/08, que olhou 12
+   combinações (janelas 26, 50, 90 e 200; horizontes 20, 45 e 90). Em cada série sorteada, toma-se o
+   **maior** excesso do decil 0 entre as 12; o valor observado em 90/45 é comparado com essa
+   distribuição.
+
+**Leituras secundárias, sem correção:** a zona dos decis 0 a 2; o gradiente (decil 0 menos decil 9);
+o mesmo desenho nas cinco divisões da v3; e a frequência de retorno positivo em vez do retorno médio.
+
+**É indício** se o teste corrigido ficar abaixo de 5%. Se só o marginal passar, a v1 fica como está,
+com a ressalva de que o número dela é otimista pela escolha da janela.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** o marginal entre 0,02 e 0,10; o corrigido
+acima de 0,10. A divisão única de 2021 em diante tem poucos episódios no decil 0, então o placebo
+terá cauda larga.
+
+### 📊 RESULTADO — o placebo da v1 exata (25/11/2026)
+
+**Rodado depois do registro acima**, 2.000 séries completas. Planilha em
+`src/output/placebo_v1_resultado.xlsx`; roteiro de rascunho `placebo_v1.py`, fora do pacote.
+
+| leitura | observado | placebo (média / 95%) | valor-p |
+|---|---|---|---|
+| **1. decil 0, média 90, 45 pregões (a página), marginal** | +4,0 pontos | +1,1 / +7,2 | **0,19** |
+| **2. o mesmo, corrigido pela escolha entre 12 combinações** | +4,0 | +6,2 / +17,4 | **0,58** |
+| zona dos decis 0 a 2 | +2,3 | +0,5 / +3,6 | 0,15 |
+| gradiente (decil 0 menos decil 9) | +4,2 | +1,9 / +10,6 | 0,32 |
+| frequência de retorno positivo no decil 0 | +19,4 | +5,0 / +34,7 | 0,24 |
+| cinco divisões, retorno médio do decil 0 | **+8,3** | +0,4 / +5,1 | **0,011** |
+| cinco divisões, frequência no decil 0 | **+24,1** | +0,6 / +20,6 | **0,025** |
+
+**Veredito: a v1 como está publicada não se separa do placebo.** Nem o teste marginal (0,19) nem o
+corrigido (0,58) passam de 5%. O decil 0 aparece só em **63 dias** do teste de 2021 em diante (o
+placebo tem mediana de 109): o período recente quase não levou o BOVA11 ao fundo dos cortes do
+treino, e com tão poucos dias o acaso cobre +4,0 pontos com folga.
+
+**O que as secundárias mostram, sem correção:** o mesmo decil 0, medido nas **cinco divisões** da
+v3 (2006 em diante, cortes do treino de cada uma), separa-se do placebo: +8,3 pontos em retorno
+médio (0,011) e +24,1 em frequência (0,025). Coerente com o ranking de 12/10/2026 (0,0495). O
+fenômeno parece existir na história longa; o que falha é a **divisão única** da v1, curta demais para
+mostrá-lo. Entre as 12 combinações, só a média de 200 fica perto de 5% (0,020 em 20 pregões e
+0,050 em 45), e a de 90, a da página, não.
+
+**Ressalva:** as leituras das cinco divisões são secundárias e foram vistas junto com 16 outras;
+não valem como achado. Mudar a v1 para cinco divisões seria uma hipótese nova, escolhida depois de
+ver este resultado, e precisaria de decisão do usuário e de acompanhamento à frente.
+
+**A previsão do assistente** errou o marginal (previ entre 0,02 e 0,10; deu 0,19) e acertou o
+corrigido (acima de 0,10).
+
+**⚠️ Correção (25/11/2026, mesmo dia):** as linhas "cinco divisões" acima usaram, na verdade,
+**três**. O BOVA11 começa em 2008 e o primeiro escore da média de 90 sai em abril de 2010, então as
+divisões 2006–2010 e 2010–2014 ficam sem treino e o roteiro as pula. Os números (+8,3 e +24,1;
+0,011 e 0,025) são os das divisões 2014–2018, 2018–2022 e 2022 em diante.
+
+### 📌 PRÉ-REGISTRO — a v1 na forma da v3: divisão por divisão, e os dez decis (25/11/2026)
+
+**Escrito ANTES de rodar.** Pedido do usuário: alinhar a v1 com a v3, contando **dias** e mantendo
+os **decis**. Média de 90, horizonte de 45. Duas séries, **sem misturar**: o **BOVA11** (o da página;
+só três divisões têm treino) e o **Ibovespa** (`^BVSP`, desde 1993; as cinco divisões).
+
+**Medida (a da v3):** frequência de retorno positivo em 45 pregões nos dias do decil, menos a
+frequência de um dia qualquer do mesmo teste. O retorno médio vai junto, como leitura de apoio.
+Cortes de decil do treino de cada divisão (acumulado), embargo de 45.
+
+**Placebo:** 2.000 séries com o tamanho do movimento de cada dia mantido e a direção sorteada; cortes
+refeitos em cada uma. Valor-p **bilateral** (o dobro da cauda menor), porque nos decis de cima o
+excesso esperado é negativo.
+
+**Parte 1 — cada divisão sozinha, decil 0.** Uma leitura por divisão e por série, cada uma contra o
+próprio placebo; nada é juntado. Pergunta: o efeito aparece em todas as épocas ou depende de uma?
+
+**Parte 2 — os dez decis, testes das divisões juntos (como a v3).** Uma leitura por decil e por série,
+com a correção de Benjamini e Hochberg sobre os dez decis de cada série. **É indício** num decil se o
+valor-p corrigido ficar abaixo de 5%.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** na parte 1, o decil 0 positivo na maioria
+das divisões, mas nenhuma sozinha abaixo de 5% (poucos dias por divisão). Na parte 2, o decil 0
+abaixo de 5% depois da correção no Ibovespa e perto da fronteira no BOVA11; os decis 1 a 9 sem nada
+que passe, com o decil 9 levemente negativo.
+
+### 📊 RESULTADO — a v1 na forma da v3 (25/11/2026)
+
+**Rodado depois do registro acima**, 2.000 séries por série. Planilha em
+`src/output/v1_forma_v3_resultado.xlsx` (uma aba por parte e por série, mais o dicionário); roteiro
+de rascunho `v1_forma_v3.py`.
+
+**Parte 1 — decil 0, cada divisão sozinha (excesso de frequência; valor-p bilateral):**
+
+| divisão | BOVA11 | Ibovespa |
+|---|---|---|
+| 2006–2010 | sem treino | **−21,5** (0,20) |
+| 2010–2014 | sem treino | +22,7 (0,44) |
+| 2014–2018 | +31,4 (0,21) | +22,6 (0,42) |
+| 2018–2022 | +10,9 (0,87) | +7,3 (0,93) |
+| 2022 em diante | **+42,9 (0,019)** | **+34,7 (0,003)** |
+
+Positivo em quatro de cinco épocas, mas só a mais recente passa de 5% sozinha. Em 2006–2010 (a crise
+de 2008) o fundo continuou caindo: −21,5 pontos.
+
+**Parte 2 — os dez decis, divisões juntas (excesso de frequência; valor-p bruto → corrigido):**
+
+| decil | BOVA11 (três divisões) | Ibovespa (cinco divisões) |
+|---|---|---|
+| 0 | +24,1 (0,042 → 0,21) | +9,8 (0,25 → 0,42) |
+| 4 | +5,7 (0,43) | +10,4 (0,030 → 0,15) |
+| 5 | +14,1 (0,032 → 0,21) | +5,8 (0,23) |
+| 9 | −17,5 (0,14 → 0,47) | **−20,8 (0,002 → 0,020)** |
+| demais | nenhum abaixo de 5% | nenhum abaixo de 5% |
+
+**Veredito.**
+- **O decil 0 da v1 não sobrevive à correção** em nenhuma das duas séries. No Ibovespa, com a
+  história longa, ele cai para +9,8 pontos e valor-p 0,25. O número forte do BOVA11 vem
+  principalmente de 2022 em diante.
+- **O único decil que passa a correção é o 9 do Ibovespa:** quando o índice está muito acima da média
+  de 90, os 45 pregões seguintes sobem com frequência 20,8 pontos menor (retorno médio −4,3 pontos,
+  valor-p 0,020). No BOVA11 a direção é a mesma (−17,5), sem passar. Isso é **"render menos", e não
+  "cair"**: não sustenta sinal de venda (a lição de 22/08 continua). E contraria, para o índice, o que
+  o achado W viu nos papéis (decil 9 sem separação). É um único teste numa série; vale como indício,
+  não como achado.
+- **Mudança na publicação, pedida pelo usuário no mesmo dia:** a página da v1 ganhou um aviso de que
+  mede uma divisão só e não passa contra o placebo, e o decil 9 passou a ser pintado na régua como
+  alerta de "ganhar menos" (veredito "tende a ganhar menos" quando o BOVA11 estiver nele). Nota de
+  25/11/2026 em `versoes.py`; 96 testes lá.
+- **A previsão do assistente errou** em quase tudo: esperava nenhuma divisão sozinha abaixo de 5%
+  (duas passaram, ambas de 2022 em diante), o decil 0 do Ibovespa passando a correção (0,42) e o
+  decil 9 sem nada (foi o único que passou).
+
 ### 🎯 LINHA DA PROTEÇÃO (achados N a R, 30/08/2026) — leia antes de retomar
 
 **O enquadramento mudou, por decisão do usuário, e não deve ser re-litigado.** O objetivo deixou de
