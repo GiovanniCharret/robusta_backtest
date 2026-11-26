@@ -2,6 +2,10 @@
 
 Regra do usuário, definida em 22 de agosto de 2026. Vale para **toda** comunicação neste projeto.
 
+**Desde 25/11/2026, este arquivo é o glossário.** Os princípios gerais (sem abreviações, achados
+citados com rótulo e endereço, o ritmo humano) estão em `planning/escrita_para_leitura_humana.md`,
+e a aplicação a este projeto, com o mapa de achados, em `planning/LEITURA_HUMANA_ROBUSTA.md`.
+
 ## A regra
 
 **Escreva todos os termos por extenso. Não use siglas nem abreviações em texto corrido.**
@@ -37,6 +41,12 @@ Quando um termo tiver uma notação consagrada que valha a pena manter (por exem
 
 > o coeficiente de determinação (R²) fora da amostra
 
+**O termo em inglês se mantém** (decisão do usuário, 25/11/2026): quando o conceito tiver nome
+consagrado em inglês, a primeira aparição leva o termo em inglês e a tradução entre parênteses, e
+daí em diante pode seguir em português:
+
+> o erro Out-of-Sample (fora da amostra) ficou maior; fora da amostra, a regressão perdeu
+
 ## A única exceção: identificadores de código
 
 Nomes de variáveis, funções, módulos e colunas **não mudam** — eles estão travados por outra regra
@@ -69,7 +79,7 @@ Sempre escrever a coluna da direita.
 | DP | desvio-padrão |
 | IID | observações independentes e identicamente distribuídas |
 | NaN | valor ausente |
-| CI | (em inglês) — usar sempre a forma em português: intervalo de confiança |
+| CI | Confidence Interval (intervalo de confiança) na primeira aparição; depois, intervalo de confiança |
 | quantil | ponto de corte que divide a amostra em partes de tamanho igual |
 | decil | uma das dez faixas de 10% em que a amostra foi dividida (decil 0 = os 10% menores) |
 | bootstrap | reamostragem com reposição (pode manter "bootstrap" depois de explicado uma vez) |
@@ -146,6 +156,11 @@ a explicação que precisa estar visível junto do número — não basta usar o
 | correção de Benjamini e Hochberg | ajuste dos valores-p quando muitos testes são feitos juntos, para que o acaso não produza "vencedores" só porque se testou muito |
 | potência estatística | a chance de um teste detectar um efeito que existe; cresce com o número de casos, por isso grupos grandes chegam a valores-p baixos com mais facilidade |
 | desvio-padrão entre setores | o quanto o resultado varia de um setor para outro; é a estatística do teste "os setores diferem entre si?" |
+| árvore de decisão | modelo que divide uma variável em faixas por perguntas do tipo "o afastamento é menor que tal valor?", escolhendo os cortes que melhor separam os desfechos do treino; por olhar o desfecho, tende a decorar o treino |
+| entropia | medida de mistura dos desfechos dentro de um grupo: zero quando todos são iguais, máxima quando metade sobe e metade cai; a árvore escolhe os cortes que mais a reduzem |
+| floresta aleatória | média de muitas árvores de decisão, cada uma treinada numa amostra sorteada dos dados; reduz a variação de uma árvore só, mas continua escolhendo olhando o desfecho |
+| valor-p bilateral | valor-p que conta os dois lados: o dobro da cauda menor do placebo. Usado quando o excesso pode ser positivo ou negativo, como nos decis de cima |
+| divisão única | validação com um só corte no tempo (na v1, treino até 2020 e teste de 2021 em diante), em vez das cinco divisões da validação encadeada |
 
 ## Verificação antes de enviar
 

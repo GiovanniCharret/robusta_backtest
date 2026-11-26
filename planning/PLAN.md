@@ -4,7 +4,7 @@
 
 ---
 
-## ✅ STATUS (atualizado 2026-11-04): Tasks 1–13 + experimentos + quatro páginas (v1, v3, v4 em observação, método) + linha da proteção
+## ✅ STATUS (atualizado 2026-11-25): Tasks 1–13 + experimentos + quatro páginas (v1, v3, v4 em observação, método) + linha da proteção
 
 **Todas as 13 tasks abaixo estão implementadas, testadas e commitadas** (branch `feat/mma-ml`,
 depois mesclada em `main`; **135 testes verdes** hoje, offline). As caixas `- [ ]` no corpo das tasks são
@@ -16,7 +16,7 @@ do estado atual.
 passou de uma para **três páginas** (triagem, gatilhos de proteção e método), e em **12/10/2026**
 para **quatro**, com a faixa extrema (v3, o indício do achado W). Em **04/11/2026** a tela de
 gatilhos (v2) foi **descontinuada** e, no mesmo dia, entrou a v4 (bancos e elétricas, em observação):
-são de novo **quatro** páginas (ver o retorno de uso abaixo). São 104 testes do lado de lá — ver
+são de novo **quatro** páginas (ver o retorno de uso abaixo). São 96 testes do lado de lá — ver
 a seção "🚀 PRODUÇÃO" mais abaixo antes de mexer em `data.py`, `target.py`, `features_mma.py`,
 `qualidade_dados.py` ou nas funções de faixa de `extremos.py`. **Os artefatos sincronizados à mão**:
 o `nucleo/`, os três arquivos `estudo/faixa_extrema_*.csv` (v3), os dois `estudo/setores_*.csv` (v4) e a lista de papéis
@@ -475,6 +475,20 @@ agora é o que acontece nos pregões futuros.
 **Usabilidade** (como a tela se lê no uso real: colunas, ordem, o que falta ou sobra) entra como
 **nota na versão** em `versoes.py`, do lado de lá, e não como versão nova. Uma versão nova só nasce
 se a pergunta mudar.
+
+**Revisão de 24 e 25/11/2026 (pedido do usuário, só no laboratório e em rascunho).** Três testes,
+cada um com pré-registro e resultado mais abaixo:
+- **Árvore de decisão contra a v3** (70 papéis padronizados): não melhora; a perda vem do próprio
+  método, que decora o treino, e o placebo a reproduz.
+- **Placebo da v1 exata:** valor-p 0,19 (0,58 descontada a escolha da média de 90). A divisão única
+  de 2021 em diante é curta demais.
+- **A v1 na forma da v3** (dias, frequência de não perder, decis; BOVA11 e Ibovespa separados): o
+  decil 0 não passa a correção; o único decil que passa é o **9 do Ibovespa** (−20,8 pontos, valor-p
+  corrigido 0,020), um indício de "ganhar menos", não de queda.
+- **Consequência na publicação (25/11/2026):** a página da v1 avisa que mede uma divisão só e não
+  passa contra o placebo, e pinta o decil 9 como alerta de "ganhar menos" (commit `b464af9` de lá).
+  O modelo da v1 não mudou: mudar a v1 para várias divisões seria hipótese nova, à espera de decisão
+  do usuário.
 
 **Pendência de versionamento (05/11/2026), resolvida em 11/11/2026** com o commit do laboratório
 que leva este plano. Antes dele, o laboratório ainda não tinha commitado o trabalho de
@@ -975,6 +989,418 @@ de 2008) o fundo continuou caindo: −21,5 pontos.
 - **A previsão do assistente errou** em quase tudo: esperava nenhuma divisão sozinha abaixo de 5%
   (duas passaram, ambas de 2022 em diante), o decil 0 do Ibovespa passando a correção (0,42) e o
   decil 9 sem nada (foi o único que passou).
+
+### 📌 PRÉ-REGISTRO — o estado do índice dentro da cauda do papel (25/11/2026)
+
+**Escrito ANTES de rodar.** Pergunta do usuário: o alerta da v3 vale mais quando o Ibovespa também
+está no fundo? Difere do teste da razão (11/11/2026, nulo), que perguntou se ficar **para trás** do
+índice prevê alguma coisa. Aqui as duas distâncias entram **juntas**, cada uma com o próprio peso.
+
+**Por que dentro da cauda, e não em todos os dias.** Uma regressão sobre todos os dias é dominada
+pelos dias do meio, onde não há sinal (coeficiente de determinação perto de zero no começo do
+projeto). E a pergunta é de interação: o peso do índice **quando o papel já está no fundo**. A
+correlação entre os dois afastamentos não impede (mediana 0,55 em dez papéis, fator de inflação da
+variância 1,4; nos bancos, até 3,7). Medição prévia: com o papel na faixa de 2,5%, o Ibovespa está
+nos 30% mais baixos em 80% a 86% dos dias e nos 30% mais altos em só 1% a 4%; por isso não há grupos
+por estado do índice como teste principal.
+
+**Desenho.**
+- **Papéis:** os 70 com mais história, a mesma limpeza da ponta vendida e da árvore. **Índice:**
+  Ibovespa (`^BVSP`), alinhado às datas de cada papel.
+- **Afastamentos:** o normalizado da v3, do papel e do índice, na **mesma janela**; nove janelas;
+  horizonte de **45** pregões; cinco divisões (as aprovadas pela peneira para cada papel).
+- **Dias da cauda:** papel abaixo do corte de **2,5%** do treino de cada divisão (como a v3) e,
+  separadamente, abaixo do corte de **5%** (pedido do usuário: a v3 também tem 5%). Os dias de teste
+  das divisões e dos papéis são empilhados, por janela.
+- **Modelo:** regressão logística, desfecho "retorno em 45 pregões positivo", com duas variáveis:
+  o afastamento do papel e o do índice. Coeficientes sem penalidade.
+- **Estatística:** o **coeficiente do índice**, média das nove janelas. Negativo quer dizer: dentro
+  da cauda do papel, índice mais fundo, mais frequência de não perder.
+- **Placebo:** 200 simulações com uma moeda por data para os 70 papéis e o índice; cortes e
+  regressões refeitos em cada uma. Valor-p unilateral (coeficiente igual ou mais negativo).
+
+**Testes principais (dois):** o coeficiente do índice na faixa de 2,5% e na de 5%, com a correção de
+Benjamini e Hochberg. **É indício** se algum passar de 5% corrigido.
+
+**Leituras secundárias, sem correção:** o coeficiente do papel; a **soma** dos dois afastamentos com
+o corte de 2,5% e de 5% do treino de cada papel (excesso de frequência, como a v3), contra o corte só
+do papel; e, dentro da cauda, o excesso com o índice nos 30% mais baixos do treino contra o restante.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** coeficiente do índice negativo nas duas
+faixas, mas sem passar a correção (valor-p entre 0,05 e 0,30), porque os dias da cauda se concentram
+em poucas crises e o índice varia pouco dentro delas. A soma igual ou um pouco melhor que o corte só
+do papel, sem separação do placebo.
+
+### 📊 RESULTADO — o estado do índice dentro da cauda do papel (25/11/2026)
+
+**Rodado depois do registro acima**, 200 simulações completas. Planilha em
+`src/output/indice_na_cauda_resultado.xlsx` (abas: principais, por janela, dicionário); roteiro de
+rascunho `indice_na_cauda.py`.
+
+**Testes principais — coeficiente do índice, média das nove janelas:**
+
+| faixa | coeficiente | placebo | valor-p | corrigido |
+|---|---|---|---|---|
+| 2,5% | −0,157 | −0,025 | 0,114 | 0,114 |
+| 5% | −0,178 | −0,024 | 0,065 | 0,114 |
+
+**Veredito pelo critério registrado: sem indício.** Nenhum dos dois passa de 5% corrigido.
+
+**Mas a direção é consistente, e as secundárias chegam perto ou passam (sem correção):**
+- O coeficiente do índice é negativo em 17 de 18 leituras e cresce com a janela: nas médias de 130 e
+  200 o valor-p fica entre 0,015 e 0,045 nas duas faixas; nas curtas (5 a 20), nada.
+- O coeficiente do **papel**, já dentro da cauda, fica perto de zero (abaixo do placebo): ir mais
+  fundo no próprio papel não acrescenta; quem diferencia é o índice.
+- **Dentro da cauda, índice nos 30% mais baixos contra o restante:** +8,2 contra −1,4 pontos na faixa
+  de 2,5% (diferença com valor-p 0,030) e +7,2 contra −2,2 na de 5% (0,010). Com o índice fora do
+  fundo, a cauda do papel fica **abaixo** da taxa-base.
+- **A soma dos dois afastamentos** supera o corte só do papel: +9,3 contra +6,5 pontos (2,5%;
+  valor-p da soma 0,075) e +8,3 contra +5,1 (5%; 0,050).
+
+**Leitura.** É o complemento do teste da razão: ficar para trás do índice não prevê nada, e o alerta
+da v3 parece valer quando o papel caiu **junto com o mercado**. O placebo tem cauda larga porque os
+dias da cauda se concentram em poucas crises; por isso o efeito, mesmo grande, não passa a correção.
+São leituras secundárias, vistas junto com outras; para virar regra precisariam de um teste novo com
+a hipótese travada (por exemplo, "índice nos 30% mais baixos" como filtro da v3) ou do acompanhamento
+à frente.
+
+**A previsão do assistente** acertou o principal (negativo, entre 0,05 e 0,30, sem passar a
+correção) e errou a soma: previ "igual ou pouco melhor, sem separação"; ela ficou na fronteira de 5%
+na faixa de 5%.
+
+**Decisão do usuário depois do resultado (25/11/2026):** ele propôs aposentar a v1 e a v3 em favor de
+uma tela nova baseada neste achado. O assistente discordou: o principal não passou, as secundárias
+foram vistas depois, o achado é um pedaço da v3 (não existe sem ela) e não cobre o decil 9 do
+Ibovespa, o único que passou a correção na revisão. Nada foi aposentado. Próximo passo, aprovado:
+a mesma pergunta segmentada por setor, com a v4, abaixo.
+
+### 📌 PRÉ-REGISTRO — o setor dentro do decil 0 da v4: etapa 0, contagem de episódios (25/11/2026)
+
+**Escrito ANTES de rodar.** Pergunta do usuário: além do índice, o estado do **setor** muda o
+decil 0 da v4? A etapa 0 não mede efeito nenhum: só verifica se existe amostra para a pergunta ter
+resposta. Ela é barata (sem placebo) e decide se a etapa 1 (regressão com placebo) roda.
+
+**Desenho.**
+- **Papéis:** os 18 travados da v4 (`config.SETORES_V4`), a mesma limpeza da ponta vendida.
+  **Índice:** Ibovespa (`^BVSP`).
+- **Índice do setor:** média de peso igual dos retornos diários dos **outros** papéis do mesmo
+  setor (sem o próprio papel, para ele não medir a si mesmo), acumulada em nível.
+- **Afastamentos:** o normalizado da v3, do papel, do setor e do índice, na mesma janela; nove
+  janelas; horizonte de 45 pregões; cinco divisões aprovadas pela peneira de cada papel.
+- **Dias:** os de teste com o papel abaixo do corte de **10%** do treino (o decil 0 da v4).
+  "No fundo", para o setor e para o índice: abaixo do corte de **30%** do próprio treino, como no
+  teste anterior.
+- **Quatro células por setor:** setor no fundo ou não, cruzado com índice no fundo ou não.
+- **Episódio de mercado:** as datas em que **algum** papel do setor está na célula, juntadas no
+  calendário do Ibovespa; datas separadas por até 45 pregões formam um episódio só (a regra de
+  `conta_episodios`). Um dia em que vários papéis caem juntos conta uma vez.
+
+**Portão, travado:** a etapa 1 só roda num setor se a célula **"setor no fundo, índice não"** tiver
+**5 episódios ou mais** (mediana das nove janelas). É ela que separa o setor do índice; sem ela, a
+regressão não distingue os dois.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** os **bancos não passam** o portão (0 a 3
+episódios), porque o setor bancário é quase o próprio Ibovespa. As **elétricas ficam na fronteira**
+(3 a 6), puxadas pela crise própria do setor em 2012 e 2013, com o mercado fora do fundo.
+
+### 📊 RESULTADO — etapa 0 do setor na v4 (25/11/2026)
+
+**Rodado depois do registro acima.** Planilha `src/output/setor_etapa0_resultado.xlsx` (abas:
+portão, células, por janela, dicionário); roteiro de rascunho `setor_etapa0.py`.
+
+| setor | célula | episódios (mediana) | dias somados papel a papel | episódios com 5+ datas | com 20+ datas |
+|---|---|---|---|---|---|
+| Elétricas | setor no fundo, índice não | **25** | 425 | 17 | 3 |
+| Elétricas | os dois no fundo | 24 | 2.188 | 20 | 13 |
+| Bancos | setor no fundo, índice não | **23** | 241 | 10 | 1 |
+| Bancos | os dois no fundo | 26 | 2.490 | 21 | 16 |
+
+**Veredito pelo critério registrado: os dois setores passam o portão** (5 ou mais episódios), com
+folga. **A previsão do assistente errou**: previ bancos entre 0 e 3 e elétricas entre 3 e 6.
+
+**Diagnóstico posterior ao registro (não muda o veredito):** os episódios da célula que separa o
+setor do índice são, na maioria, **curtos** — o setor encosta no corte de 30% por poucos dias. Nos
+bancos, só 1 dura 20 datas ou mais (nas elétricas, 3). A célula tem cerca de um décimo dos dias do
+decil 0 nos bancos e um sexto nas elétricas. Há casos para a regressão rodar, mas o contraste entre
+setor e índice é fraco, sobretudo nos bancos. A etapa 1 aguarda aprovação do usuário.
+
+### 📌 PRÉ-REGISTRO — etapa 1: o peso do setor no decil 0 da v4 (25/11/2026)
+
+**Escrito ANTES de rodar, aprovado pelo usuário ("Pode seguir com a etapa 1").**
+
+**Desenho.** Os mesmos 18 papéis, índice do setor sem o próprio papel, Ibovespa, nove janelas,
+horizonte 45, cinco divisões aprovadas, decil 0 do treino de cada divisão (tudo como na etapa 0).
+- **Modelo:** em cada setor e janela, os dias de teste do decil 0 de todos os papéis do setor são
+  empilhados; regressão logística sem penalidade, desfecho "retorno em 45 pregões positivo", com
+  três variáveis: afastamento do papel, do setor e do Ibovespa.
+- **Estatística:** o **coeficiente do setor**, média das nove janelas. Negativo quer dizer: setor
+  mais fundo, mais frequência de não perder.
+- **Placebo:** 200 simulações, uma moeda por data para os 18 papéis e o Ibovespa; o índice do setor
+  é refeito com os papéis sorteados; cortes e regressões refeitos. Valor-p unilateral (coeficiente
+  igual ou mais negativo).
+
+**Testes principais (dois):** o coeficiente do setor nas elétricas e nos bancos, com a correção de
+Benjamini e Hochberg. **É indício** se algum passar de 5% corrigido.
+
+**Leituras secundárias, sem correção:** o coeficiente do Ibovespa e o do papel nos mesmos dias, e a
+correlação entre os afastamentos do setor e do índice dentro do decil 0 (para ler a instabilidade).
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** nenhum dos dois passa. Nos bancos, o
+coeficiente do setor perto de zero e instável entre janelas (valor-p acima de 0,30), porque setor e
+índice quase não se descolam. Nas elétricas, negativo, mas com valor-p entre 0,10 e 0,40. O
+coeficiente do Ibovespa negativo nos dois setores, repetindo o teste dos 70 papéis.
+
+### 📊 RESULTADO — etapa 1: o peso do setor no decil 0 da v4 (25/11/2026)
+
+**Rodado depois do registro acima**, 200 simulações. Planilha `src/output/setor_etapa1_resultado.xlsx`
+(abas: principais, por janela, dicionário); roteiros de rascunho `setor_etapa1.py` e
+`setor_etapa1_le.py`.
+
+**Testes principais — coeficiente do setor, média das nove janelas:**
+
+| setor | coeficiente | placebo | valor-p | corrigido | correlação setor × índice no decil 0 |
+|---|---|---|---|---|---|
+| Elétricas | −0,301 | −0,112 | 0,119 | 0,239 | 0,70 |
+| Bancos | −0,140 | −0,060 | 0,398 | 0,398 | 0,84 |
+
+**Veredito pelo critério registrado: sem indício.**
+
+**Secundárias (sem correção):**
+- **Elétricas:** o coeficiente do setor é negativo nas **nove** janelas (−0,18 a −0,44), com valor-p
+  entre 0,10 e 0,31 em cada uma. Com o setor na regressão, o Ibovespa não acrescenta nada (+0,086,
+  valor-p 0,65; positivo nas janelas curtas).
+- **Bancos:** setor e índice **trocam de lugar** de uma janela para outra: nas janelas de 20 a 45 o
+  índice leva o peso (valor-p 0,09 a 0,14) e o setor fica positivo; nas outras, o contrário. É o
+  retrato da correlação de 0,84: a regressão não sabe a quem dar o peso.
+- O placebo tem coeficientes longe de zero (o do papel nas elétricas, +0,32 em média): parte do que
+  a regressão mostra é mecânica, e só o placebo separa.
+
+**Leitura.** O teste dos 70 papéis e este apontam a mesma coisa sem chegar a indício: dentro da
+cauda do papel, cair **junto com os pares** (o setor ou o mercado) parece pesar mais que a
+profundidade do próprio papel. Nas elétricas, quem carrega é o setor; nos bancos, setor e índice
+não se separam. Nenhum dos dois testes passa a correção. Para virar regra, só com acompanhamento à
+frente.
+
+**A previsão do assistente** acertou os dois principais (bancos acima de 0,30 e instável; elétricas
+negativo entre 0,10 e 0,40) e errou o Ibovespa: previ negativo nos dois setores; nas elétricas ele
+some quando o setor entra.
+
+**Lista de ideias só com médias móveis (25/11/2026).** Depois deste teste, o assistente listou sete
+ideias ainda não testadas: (1) quantos papéis estão na cauda ao mesmo tempo; (2) S&P 500 e dólar
+no fundo; (3) volume acima da própria média; (4) velocidade da queda; (5) tempo na faixa; (6) a
+saída da faixa como gatilho; (7) o regime da média de 200 com 70 papéis. O usuário pediu que sejam
+feitas **uma de cada vez**, com tempo entre elas para digerir, começando pela 1.
+
+**A fila explicada e acrescentada (26/11/2026, a pedido do usuário, para retomar no futuro).** A
+ideia 1 virou a v3.1. As que esperam:
+- **2. S&P 500 e dólar no fundo:** o alerta da v3 vale mais, ou menos, quando a bolsa americana ou o
+  dólar também estão longe da própria média? É a amplitude olhando para fora do Brasil.
+- **3. Volume acima da própria média:** o dia de faixa extrema com volume bem acima do normal do
+  papel (capitulação) traz mais frequência de não perder que o dia de volume comum?
+- **4. Velocidade da queda, e o inverso (acréscimo do usuário):** chegar à faixa extrema depressa,
+  em poucos pregões, é diferente de chegar devagar? E, no sentido contrário, **a velocidade da alta
+  para fora da zona**: o papel que sai da faixa subindo depressa se comporta diferente do que sai
+  devagar?
+- **5. Há quanto tempo o papel está na faixa:** o primeiro dia vale o mesmo que o décimo dia seguido?
+- **6. A saída da faixa como gatilho:** agir quando o papel volta para cima do corte, em vez de
+  quando entra. (A segunda metade da ideia 4 é a velocidade dessa saída; vale desenhar as duas
+  juntas ou em sequência.)
+- **7. O regime da média de 200, com 70 papéis:** queda dentro de uma alta contra queda dentro de
+  uma baixa.
+- **8. Long and short contra o BOVA11 (ideia do usuário):** nunca uma posição direcional, sempre
+  duas em sentidos opostos — comprado no papel da faixa extrema e vendido no BOVA11 no mesmo valor.
+  O desfecho deixa de ser "o papel não perdeu" e passa a ser "a dupla não perdeu", isto é, o retorno
+  do papel em 45 pregões maior que o do BOVA11. Cada papel contra o BOVA11. Duas observações do
+  assistente para o desenho, a decidir na hora: (a) **não é a frente fechada em 11/11/2026**: lá a
+  razão papel ÷ índice era o gatilho; aqui o gatilho continua sendo a faixa extrema da v3 e só o
+  desfecho muda; (b) a v3.1 mostrou que o excesso mora na **queda larga**, quando o índice também
+  caiu; vender o BOVA11 pode tirar justamente essa parte, então convém medir larga e isolada
+  separadas.
+
+### 📌 PRÉ-REGISTRO — a amplitude da queda: quantos papéis estão na cauda ao mesmo tempo (25/11/2026)
+
+**Escrito ANTES de rodar.** Pergunta do usuário: o alerta da v3 vale mais quando muitos papéis estão
+na cauda no mesmo dia? E essa contagem é a mesma informação que o decil do índice (a v1)? Se um
+reflete o outro, fica o mais limpo e rápido de calcular.
+
+**Desenho.**
+- **Papéis:** os mesmos 70 do teste do índice na cauda; calendário do Ibovespa (`^BVSP`).
+- **Amplitude:** em cada data de teste de cada divisão, a fração dos papéis abaixo do **próprio**
+  corte, calculado no treino daquela divisão (o mesmo corte que a v3 usa), entre os papéis com
+  escore naquela data, **sem o próprio papel**. Uma amplitude para o corte de 2,5% e outra para o
+  de 5%, cada uma usada com a sua faixa. Nove janelas, horizonte de 45, cinco divisões.
+- **Modelo:** nos dias de teste com o papel abaixo do corte (2,5% e, à parte, 5%), empilhados por
+  janela, regressão logística sem penalidade, desfecho "retorno em 45 pregões positivo", com duas
+  variáveis: o afastamento do papel e a amplitude.
+- **Estatística:** o **coeficiente da amplitude**, média das nove janelas. Positivo quer dizer:
+  mais papéis na cauda junto, mais frequência de não perder.
+- **Placebo:** 200 simulações, uma moeda por data para os 70 papéis e o índice; cortes, amplitude e
+  regressões refeitos. Valor-p unilateral (coeficiente igual ou maior).
+
+**Testes principais (dois):** o coeficiente da amplitude na faixa de 2,5% e na de 5%, com a correção
+de Benjamini e Hochberg. **É indício** se algum passar de 5% corrigido.
+
+**Leituras secundárias, sem correção:**
+- a mesma regressão com o afastamento do Ibovespa como terceira variável: a amplitude acrescenta
+  algo além do índice?
+- dentro da cauda, o excesso sobre a taxa-base com a amplitude acima e abaixo da sua mediana nos
+  dias da cauda daquela janela.
+
+**A amplitude contra os decis do índice (só no observado, sem placebo).** Na janela de 90 (a da
+v1), a correlação de postos de Spearman entre a amplitude e o afastamento do Ibovespa e do BOVA11,
+e a amplitude média em cada decil do índice (cortes do treino até 2020, como a v1). **Regra de
+decisão travada:** se a correlação passar de 0,9 em valor absoluto, uma reflete a outra, e a
+escolha é o decil do índice (uma série só, sem 70 papéis).
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** coeficiente da amplitude positivo nas
+duas faixas, com valor-p entre 0,03 e 0,20 (talvez um passe sem correção, nenhum com correção).
+Com o índice na regressão, a amplitude perde quase tudo. Correlação forte com o índice, entre −0,75
+e −0,88, sem chegar a 0,9: parecidas, mas não iguais, porque o Ibovespa pesa poucos papéis grandes.
+
+### 📊 RESULTADO — a amplitude da queda (25/11/2026)
+
+**Rodado depois do registro acima**, 200 simulações. Planilha `src/output/amplitude_resultado.xlsx`
+(abas: principais, por janela, correlação, amplitude por decil, dicionário); roteiros de rascunho
+`amplitude.py` e `amplitude_le.py`.
+
+**Testes principais — coeficiente da amplitude, média das nove janelas:**
+
+| faixa | coeficiente | placebo | valor-p | corrigido |
+|---|---|---|---|---|
+| 2,5% | +1,44 | +0,30 | 0,189 | 0,189 |
+| 5% | +1,46 | +0,20 | 0,065 | 0,129 |
+
+**Veredito pelo critério registrado: sem indício.**
+
+**Secundárias registradas (sem correção):**
+- **Amplitude acima contra abaixo da mediana, dentro da cauda:** +11,7 contra +1,1 pontos na faixa de
+  2,5% (diferença +10,6, valor-p **0,010**) e +9,5 contra −0,9 na de 5% (diferença +10,4, valor-p
+  **0,010**, o menor possível em 200 simulações exceto um). Com amplitude baixa, a cauda do papel fica
+  na taxa-base: o efeito inteiro da v3 mora nos dias de queda larga. A diferença passa de 5% em 11 das
+  18 leituras por janela; nas janelas de 5 a 20, fica entre 0,005 e 0,12.
+- **Com o Ibovespa na regressão, quem some é o índice**, não a amplitude: coeficiente da amplitude
+  +1,68 e +1,59 (valor-p 0,21 e 0,15), do índice perto de zero (valor-p 0,61 e 0,64).
+
+**A amplitude contra o decil do índice (janela 90).** Correlação de Spearman −0,59 (corte de 2,5%) e
+−0,66 (5%), igual para Ibovespa e BOVA11. **Pela regra travada (0,9), uma não reflete a outra.** A
+relação não é linear: nos decis 2 a 9 do índice a amplitude fica perto de zero (0,3% a 2,5% dos
+papéis); só nos decis 0 e 1 ela sobe (16% e 5% em média). **Dentro do decil 0 do Ibovespa ela varia de
+4% a 30%** (percentis 10 e 90): o índice no fundo é condição necessária para a queda larga, mas não
+suficiente.
+
+**Leitura.** Terceiro teste seguido na mesma direção ("caiu junto com os pares"), e o mais forte: a
+divisão pela amplitude separa mais que a divisão pelo índice (0,010 contra 0,030 e 0,010) e, na
+disputa direta da regressão, a amplitude fica e o índice sai. O principal não passa porque a regressão
+supõe efeito em linha reta, e o efeito parece de limiar (quase nada até a queda ficar larga). Isso
+não autoriza trocar o teste principal depois de ver o resultado.
+
+**A previsão do assistente** acertou o principal (positivo, valor-p entre 0,03 e 0,20, sem passar a
+correção) e errou duas coisas: previ que a amplitude perderia para o índice (foi o contrário) e uma
+correlação entre −0,75 e −0,88 (foi −0,59 a −0,66).
+
+### 📌 PRÉ-REGISTRO — a amplitude com o limiar travado no treino (26/11/2026)
+
+**Escrito ANTES de rodar, a pedido do usuário** ("faça um teste com o limiar travado antes").
+
+**Ressalva que acompanha qualquer resultado:** a hipótese nasceu destes mesmos dados (a leitura
+secundária do teste da amplitude, seção acima). Se passar, é indício pelo critério do projeto, mas
+**não é evidência independente**; a confirmação independente só vem do acompanhamento à frente.
+
+**Desenho.** Tudo como no teste da amplitude (70 papéis, nove janelas, horizonte 45, cinco
+divisões, amplitude sem o próprio papel, cortes do próprio treino), com uma mudança:
+- **O limiar sai do treino.** Em cada divisão, janela e faixa, a amplitude é calculada também nos
+  dias de treino (com os cortes daquela divisão), e o limiar é a **mediana da amplitude nos dias de
+  cauda do treino**, juntando os papéis. Nos dias de cauda do teste, "amplitude alta" é a amplitude
+  igual ou acima desse limiar. Nenhum desfecho entra na escolha do limiar.
+- **Estatística:** excesso de frequência positiva sobre a taxa-base com amplitude alta **menos** o
+  excesso com amplitude baixa (média entre papéis com 5 dias ou mais em cada grupo), média das nove
+  janelas.
+- **Placebo:** **500** simulações (mais que as 200 de antes, para o valor-p ter resolução abaixo de
+  0,01), uma moeda por data para os 70 papéis e o índice; amplitude, limiares e cortes refeitos.
+  Valor-p unilateral (diferença igual ou maior).
+
+**Testes principais (dois):** a diferença na faixa de 2,5% e na de 5%, com a correção de Benjamini e
+Hochberg. **É indício** se algum passar de 5% corrigido.
+
+**Leituras secundárias, sem correção:** o excesso com amplitude alta e com amplitude baixa
+separados; a fração dos dias de cauda do teste classificados como amplitude alta; o valor-p por
+janela.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** passa nas duas faixas, com valor-p entre
+0,005 e 0,03 e corrigido abaixo de 0,05, porque a leitura de mediana do teste anterior deu 0,010 e o
+limiar do treino deve ficar perto dela. O risco é o limiar do treino ser mais alto (os treinos
+a partir da divisão de 2010 carregam 2008), deixando poucos dias no grupo alto em algumas janelas.
+
+### 📊 RESULTADO — a amplitude com o limiar travado no treino (26/11/2026) — INDÍCIO
+
+**Rodado depois do registro acima**, 500 simulações. Planilha
+`src/output/amplitude_limiar_resultado.xlsx` (abas: principais, por janela, dicionário); roteiros
+de rascunho `amplitude_limiar.py` e `amplitude_limiar_le.py`. (O pré-registro cita o índice no
+placebo; ele não entra na medida, então não faz diferença.)
+
+**Testes principais — excesso com amplitude alta menos excesso com amplitude baixa, média das nove
+janelas:**
+
+| faixa | amplitude alta | amplitude baixa | diferença | placebo | valor-p | corrigido |
+|---|---|---|---|---|---|---|
+| 2,5% | +12,0 pontos | +1,5 | **+10,6** | −1,5 | 0,014 | **0,014** |
+| 5% | +9,9 | −0,0 | **+9,9** | −1,2 | 0,004 | **0,008** |
+
+**Veredito pelo critério registrado: INDÍCIO nas duas faixas.** O limiar do treino dividiu a cauda
+quase ao meio (48% e 46% dos dias no grupo alto).
+
+**Secundárias:** o grupo de amplitude alta, sozinho, passa contra o placebo (valor-p 0,016 nas duas
+faixas); o de amplitude baixa fica na taxa-base (0,67 e 0,88). Por janela, as médias de 30 a 90
+carregam o resultado (valor-p de 0,002 a 0,024); as de 5 e 10 não separam (0,10 a 0,17); as de 130 e
+200 ficam na fronteira (0,04 a 0,14).
+
+**A ressalva registrada antes continua valendo:** a hipótese nasceu destes dados (seção "RESULTADO —
+a amplitude da queda"), então isto não é evidência independente. O que falta medir: quantos
+**episódios de mercado** independentes formam o grupo de amplitude alta — queda larga se concentra
+em poucas crises, e o placebo conjunto reproduz parte disso, mas não o número de crises reais.
+
+**A previsão do assistente** acertou: passa nas duas faixas, corrigido abaixo de 0,05. O valor-p da
+faixa de 5% (0,004) ficou um pouco abaixo do intervalo previsto (0,005 a 0,03), e o risco previsto
+(limiar do treino alto demais) não aconteceu.
+
+**Pedido seguinte do usuário (26/11/2026): contar os episódios e dizer o que são "muitos papéis".**
+Contagem **descritiva**, sem hipótese nem valor-p, com os mesmos dados e limiares do teste acima:
+o limiar de cada divisão em fração e em número de papéis; os episódios de mercado do grupo de
+amplitude alta e do baixo (datas em que algum papel está no grupo, juntadas no calendário do
+Ibovespa; separadas por até 45 pregões, um episódio só); e, na janela de 45, a lista dos episódios
+com datas, papéis e frequência de não perder, para ver se poucos episódios carregam o resultado.
+
+**Resultado da contagem (26/11/2026).** Planilha `src/output/amplitude_episodios_resultado.xlsx`
+(abas: episódios por janela, limiares, lista janela 45, dicionário); roteiro `amplitude_episodios.py`.
+- **O que é "muitos papéis":** o limiar do treino fica, na mediana das divisões e janelas, em **11%
+  dos outros papéis** na faixa de 2,5% e **18%** na de 5% — cerca de **um em cada nove** e **um em
+  cada cinco a seis**. Na divisão atual (2022 em diante), janela 45: **9 papéis** (2,5%) e **12
+  papéis** (5%) de 68 também abaixo do próprio corte.
+- **Episódios de mercado no grupo de amplitude alta:** de 13 a 29 por janela na faixa de 2,5% e de
+  14 a 32 na de 5% (janela 45: 18 e 22); os longos, com 20 datas ou mais, são 3 a 9. O grupo de
+  amplitude baixa tem número parecido (janela 45: 20 e 12).
+- **Não são duas ou três crises.** Na janela 45, os episódios de amplitude alta com excesso positivo
+  são 15 de 18 (2,5%) e 16 de 22 (5%). O maior é a queda da pandemia (fevereiro a abril de 2020, 43%
+  dos dias papel na faixa de 2,5%), mas **sem ele o excesso médio por dia papel quase não muda**
+  (+14,7 contra +14,8 pontos na faixa de 2,5%; +9,6 contra +11,0 na de 5%; conta ponderada por dia
+  papel, não a estatística do teste).
+- **O contraexemplo que importa: julho a dezembro de 2008.** Papel caindo junto com o mercado no meio
+  da crise **não** funcionou em 45 pregões (excesso −0,6 e −11,9 pontos): a queda continuou. Também
+  negativos: agosto de 2021 a janeiro de 2022 e maio de 2022.
+
+**PRODUÇÃO — a v3.1 entrou no ar (26/11/2026).** Desenho combinado com o usuário no rascunho
+publicado; commit `53da354` do repositório de publicação. Três tabelas (queda larga em 2,5%, isolada
+em 2,5%, larga em 5%; as isoladas em 5% não aparecem), painel com a quantidade de cada uma e a
+coluna "frequência ajustada" = frequência do papel + deslocamento do grupo (+5,5, −5,1 e +5,4
+pontos; somar, não multiplicar, por decisão do usuário). Papel é "larga" quando mais da metade das
+médias em que ele está no extremo é larga; empate é isolada. A tela lê de `estudo/` lá:
+`amplitude_limiares.csv` (o limiar de "muitos papéis" do treino da divisão mais recente, como
+fração dos outros papéis) e `amplitude_excessos.csv` (excesso por grupo, a mistura e o
+deslocamento). **Pendência:** esses dois arquivos saíram de um roteiro de rascunho
+(`exporta_amplitude.py`) que lê as planilhas dos testes; não há módulo em `robusta_ml` que os
+reexporte. Diferenças conhecidas em relação ao teste: na tela o corte de cada papel é o da história
+completa, e o universo é a lista de cerca de 98 papéis, não os 70 do teste. No primeiro pregão
+rodado (26/11/2026), 12 papéis na faixa, 3 em destaque, todos em queda isolada. A v1 não mudou.
 
 ### 🎯 LINHA DA PROTEÇÃO (achados N a R, 30/08/2026) — leia antes de retomar
 

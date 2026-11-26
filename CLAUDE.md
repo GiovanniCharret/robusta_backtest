@@ -45,6 +45,13 @@ confirmação no uso diário. A coluna "gráficos" da v3 existiu de 11 a 23/11/2
 excesso de detalhe; em 23/11/2026 saiu também o painel de papéis da triagem (v1), que passou a
 baixar só o BOVA11.
 
+**Revisão de 24 e 25/11/2026** (ver `PLAN.md`, seção da fase de observação): a árvore de decisão
+**não** melhora a v3; a v1 exata **não** passa contra o placebo (valor-p 0,19), porque a divisão
+única de 2021 em diante é curta; medida como a v3, só o **decil 9 do Ibovespa** passa a correção
+("ganhar menos", não queda). Lá, a v1 passou a avisar esse limite e a pintar o decil 9 como alerta.
+Atenção: com o BOVA11 e a média de 90, só **três** das cinco divisões têm treino (o escore começa em
+abril de 2010); para as cinco, use o Ibovespa (`^BVSP`).
+
 **Fase anterior (12/10 a 04/11/2026): EXPLORAÇÃO COM UM PAPEL SÓ.** Quatro páginas estão no ar (v1, v3, v4 e método); a v2 foi descontinuada em 04/11/2026, e a v4 (bancos e elétricas, decil 0) entrou no mesmo dia como hipótese em observação. Depois
 de um mês de uso real, o usuário passou a testar ideias novas de forma barata: **só a VALE3, sempre
 com o período `max`** do provedor de dados (nunca uma janela curta de pregões). `src/output/` foi
@@ -98,6 +105,13 @@ All project documentation lives in `planning/`. The conventions are strict:
   (`mma_dist_w50`, `ret_20d`, `VIF_THRESHOLD`), which are locked by another rule — but the prose
   explaining them must spell the concept out. That file carries the full glossary; when a term is
   missing from it, write it out in full **and add the row**.
+- **`planning/escrita_para_leitura_humana.md` (generic) and `planning/LEITURA_HUMANA_ROBUSTA.md`
+  (this project) — read both before writing to the user.** Since 25/11/2026: English term kept with
+  the Portuguese translation on first use; every finding, test or screen version is cited with
+  **code + one-line label + location** (file and section title, or spreadsheet and sheet), because
+  "achado W" is not in the user's working memory; and the user absorbs a new line of research in
+  about a week, so **one front at a time**, recap before resuming, few new conclusions per reply.
+  The second file holds the **findings map** — add a row whenever a test finishes.
 
 ## Behavioral guidelines (from planning/BEHAVIORAL_GUIDELINES.md)
 
