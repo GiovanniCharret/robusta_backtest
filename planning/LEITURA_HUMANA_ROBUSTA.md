@@ -1,6 +1,6 @@
 # Leitura humana neste projeto — o ROBUSTA
 
-Versão deste projeto do arquivo genérico `planning/escrita_para_leitura_humana.md`, que traz os
+Versão deste projeto do arquivo genérico `escrita_para_leitura_humana.md` (no repositório base `modelo_novos_projetos` desde 26/11/2026), que traz os
 princípios (sem abreviações, achados com rótulo e endereço, o ritmo humano). Leia aquele primeiro.
 Aqui fica só o que é do ROBUSTA: como as regras se aplicam, o mapa de achados e o estado do ritmo.
 

@@ -105,7 +105,7 @@ All project documentation lives in `planning/`. The conventions are strict:
   (`mma_dist_w50`, `ret_20d`, `VIF_THRESHOLD`), which are locked by another rule — but the prose
   explaining them must spell the concept out. That file carries the full glossary; when a term is
   missing from it, write it out in full **and add the row**.
-- **`planning/escrita_para_leitura_humana.md` (generic) and `planning/LEITURA_HUMANA_ROBUSTA.md`
+- **`escrita_para_leitura_humana.md` (generic; moved on 26/11/2026 to the boilerplate repository https://github.com/GiovanniCharret/modelo_novos_projetos) and `planning/LEITURA_HUMANA_ROBUSTA.md`
   (this project) — read both before writing to the user.** Since 25/11/2026: English term kept with
   the Portuguese translation on first use; every finding, test or screen version is cited with
   **code + one-line label + location** (file and section title, or spreadsheet and sheet), because

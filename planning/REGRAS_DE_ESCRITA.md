@@ -3,7 +3,7 @@
 Regra do usuário, definida em 22 de agosto de 2026. Vale para **toda** comunicação neste projeto.
 
 **Desde 25/11/2026, este arquivo é o glossário.** Os princípios gerais (sem abreviações, achados
-citados com rótulo e endereço, o ritmo humano) estão em `planning/escrita_para_leitura_humana.md`,
+citados com rótulo e endereço, o ritmo humano) estão em `escrita_para_leitura_humana.md` (no repositório base `modelo_novos_projetos`),
 e a aplicação a este projeto, com o mapa de achados, em `planning/LEITURA_HUMANA_ROBUSTA.md`.
 
 ## A regra
