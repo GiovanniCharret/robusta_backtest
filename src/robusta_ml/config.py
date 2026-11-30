@@ -21,40 +21,11 @@ choices for the ML rebuild.
 # Primary ticker to analyze (B3 code without suffix; suffix added at download)
 TICKER = "GGBR4"
 
-# Multi-ticker POOLED panel: fit one model on all tickers' rows stacked together.
-# Split is done PER ticker (train = each one's old 80%, test = recent 20%, embargo=h)
-# then pooled, so no future of any ticker leaks into training. dist/slope are scale-free
-# ratios, so cross-ticker pooling is meaningful.
-MULTI_TICKER = True
-
-# Tickers pooled when MULTI_TICKER is True (B3 codes without suffix)
-TICKERS = ["GGBR4", "VALE3", "PETR4", "ITUB4"]
-
 # Suffix applied to ticker when downloading from yfinance (B3 convention)
 TICKER_SUFFIX = ".SA"
 
 # Historical lookback period for price data (yfinance format: e.g., "10y", "5y")
 PERIOD = "10y"
-
-# ============================================================================
-# Technical indicator parameter grids
-# ============================================================================
-
-# Moving average window lengths (days) for mma/mme indicators
-# Common choices: 10 (short), 26 (medium-fast), 50 (medium), 200 (long)
-WINDOWS = [10, 26, 50, 200]
-
-# Tolerance band width for the mma break (as fraction of price)
-# Reduced to [0.0] by user decision (2026-08-11): tol bands added no consistency —
-# the continuous `dist` feature (Close/mma - 1) already encodes "how far above" the
-# average, making discrete tol thresholds redundant. Do not re-add tol variants.
-TOLS = [0.0]
-
-# Persistence levels (k) to emit as one-shot dummies after a genuine onset.
-# Reduced to [1] by user decision (2026-08-11): only the next-day break confirmation
-# (onset held one more day) is kept as legitimate; persist 2-4 added no consistency.
-# The raw break (`signal`, = persist 0) is always emitted regardless of this list.
-PERSISTS = [1]
 
 # ============================================================================
 # Prediction and evaluation parameters
@@ -68,10 +39,6 @@ HORIZONS = [20, 45, 90]
 # 5 days is typical for short-term momentum in daily data
 SLOPE_LAG = 5
 
-# Minimum number of signal onsets required to fit a model (sanity check)
-# Prevents overfitting on sparse events; 5 is conservative
-MIN_EVENTS = 5
-
 # ============================================================================
 # Model training and selection parameters
 # ============================================================================
@@ -79,73 +46,13 @@ MIN_EVENTS = 5
 # Fraction of data to reserve for holdout testing (0.2 = 20% test, 80% train)
 TEST_FRAC = 0.2
 
-# Maximum Variance Inflation Factor threshold for multicollinearity checks
-# VIF > 10 indicates problematic redundancy; used for feature selection
-VIF_THRESHOLD = 10.0
-
-# Maximum absolute correlation between features to retain both (redundancy)
-# Correlations above threshold trigger feature removal; 0.8 is standard
-CORR_THRESHOLD = 0.8
-
-# Whether to standardize (z-score) dummy variable features before modeling
-# True: standardized (mean 0, std 1); False: raw 0/1 values
-STANDARDIZE_DUMMIES = True
-
-# ============================================================================
-# Supervised binning of mma_dist (experiment)
-# ============================================================================
-
-# Replace each continuous mma_dist_w{W} with one-hot bins whose cut points are
-# found by a shallow DecisionTreeClassifier (target = direction), fit on TRAIN
-# only. Toggle to compare binned vs continuous dist. See src/robusta_ml/binning.py.
-# Default False: the experiment showed it overfits (worse OOS). Flip to True to revisit.
-BIN_DIST = False
-
-# Max leaf nodes of the per-dist classifier → at most (max_leaf-1) cuts / max_leaf bins
-DIST_BINS_MAX_LEAF = 3
-
-# Minimum fraction of TRAIN samples per leaf (guards against tiny, overfit bins)
-DIST_BIN_MIN_LEAF = 0.05
-
-# ============================================================================
-# Comparação OLS vs. rede neural (MLP) — experimento didático (mlp_compare.py)
-# ============================================================================
-
-# Tamanho das camadas escondidas do MLPRegressor (sklearn). (8,) = uma camada de
-# 8 neurônios — pequena de propósito: poucas features e amostra curta, então uma
-# rede grande decoraria o treino. Compara a OLS (linear) com uma não-linearidade leve.
-MLP_HIDDEN = (8,)
-
-# Regularização L2 (alpha) do MLP. Penaliza pesos grandes para conter o overfit —
-# essencial aqui, senão a rede infla o R² de treino e despenca no teste.
-MLP_ALPHA = 0.01
-
-# Máximo de iterações do otimizador (solver='lbfgs', bom para amostras pequenas).
-MLP_MAX_ITER = 2000
-
-# Semente do MLP (pesos iniciais aleatórios) — fixa para tornar a comparação reprodutível.
-MLP_RANDOM_STATE = 42
-
-# ============================================================================
-# Varredura de janelas de mma — experimento didático (sweep_windows.py)
-# ============================================================================
-
-# Janelas varridas UMA A UMA (um modelo por janela) para checar se ALGUMA escapa do R²≈0.
-# [3..200] denso: janelas vizinhas são ~99% correlacionadas, então NÃO entram juntas num modelo
-# só (a poda de VIF colapsaria) — cada uma gera seu próprio OLS + árvore. Ver sweep_windows.py.
-SWEEP_WINDOWS = list(range(3, 201))
-
-# Profundidade da DecisionTreeRegressor rasa ajustada por janela (2º modelo, ao lado do OLS).
-# Rasa de propósito: particiona a dist em poucos cortes; funda demais decoraria o treino.
-SWEEP_TREE_MAX_DEPTH = 3
-
 # ============================================================================
 # Afastamento EXTREMO da mma — hipótese do usuário (extremos.py)
 # ============================================================================
 
 # Janelas usadas no estudo de eventos extremos. Inclui 90 e 200 (as que o usuário citou:
 # "geralmente 90 ou 200"); as curtas servem à estrutura a termo (quantas janelas estão
-# extremas ao mesmo tempo). Independente de WINDOWS, que rege o pipeline OLS.
+# extremas ao mesmo tempo). Independente das demais grades.
 EXTREMOS_WINDOWS = [26, 50, 90, 200]
 
 # Janela do desvio-padrão MÓVEL usado para normalizar a dist (z = dist / desvio móvel).
@@ -201,16 +108,12 @@ SWEEP_DECIS_WINDOWS = list(range(3, 201))
 EXTREMOS_PERIOD = "max"
 
 # ============================================================================
-# Busca do setup por papel (setup_por_papel.py) — 28/08/2026
+# Busca do setup por papel (setup_por_papel.py, retirado em 30/11/2026) — 28/08/2026
 # ============================================================================
 #
 # A premissa que muda aqui: até agora um par único (janela 90, horizonte 45) valia para todos os
 # papéis. A hipótese nova é que cada papel tem o seu. Testar isso exige separar ESCOLHA de
 # AVALIAÇÃO — a janela sai do gradiente medido no treino, o número reportado é o do teste.
-
-# O papel do primeiro teste. Um por vez, de propósito: se o método não se sustentar num papel com
-# 26 anos de histórico, não vale espalhar para os outros.
-SETUP_TICKER = "GGBR4"
 
 # Horizontes varridos. Inclui os CURTOS (1 a 10 pregões), que antes eram descartados como reversão
 # de curtíssimo prazo ligada à microestrutura do mercado. Passaram a interessar, e sem eles as
@@ -218,16 +121,7 @@ SETUP_TICKER = "GGBR4"
 # 45 pregões é descasamento de escala, não teste.
 SETUP_HORIZONS = [1, 3, 5, 10, 20, 45, 90]
 
-# A janela em uso hoje na tela, carregada como referência para responder "houve ganho?".
-SETUP_JANELA_REFERENCIA = 90
-
-# Quantos episódios independentes o decil extremo precisa ter NO TREINO para a janela entrar na
-# disputa. A peneira vive do lado do treino porque acontece antes da escolha; usá-la no teste seria
-# selecionar olhando a resposta. Oito é exigente o bastante para excluir os casos degenerados (a
-# janela 200 sobrava com 3 episódios) sem eliminar a ponta curta.
-SETUP_MIN_EPISODIOS_TREINO = 8
-
-# Divisões da VALIDAÇÃO ENCADEADA (setup_por_papel.py). Cada par é o intervalo de teste de uma
+# Divisões da VALIDAÇÃO ENCADEADA. Cada par é o intervalo de teste de uma
 # divisão; o treino de cada uma é ACUMULADO — tudo que veio antes dela, menos o embargo.
 #
 # Por que existe: com uma divisão só, o teste cobre 1.410 dos 6.691 pregões da GGBR4, e 79% da
@@ -240,47 +134,6 @@ SETUP_MIN_EPISODIOS_TREINO = 8
 SETUP_DIVISOES = [("2006-01-01", "2010-01-01"), ("2010-01-01", "2014-01-01"),
                   ("2014-01-01", "2018-01-01"), ("2018-01-01", "2022-01-01"),
                   ("2022-01-01", "2027-01-01")]
-
-# Tamanho do TREINO MÓVEL, em pregões (setup_por_papel.py). ~2.500 pregões = cerca de dez anos.
-#
-# Por que existe: no treino acumulado, os cortes de decil usados para ler 2026 ainda carregam a
-# volatilidade de 2008. Se o efeito só se sustenta por causa disso, o resultado é um artefato de
-# calibração antiga, e no treino acumulado ele ficaria invisível. O móvel recalibra a régua a cada
-# divisão usando apenas o passado recente — é a pergunta "cortes de 2006 ainda valem em 2026?".
-#
-# Dez anos é o menor tamanho que ainda respeita a peneira de qualidade: descontado o aquecimento de
-# 451 pregões (média de 200 mais desvio móvel de 252), sobram ~2.050 úteis, bem acima dos 750
-# exigidos. A primeira divisão recebe menos, porque a série começa em 2000 — e ainda assim passa.
-SETUP_TREINO_MOVEL = 2500
-
-# Teste de permutação (permutacao.py) — item 5.1 do icebox.
-#
-# PERM_N_MARGINAL é generoso porque o teste marginal é barato: mede um setup só. PERM_N_BUSCA é
-# menor porque cada permutação ali refaz a busca inteira, 1.386 combinações, e o custo multiplica.
-# Quinhentas rotações dão resolução de duas casas no valor-p, suficiente para a decisão em jogo.
-PERM_N_MARGINAL = 2000
-PERM_N_BUSCA = 500
-
-# Deslocamento mínimo da rotação circular, em pregões. Girar 3 posições numa série de retornos de
-# 90 pregões deixa o alinhamento praticamente intacto, e essa permutação entraria na distribuição
-# nula fingindo ser independente — enviesando o teste a favor da hipótese. Um ano de pregões separa
-# o suficiente para que nenhum retorno rotacionado ainda se sobreponha ao original.
-PERM_DESLOCAMENTO_MINIMO = 252
-
-# Setups testados nomeadamente pelo teste de permutação, além dos escolhidos pela regra.
-# Existe porque a escolha automática entrega um por horizonte, e o usuário quer avaliar
-# combinações específicas que a regra não elege — a (99, 3) entre elas.
-PERM_SETUPS = [(99, 3), (37, 90)]
-
-# Piso econômico para a lista de candidatos: o critério de escolha é a PROTEÇÃO, e o excesso não
-# ordena nada, mas um gatilho cujo decil extremo rende igual a qualquer dia não interessa como
-# gatilho. Um por cento é o piso declarado pelo usuário. Atenção ao ler: o excesso escala com o
-# horizonte, então o mesmo piso é frouxo em 90 pregões e severo em 1 — a lista sai enviesada para
-# os horizontes longos, e isso é consequência do piso, não do fenômeno.
-PERM_EXCESSO_MINIMO = 0.01
-
-# Quantos candidatos da lista recebem teste de permutação individual.
-PERM_TOP_N = 12
 
 # Piso de episódios independentes para uma combinação entrar no ranking (rank_protecao.py).
 #

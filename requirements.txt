@@ -8,7 +8,6 @@ curl-cffi==0.15.0
 cycler==0.12.1
 et-xmlfile==2.0.0
 fonttools==4.63.0
-graphviz==0.21
 idna==3.18
 iniconfig==2.3.0
 joblib==1.5.3

@@ -1,7 +1,7 @@
 """
 Varredura do GRADIENTE DOS DECIS ao longo das janelas da média móvel aritmética.
 
-Por que este módulo existe: a varredura anterior (`sweep_windows.py`) mediu o coeficiente de
+Por que este módulo existe: a varredura anterior (`sweep_windows.py`, retirada em 30/11/2026) mediu o coeficiente de
 determinação por janela e não achou nada — porque aquela métrica é cega para efeitos que vivem nas
 caudas. O estudo de extremos (`extremos.py`) mostrou que o sinal está no **gradiente dos decis**: o
 decil mais afastado para baixo rende acima da média do papel, e o mais afastado para cima rende
@@ -494,68 +494,6 @@ def _limite_inferior_proporcao(k, n, alpha=0.05):
         return 0.0
     # Fase 2: quantil da beta — a forma fechada do intervalo exato para uma proporção.
     return float(beta.ppf(alpha / 2, k, n - k + 1))
-
-
-def setup_mais_protegido(tabela, barra_prot=0.5):
-    """
-    Escolhe, por horizonte, o setup que protege de perder com o MAIOR número de episódios.
-
-    Por que existe: é a inversão do critério anterior, e a inversão é do usuário. `melhor_setup`
-    perseguia o efeito mais forte, e o efeito mais forte mora exatamente onde há um ou dois
-    episódios — a busca terminava sempre num lugar onde nada pode ser medido. O critério novo troca
-    o alvo: não interessa o tamanho do excesso, interessa a confiança de que o evento **não vira
-    negativo**; e entre os setups que passam dessa barra, vence o que reúne mais episódios
-    independentes, porque é ele que comporta receber novos parâmetros depois (um segundo nó da
-    árvore) sem que a amostra se desmanche.
-
-    Entrada: tabela (saída de `sweep_gradiente`, já com as colunas de proteção), barra_prot (piso
-    absoluto do limite inferior; 0,5 = "mais provável que não, com confiança de 95%"). A barra
-    efetiva de cada linha é a MAIOR entre esse piso e a taxa-base do papel — proteger menos que a
-    taxa-base é proteger menos que não fazer nada.
-    Fase 1: por horizonte, separar os setups que passam da barra.
-    Fase 2: entre eles, o de maior número de episódios; empate desfeito pela proteção maior.
-    Fase 3: montar a linha, trazendo junto a taxa-base do papel no mesmo período — sem ela,
-            "protege de perder" num papel que subiu no período é conquista de ninguém.
-    Saída: DataFrame com uma linha por horizonte que tenha ao menos um setup aprovado.
-    """
-    # Acumulador das linhas, uma por horizonte.
-    linhas = []
-    # Fase 1: cada horizonte é uma decisão independente.
-    for h in sorted(tabela["horizonte"].unique()):
-        # Só as linhas deste horizonte, com proteção medida.
-        s = tabela[(tabela["horizonte"] == h) & tabela["prot_lo"].notna()]
-        # A barra efetiva de cada linha: a MAIOR entre a moeda honesta (`barra_prot`) e a
-        # taxa-base do próprio papel no mesmo período. A segunda parte é o que impede a armadilha
-        # da taxa-base: num papel que sobe em 55% dos dias quaisquer, proteger em 52% dos episódios
-        # é proteger MENOS que não fazer nada, por mais confiante que seja a medida.
-        barra = s["freq_pos_base"].clip(lower=barra_prot)
-        # Os que passam da barra de confiança.
-        ok = s[s["prot_lo"] > barra]
-        # Nenhum aprovado neste horizonte: não há escolha a registrar.
-        if ok.empty:
-            continue
-        # Fase 2: mais episódios primeiro; empate vai para a proteção maior.
-        esc = ok.sort_values(["episodios_decil0", "prot_lo"], ascending=False).iloc[0]
-        # Fase 3: a linha, com a taxa-base ao lado para leitura honesta.
-        linhas.append({
-            "horizonte": int(h),
-            "janela": int(esc["window"]),
-            # o que decidiu a escolha
-            "episodios_decil0": int(esc["episodios_decil0"]),
-            "episodios_positivos": int(esc["episodios_positivos"]),
-            "prot_episodios": float(esc["prot_episodios"]),
-            "prot_lo": float(esc["prot_lo"]),
-            # o que a mesma medida dá em qualquer dia, sem condicionar em nada
-            "freq_pos_base": float(esc["freq_pos_base"]),
-            # o que o critério anterior olhava, agora só como leitura lateral
-            "excesso_decil0": float(esc["excesso_decil0"]),
-            "grad_test": float(esc["grad_test"]),
-            "n_decil0": int(esc["n_decil0"]),
-            # quantos setups passaram da barra neste horizonte
-            "n_aprovados": int(len(ok)),
-        })
-    # Saída: uma linha por horizonte com aprovados.
-    return pd.DataFrame(linhas)
 
 
 # Legenda das colunas (convenção do projeto: documentar toda coluna de saída).

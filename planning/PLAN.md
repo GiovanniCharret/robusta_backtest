@@ -4,10 +4,10 @@
 
 ---
 
-## ✅ STATUS (atualizado 2026-11-25): Tasks 1–13 + experimentos + quatro páginas (v1, v3, v4 em observação, método) + linha da proteção
+## ✅ STATUS (atualizado 2026-11-30): Tasks 1–13 + experimentos + quatro páginas (v1, v3, v4 em observação, método) + linha da proteção
 
 **Todas as 13 tasks abaixo estão implementadas, testadas e commitadas** (branch `feat/mma-ml`,
-depois mesclada em `main`; **135 testes verdes** hoje, offline). As caixas `- [ ]` no corpo das tasks são
+depois mesclada em `main`; **97 testes verdes** hoje, offline, depois da faxina de 30/11/2026; eram 135). As caixas `- [ ]` no corpo das tasks são
 o **registro histórico do build** (todas feitas) — não relê-las como pendências. O que mudou em
 relação ao plano original e o que veio depois está resumido nesta seção; ela é a fonte de verdade
 do estado atual.
@@ -53,6 +53,32 @@ o `nucleo/`, os três arquivos `estudo/faixa_extrema_*.csv` (v3), os dois `estud
   elétricas e bancos no decil 0 ficaram no topo. Eles viraram uma **hipótese travada**, publicada
   como v4 ("em observação"). Ver a seção "Hipótese travada e a v4 da tela", abaixo do resultado do
   teste por setor.
+
+### 🧹 Faxina de 30/11/2026 — 56 arquivos fora do repositório
+
+Decisão do usuário na revisão de conteúdo (137 arquivos, todos decididos). Nenhuma conclusão mudou:
+os vereditos seguem neste documento. O último commit com tudo é `131dd76`; para recuperar um arquivo,
+`git checkout 131dd76 -- <caminho>`.
+
+| tema | o que saiu |
+|---|---|
+| linha dos mínimos quadrados, de agosto | `binning`, `collinearity`, `mlp_compare`, `run_mma_ml`, `sweep_windows`, `viz` e os seis testes |
+| proteção por episódio, fora da tela | `permutacao`, `setup_por_papel`, `triagem` e os dois testes |
+| desenho e revisão crítica de agosto | `2026-08-10-mma-ml-design` e `ADVERSARIAL_REVIEW` (`.md` e `.html`) |
+| planos encerrados do rebuild nº 1 | a pasta `planning/finished.read_only/` (nove arquivos) |
+| páginas de outra pesquisa | cinco páginas de `planning/html/`; ficou `IDEIAS_MMA_EXTREMOS.html` |
+| galeria de exemplos de HTML | vinte páginas; ficou a `01-exploration-code-approaches.html`, par do `PROMPT_COMPANION_HTML.md` |
+| notas pessoais | `rede_neural_modelo_asap.py` |
+
+Saíram também, por dentro dos arquivos que ficaram: 28 constantes do `config.py` que só os módulos
+retirados liam; as funções `evaluate` e `directional_report` (`ml_model.py`) e
+`setup_mais_protegido` (`sweep_decis.py`), que nenhum módulo chamava; e `graphviz` do
+`requirements.txt`.
+
+Testes: 135 → 97; 35 eram dos módulos retirados e três, das funções retiradas. O teste de `fit_ols`
+ficou, sem a parte que media com `evaluate`. **As menções a esses arquivos no resto
+deste documento são registro histórico** e ficaram como estavam. Os números do achado Q (teste de permutação) só se refazem
+depois de recuperar `permutacao.py`.
 
 ### 🔴 Achado W — a proteção por episódio é, em grande parte, mecânica (12/10/2026) — LEIA ANTES DE USAR QUALQUER NÚMERO DE PROTEÇÃO
 
@@ -2609,7 +2635,7 @@ Tornar o problema **visível**, sem mexer na causa. `sweep_gradiente_encadeado` 
 defini-lo em percentil do mercado da época) muda quais papéis passam na peneira e **reabre toda a
 varredura** — fica no backlog.
 
-### Config atual (fonte de verdade = `src/robusta_ml/config.py`)
+### Config de agosto (a fonte de verdade é `src/robusta_ml/config.py`; parte destas constantes saiu em 30/11/2026)
 
 `TICKER="GGBR4"`, `MULTI_TICKER=True`, `TICKERS=["GGBR4","VALE3","PETR4","ITUB4"]`, `PERIOD="10y"`,
 `WINDOWS=[10,26,50,200]`, `TOLS=[0.0]`, `PERSISTS=[1]`, `HORIZONS=[20,45,90]`, `SLOPE_LAG=5`,
@@ -2619,9 +2645,10 @@ varredura** — fica no backlog.
 ### Como rodar (a partir da raiz do projeto)
 
 ```powershell
-uv run pytest                                              # 30 testes, offline
-$env:PYTHONPATH="src"; uv run python -m robusta_ml.run_mma_ml   # baixa preços, escreve src/output/*.xlsx
+uv run pytest                                              # 97 testes, offline
 ```
+
+O `run_mma_ml` saiu na faxina de 30/11/2026; as duas linhas abaixo descrevem o que ele gravava.
 
 Com `MULTI_TICKER=True` (atual) → escreve `src/output/mma_ml_report_pooled_4tickers.xlsx`.
 Com `MULTI_TICKER=False` → single-ticker: `mma_ml_report.xlsx` + dump de features + surrogate trees.
@@ -2944,7 +2971,7 @@ Isso não é fracasso — é o motivo de existirem o pooling e o histórico long
 
 **Tech Stack:** Python (uv), pandas, numpy, statsmodels (OLS + VIF), yfinance (rede, isolada), openpyxl (relatório xlsx).
 
-**Design de referência:** `planning/2026-08-10-mma-ml-design.md` (+ `.html`). **Crítica que guia tudo:** `planning/ADVERSARIAL_REVIEW.md`. **mma legado (referência):** `scripts legados/src/robusta/indicators/mma.py`.
+**Design de referência** e **crítica que guia tudo:** `2026-08-10-mma-ml-design` e `ADVERSARIAL_REVIEW`, retirados em 30/11/2026 (commit `131dd76`). **mma legado (referência):** `scripts legados/src/robusta/indicators/mma.py`.
 
 ## Global Constraints
 

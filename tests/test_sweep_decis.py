@@ -178,30 +178,6 @@ def test_protecao_com_poucos_episodios_tem_limite_inferior_baixo():
     assert _limite_inferior_proporcao(20, 20) > 0.80
 
 
-def test_setup_mais_protegido_prefere_mais_episodios_entre_os_significativos():
-    # A regra do usuário: entre os setups que passam da barra de proteção, vence o que reúne MAIS
-    # episódios independentes — porque é ele que comporta receber novos parâmetros depois.
-    from robusta_ml.sweep_decis import setup_mais_protegido
-    t = pd.DataFrame([
-        # proteção altíssima, mas apoiada em pouquíssimos episódios: nao passa da barra.
-        dict(window=200, horizonte=20, prot_lo=0.20, prot_episodios=1.00, episodios_decil0=2,
-             episodios_positivos=2, freq_pos_base=0.5, grad_test=0.9, excesso_decil0=0.10,
-             n_decil0=15, grad_train=0.8),
-        # passa da barra e tem 12 episódios.
-        dict(window=50, horizonte=20, prot_lo=0.62, prot_episodios=0.83, episodios_decil0=12,
-             episodios_positivos=10, freq_pos_base=0.5, grad_test=0.7, excesso_decil0=0.03,
-             n_decil0=60, grad_train=0.6),
-        # passa da barra e tem 30 episódios: é a vencedora, mesmo com excesso menor.
-        dict(window=20, horizonte=20, prot_lo=0.58, prot_episodios=0.73, episodios_decil0=30,
-             episodios_positivos=22, freq_pos_base=0.5, grad_test=0.4, excesso_decil0=0.01,
-             n_decil0=90, grad_train=0.5),
-    ])
-    e = setup_mais_protegido(t, barra_prot=0.5)
-    assert len(e) == 1
-    assert int(e.iloc[0]["janela"]) == 20
-    assert int(e.iloc[0]["episodios_decil0"]) == 30
-
-
 def test_agrupa_episodios_concorda_com_a_contagem_ja_existente():
     # As duas aplicam a MESMA regra, em módulos diferentes. Este teste amarra a equivalência para
     # que uma não possa mudar sem a outra.
@@ -210,27 +186,6 @@ def test_agrupa_episodios_concorda_com_a_contagem_ja_existente():
     for gap in (1, 5, 20, 45):
         for p in ([], [3], [0, 1, 2, 40, 41, 200], list(range(0, 300, 7)), [5, 6, 7, 8]):
             assert len(agrupa_episodios(p, gap)) == conta_episodios(p, gap), (p, gap)
-
-
-def test_setup_mais_protegido_exige_bater_a_taxa_base_do_papel():
-    # A barra fixa de 0,5 nao basta: num papel que sobe em 55% dos dias, um setup que protege em
-    # 52% dos episodios protege MENOS que nao fazer nada. A barra tem de ser a maior entre a moeda
-    # honesta e a taxa-base do proprio papel no mesmo periodo.
-    from robusta_ml.sweep_decis import setup_mais_protegido
-    t = pd.DataFrame([
-        # muitos episodios, passa de 0,5, mas fica ABAIXO da taxa-base: nao vale nada.
-        dict(window=6, horizonte=10, prot_lo=0.524, prot_episodios=0.68, episodios_decil0=44,
-             episodios_positivos=30, freq_pos_base=0.555, grad_test=0.5, excesso_decil0=-0.002,
-             n_decil0=120, grad_train=0.4),
-        # menos episodios, mas o limite inferior supera a taxa-base: e este que deve vencer.
-        dict(window=32, horizonte=10, prot_lo=0.698, prot_episodios=0.938, episodios_decil0=16,
-             episodios_positivos=15, freq_pos_base=0.555, grad_test=0.8, excesso_decil0=0.016,
-             n_decil0=70, grad_train=0.6),
-    ])
-    e = setup_mais_protegido(t)
-    assert len(e) == 1
-    assert int(e.iloc[0]["janela"]) == 32
-    assert int(e.iloc[0]["n_aprovados"]) == 1
 
 
 # ---------------------------------------------------------------------------------------------
