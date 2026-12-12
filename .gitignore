@@ -13,3 +13,8 @@ minhas_notas/notes_regression_model/
 # Rascunho aprovado em 07/09/2026 e já transportado para os três templates do repositório de
 # publicação. Fica no disco como referência da conversa, mas não é fonte de nada.
 mock_experiencia.html
+
+# Estudos de rascunho: os roteiros são versionados; os dados baixados e as séries sorteadas, não.
+estudos/**/*.pkl
+estudos/**/*_blocos/
+estudos/**/varre_*.html

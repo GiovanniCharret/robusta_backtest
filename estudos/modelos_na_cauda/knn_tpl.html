@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KNN e v3 na VALE3</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400&display=swap">
+<style>
+:root{--ground:#EEF2F1;--surface:#fff;--surface-2:#F6F9F8;--ink:#0F1719;--ink-2:#43514F;--ink-3:#66746F;--rule:#D6DEDB;--rule-forte:#B9C4C0;
+--knn:#1F7A6B;--knn-f:#E4F0ED;--v3:#966B14;--v3-f:#F6EEDC;--display:"Archivo","Helvetica Neue",Arial,sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#0E1417;--surface:#161E21;--surface-2:#1B2529;--ink:#E6ECEA;--ink-2:#A8B6B2;--ink-3:#8B9995;--rule:#25322F;--rule-forte:#43554F;--knn:#4FBFA8;--knn-f:#14302B;--v3:#D3A34A;--v3-f:#2E2617}}
+:root[data-theme="dark"]{--ground:#0E1417;--surface:#161E21;--surface-2:#1B2529;--ink:#E6ECEA;--ink-2:#A8B6B2;--ink-3:#8B9995;--rule:#25322F;--rule-forte:#43554F;--knn:#4FBFA8;--knn-f:#14302B;--v3:#D3A34A;--v3-f:#2E2617}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--display);font-weight:500;line-height:1.5}
+.env{max-width:1120px;margin:0 auto;padding:0 16px 64px}
+:focus-visible{outline:2px solid var(--knn);outline-offset:2px}
+header{padding:32px 0 18px;border-bottom:1px solid var(--rule-forte)}
+h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+h2{font-size:19px;margin:0 0 4px;text-wrap:balance} h3{font-size:14px;margin:18px 0 6px}
+.exp{font-family:var(--serif);font-weight:400;font-size:15.5px;color:var(--ink-2);max-width:68ch;margin:0 0 12px}
+.mono{font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+section{background:var(--surface);border:1px solid var(--rule);border-radius:3px;padding:20px;margin-top:20px}
+.barra{position:sticky;top:0;z-index:5;background:var(--ground);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px 20px;border-bottom:1px solid var(--rule)}
+.grupo{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.grupo>span{font-size:12px;color:var(--ink-3);margin-right:4px}
+button,select{font:500 13px var(--mono);color:var(--ink-2);background:var(--surface);border:1px solid var(--rule-forte);border-radius:2px;padding:5px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.rol{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px;min-width:100%}
+th,td{padding:5px 9px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:left} thead th{font-size:11.5px;color:var(--ink-3);font-weight:600;vertical-align:bottom}
+td{font-family:var(--mono);font-size:12.5px} .k{color:var(--knn)} .v{color:var(--v3)} tr.sel td{background:var(--surface-2);font-weight:700} tr.clic{cursor:pointer}
+.tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.mat{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;font-size:12px;align-items:center}
+.mat .c{padding:10px 6px;text-align:center;border:1px solid var(--rule);background:var(--surface-2)} .mat .c b{display:block;font:700 17px var(--mono)} .mat .cab{text-align:center;color:var(--ink-3)} .mat .lado{color:var(--ink-3);padding-right:6px}
+svg{display:block;width:100%} svg text{font:11px var(--mono);fill:var(--ink-3)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink-2);margin-top:6px}.leg i{display:inline-block;width:20px;height:4px;margin-right:6px;vertical-align:3px}
+.dica{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--surface);font:12px var(--mono);padding:6px 9px;border-radius:2px;max-width:280px}
+dl{display:grid;grid-template-columns:minmax(130px,auto) 1fr;gap:6px 16px;font-size:14px;margin:0}dt{font-weight:700}dd{margin:0;color:var(--ink-2);font-family:var(--serif);font-weight:400;font-size:15px}
+code{font-family:var(--mono);font-size:12.5px}
+@media(max-width:560px){dl{grid-template-columns:1fr}section{padding:14px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="env">
+<header><h1>KNN e v3 na VALE3</h1>
+<p class="exp">O mesmo afastamento da média, lido por duas regras nos mesmos dias de teste. O KNN (<i>k-nearest neighbors</i>, vizinhos mais próximos) olha os 5 dias do treino mais parecidos e diz "sobe" quando 3 ou mais subiram. A v3 diz "sobe" abaixo do corte de 2,5% ou de 5% do treino. As duas enfrentam as mesmas 500 séries sorteadas. A página traz os dados, sem conclusão.</p>
+<div class="mono" id="carimbo"></div></header>
+<div class="barra"><div class="grupo" id="bh"><span>horizonte</span></div><div class="grupo" id="bw"><span>média</span></div></div>
+
+<section><h2>1. As 18 combinações</h2><p class="exp">Clique numa linha para abrir a combinação nos quadros abaixo. Excesso é a precisão menos a taxa-base, em pontos. O valor-p é cru, sem correção.</p><div class="rol"><table id="t18"></table></div></section>
+<section><h2>2. Matrizes de confusão</h2><p class="exp" id="e2"></p><div class="tres" id="mats"></div><h3>Métricas</h3><div class="rol"><table id="tmet"></table></div></section>
+<section><h2>3. Valor-p contra as 500 séries</h2><p class="exp">As séries mantêm o tamanho de cada movimento da VALE3 e sorteiam a direção. Em cada uma, vizinhos e cortes são refeitos. Valor-p = (1 + séries iguais ou acima do real) ÷ (1 + séries medidas).</p><div class="rol"><table id="tp"></table></div><div class="tres" id="hists" style="margin-top:16px"></div><h3>Quanto cada regra fala</h3><div class="rol"><table id="tfala"></table></div></section>
+<section><h2>4. Curva CAP</h2><p class="exp">CAP é <i>cumulative accuracy profile</i>, perfil de acurácia acumulada. O KNN ordena pelos votos (de 5 a 0), e a v3, do mais afastado para baixo ao mais afastado para cima. Dias de nota igual entram em linha reta. A diagonal é ordenar sem informação.</p>
+<div style="display:flex;gap:8px 20px;flex-wrap:wrap"><div class="grupo" id="bz"><span>ver</span></div><div class="grupo" id="bf"><span>faixa do acaso</span></div></div>
+<svg id="gcap" role="img" aria-label="curvas CAP do KNN e da v3"></svg>
+<div class="leg"><span><i style="background:var(--knn)"></i>KNN</span><span><i style="background:var(--v3)"></i>v3</span><span><i style="background:var(--rule-forte);height:10px;vertical-align:0"></i>acaso, de 5% a 95%, na cor da regra</span><span><i style="background:var(--ink-3);height:2px"></i>diagonal</span></div>
+<h3>Pontos da curva</h3><div class="rol"><table id="tcap"></table></div></section>
+<section><h2>5. Por dentro do KNN</h2><div class="tres"><div><h3>Votos dos 5 vizinhos</h3><div class="rol"><table id="tvot"></table></div></div><div><h3>De quantos episódios vêm os 5 vizinhos</h3><p class="exp">Vizinhos a menos de um horizonte de distância entre si contam como um episódio.</p><div class="rol"><table id="tep"></table></div></div><div><h3>KNN cruzado com a v3 de 2,5%</h3><div class="rol"><table id="tcz"></table></div></div></div></section>
+<section><h2>6. As cinco divisões</h2><p class="exp">Cada divisão treina em tudo que veio antes, menos o embargo do tamanho do horizonte. Um traço é regra que não falou.</p><div class="rol"><table id="tdiv"></table></div></section>
+<section><h2>7. Dia a dia</h2><p class="exp">Todos os dias de teste da combinação. O retorno é o do horizonte escolhido.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><select id="fr" aria-label="regra"><option value="">todos os dias</option><option value="k">KNN disse sobe</option><option value="kn">KNN não disse</option><option value="2">v3 de 2,5% disse sobe</option><option value="5">v3 de 5% disse sobe</option><option value="k2">KNN e v3 de 2,5%</option></select><select id="fd" aria-label="divisão"></select><select id="fs" aria-label="resultado"><option value="">subiu ou não</option><option value="1">subiu</option><option value="0">não subiu</option></select><button id="pa">‹</button><span class="mono" id="pn" style="align-self:center"></span><button id="pp">›</button></div><div class="rol"><table id="tdia"></table></div></section>
+<section><h2>8. As 500 séries, uma a uma</h2><div style="display:flex;gap:8px;margin-bottom:10px"><button id="sa">‹</button><span class="mono" id="sn" style="align-self:center"></span><button id="sp">›</button></div><div class="rol"><table id="tser"></table></div></section>
+<section><h2>9. Definições</h2><dl>
+<dt>Afastamento</dt><dd>(fechamento ÷ média móvel − 1) ÷ desvio-padrão móvel de 252 pregões dessa distância. É a única entrada do KNN e da v3.</dd>
+<dt>Alvo</dt><dd>1 se o retorno em 20 ou 45 pregões é maior que zero; 0 caso contrário.</dd>
+<dt>Taxa-base</dt><dd>Fração dos dias de teste em que o papel subiu. É a mesma para as duas regras.</dd>
+<dt>Precisão</dt><dd>Verdadeiros positivos ÷ dias em que a regra disse "sobe" (<code>precision_score</code>).</dd>
+<dt>Cobertura</dt><dd>Verdadeiros positivos ÷ dias em que subiu (<code>recall_score</code>).</dd>
+<dt>Acurácia</dt><dd>Dias certos ÷ todos os dias (<code>accuracy_score</code>). Na v3, o silêncio conta como "não sobe".</dd>
+<dt>Razão da CAP</dt><dd>2 × <code>roc_auc_score</code> − 1. Zero é a diagonal; 1 é a ordem perfeita.</dd>
+<dt>Episódio</dt><dd>Dias em que a regra falou, separados por menos de um horizonte, contam como um caso.</dd>
+<dt>KNN</dt><dd><code>StandardScaler</code> no treino e <code>KNeighborsClassifier(n_neighbors=5, metric='minkowski', p=2)</code>, um por média, horizonte e divisão. Sem divisão aleatória.</dd>
+<dt>Último preço</dt><dd>O último pregão baixado pode estar incompleto, se o mercado ainda estava aberto na hora da geração. Ele só entra no retorno do último dia de teste de cada tabela.</dd>
+<dt>Registro</dt><dd><code>planning/PLAN.md</code>, seção "PRÉ-REGISTRO — KNN e v3 lado a lado, só a VALE3 (01/12/2026)".</dd></dl></section>
+</div>
+<div class="dica" id="dica" hidden></div>
+<script type="application/json" id="dados">{{DADOS}}</script>
+<script>
+const D=JSON.parse(document.getElementById('dados').textContent),$=i=>document.getElementById(i),vir=s=>String(s).replace('.',',');
+const pc=(v,c=1)=>v==null?'–':vir((100*v).toFixed(c))+'%',sg=(v,c=1)=>v==null?'–':(v>=0?'+':'−')+vir(Math.abs(100*v).toFixed(c)),nm=(v,c=3)=>v==null?'–':(v<0?'−':'')+vir(Math.abs(v).toFixed(c)),mil=n=>n.toLocaleString('pt-BR');
+const dt=n=>new Date(n*864e5).toISOString().slice(0,10).split('-').reverse().join('/'),ds=s=>s.split('-').reverse().join('/');
+const E={h:20,w:5,z:1,f:'ambas',pag:0,ser:0},PG=50,tab=()=>D.T[E.h+'_'+E.w],NR={knn:'KNN, 3 de 5',v25:'v3, 2,5%',v5:'v3, 5%'},CR={knn:'k',v25:'v',v5:'v'};
+const NM={knn_exc:'KNN: excesso de precisão',v25_exc:'v3 de 2,5%: excesso de precisão',v5_exc:'v3 de 5%: excesso de precisão',knn_raz:'KNN: razão da CAP',v3_raz:'v3: razão da CAP'},fm=(m,v,c)=>m.endsWith('raz')?nm(v,c||3):sg(v,c?c-1:1);
+const tb=(id,cab,lin)=>$(id).innerHTML='<thead><tr>'+cab.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>'+lin.join('')+'</tbody>',tr=(c,at='')=>`<tr ${at}>`+c.map(x=>`<td>${x}</td>`).join('')+'</tr>',cor=(c,x)=>`<span class="${c}">${x}</span>`;
+$('carimbo').textContent=`VALE3, preços de ${ds(D.inicio)} a ${ds(D.fim)}; ${D.n_sim} séries, sementes ${D.semente} a ${D.semente+D.n_sim-1}; gerado em ${D.gerado}`;
+const bot=(id,ops,k)=>ops.forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{E[k]=v;E.pag=E.ser=0;tudo()};b.dataset.k=k;b.dataset.v=v;$(id).append(b)});
+bot('bh',D.horizontes.map(h=>[h,h+' pregões']),'h');bot('bw',D.janelas.map(w=>[w,w]),'w');bot('bz',[[1,'tudo'],[.1,'primeiros 10%']],'z');bot('bf',[['ambas','as duas'],['knn','KNN'],['v3','v3'],['nenhuma','nenhuma']],'f');
+$('fd').innerHTML='<option value="">todas as divisões</option>'+tab().divs.map((x,i)=>`<option value="${x.div}">${x.inicio.slice(0,4)} a ${+x.fim.slice(0,4)-1}</option>`).join('');
+for(const i of ['fr','fd','fs'])$(i).onchange=()=>{E.pag=0;dia()};$('pa').onclick=()=>{E.pag--;dia()};$('pp').onclick=()=>{E.pag++;dia()};$('sa').onclick=()=>{E.ser--;ser()};$('sp').onclick=()=>{E.ser++;ser()};
+function q1(){tb('t18',['pregões / média','dias','taxa-base',...['KNN fala','KNN precisão','excesso','valor-p','razão CAP','valor-p'].map(x=>cor('k',x)),...['v3 2,5% fala','precisão','excesso','valor-p','v3 5% fala','precisão','excesso','valor-p','razão CAP','valor-p'].map(x=>cor('v',x))],Object.keys(D.T).map(k=>{const t=D.T[k],r=t.regras,p=t.p,f=x=>mil(x.vp+x.fp);const[h,w]=k.split('_');return tr([`${h} / ${w}`,mil(t.dias),pc(t.base),f(r.knn),pc(r.knn.precisao),sg(p.knn_exc.obs),nm(p.knn_exc.p),nm(p.knn_raz.obs),nm(p.knn_raz.p),f(r.v25),pc(r.v25.precisao),sg(p.v25_exc.obs),nm(p.v25_exc.p),f(r.v5),pc(r.v5.precisao),sg(p.v5_exc.obs),nm(p.v5_exc.p),nm(p.v3_raz.obs),nm(p.v3_raz.p)],`class="clic ${+h===E.h&&+w===E.w?'sel':''}" tabindex="0" data-h="${h}" data-w="${w}"`)}));
+ $('t18').querySelectorAll('tr.clic').forEach(x=>{x.onclick=()=>{E.h=+x.dataset.h;E.w=+x.dataset.w;E.pag=E.ser=0;tudo()};x.onkeydown=e=>{if(e.key==='Enter')x.onclick()}})}
+function q2(){const t=tab(),c=(n,r)=>`<div class="c"><b>${mil(n)}</b>${r}</div>`;$('e2').textContent=`Média de ${E.w}, ${E.h} pregões: ${mil(t.dias)} dias de teste, dos quais ${mil(Math.round(t.dias*t.base))} subiram (${pc(t.base)}).`;
+ $('mats').innerHTML=Object.keys(NR).map(n=>{const r=t.regras[n];return `<div><h3 class="${CR[n]}">${NR[n]}</h3><div class="mat"><div></div><div class="cab">não disse "sobe"</div><div class="cab">disse "sobe"</div><div class="lado">não subiu</div>${c(r.vn,'verdadeiro negativo')}${c(r.fp,'falso positivo')}<div class="lado">subiu</div>${c(r.fn,'falso negativo')}${c(r.vp,'verdadeiro positivo')}</div></div>`}).join('');
+ tb('tmet',['regra','dias falados','fração dos dias','episódios','precisão','taxa-base','excesso','cobertura','acurácia'],[...Object.keys(NR).map(n=>{const r=t.regras[n],f=r.vp+r.fp;return tr([cor(CR[n],NR[n]),mil(f),pc(f/t.dias),r.episodios,pc(r.precisao),pc(t.base),r.precisao==null?'–':sg(r.precisao-t.base),pc(r.cobertura),pc(r.acuracia)])}),tr(['dizer "sobe" todo dia',mil(t.dias),'100,0%','–',pc(t.base),pc(t.base),'+0,0','100,0%',pc(t.base)])])}
+function q3(){const t=tab();tb('tp',['medida','real','média das séries','desvio-padrão','percentil 5','percentil 95','séries iguais ou acima','séries medidas','valor-p'],Object.keys(NM).map(m=>{const p=t.p[m];return tr([cor(m[0],NM[m]),...['obs','media','dp','p5','p95'].map(x=>x==='dp'&&!m.endsWith('raz')?vir((100*p.dp).toFixed(1)):fm(m,p[x])),p.iguais,p.n,nm(p.p)])}));
+ $('hists').innerHTML=Object.keys(NM).map(m=>`<div><h3 class="${m[0]}">${NM[m]}</h3><svg data-m="${m}" height="150" viewBox="0 0 320 150" role="img" aria-label="distribuição das séries: ${NM[m]}"></svg></div>`).join('');
+ $('hists').querySelectorAll('svg').forEach(s=>{const m=s.dataset.m,p=t.p[m],a=t.sim[m].filter(v=>v!=null);let lo=Math.min(...a,p.obs??0),hi=Math.max(...a,p.obs??0);const N=30,c=Array(N).fill(0),st=(hi-lo)/N||1;a.forEach(v=>c[Math.min(N-1,Math.floor((v-lo)/st))]++);const mx=Math.max(...c),X=v=>12+(v-lo)/(hi-lo||1)*296;
+  let o=c.map((n,i)=>`<rect x="${12+i*296/N+.5}" y="${120-n/mx*100}" width="${296/N-1}" height="${n/mx*100}" fill="var(--rule-forte)" data-t="${n} séries de ${fm(m,lo+i*st)} a ${fm(m,lo+(i+1)*st)}"/>`).join('');
+  o+=`<line x1="12" x2="308" y1="120" y2="120" stroke="var(--rule-forte)"/><text x="12" y="136">${fm(m,lo)}</text><text x="308" y="136" text-anchor="end">${fm(m,hi)}</text>`;
+  if(p.obs!=null){const x=X(p.obs);o+=`<line x1="${x}" x2="${x}" y1="14" y2="120" stroke="var(--${m[0]==='k'?'knn':'v3'})" stroke-width="2.5"/><text x="${Math.min(268,Math.max(52,x))}" y="11" text-anchor="middle" style="fill:var(--ink)">real ${fm(m,p.obs)}</text>`}s.innerHTML=o});
+ const r=t.regras,f=x=>(x.vp+x.fp)/t.dias;tb('tfala',['','VALE3','média das séries'],[tr(['taxa-base',pc(t.base),pc(t.fala_sim.base)]),tr([cor('k','KNN diz "sobe"'),pc(f(r.knn)),pc(t.fala_sim.fala_knn)]),tr([cor('v','v3 de 2,5% diz "sobe"'),pc(f(r.v25)),pc(t.fala_sim.fala_v25)]),tr([cor('v','v3 de 5% diz "sobe"'),pc(f(r.v5)),pc(t.fala_sim.fala_v5)])])}
+function q4(){const t=tab(),s=$('gcap'),W=s.clientWidth,H=Math.min(460,Math.max(280,W*.5)),ml=46,mr=12,mt=12,mb=46,k=D.grade.map((_,i)=>i).filter(i=>D.grade[i]<=E.z+1e-9),Y=E.z===1?1:Math.ceil(20*Math.max(...k.map(i=>Math.max(t.cap_knn[i],t.cap_v3[i],t.band_knn[2][i],t.band_v3[2][i]))))/20;
+ const x=v=>ml+v/E.z*(W-ml-mr),y=v=>H-mb-v/Y*(H-mt-mb),ln=a=>k.map((i,j)=>(j?'L':'M')+x(D.grade[i]).toFixed(1)+' '+y(a[i]).toFixed(1)).join('');s.setAttribute('height',H);let o='';
+ for(let i=0;i<=5;i++){o+=`<line x1="${ml}" x2="${W-mr}" y1="${y(Y*i/5)}" y2="${y(Y*i/5)}" stroke="var(--rule)"/><text x="${ml-6}" y="${y(Y*i/5)+4}" text-anchor="end">${pc(Y*i/5,0)}</text><text x="${x(E.z*i/5)}" y="${H-mb+18}" text-anchor="${i===5?'end':'middle'}">${pc(E.z*i/5,0)}</text>`}
+ o+=`<text x="${ml}" y="${H-6}">fração dos dias, na ordem de cada regra; vertical: fração das altas</text>`;
+ for(const[n,c]of[['knn','--knn'],['v3','--v3']])if(E.f==='ambas'||E.f===n){const b=t['band_'+n];o+=`<path d="${ln(b[2])}${k.slice().reverse().map(i=>'L'+x(D.grade[i]).toFixed(1)+' '+y(b[0][i]).toFixed(1)).join('')}Z" fill="var(${c})" opacity=".16"/>`}
+ o+=`<line x1="${x(0)}" y1="${y(0)}" x2="${x(E.z)}" y2="${y(E.z)}" stroke="var(--ink-3)" stroke-dasharray="5 4"/><path d="${ln(t.cap_v3)}" fill="none" stroke="var(--v3)" stroke-width="2"/><path d="${ln(t.cap_knn)}" fill="none" stroke="var(--knn)" stroke-width="2"/><line id="cx" y1="${mt}" y2="${H-mb}" stroke="var(--ink-3)" visibility="hidden"/>`;s.innerHTML=o;
+ s.onmousemove=e=>{const g=(e.clientX-s.getBoundingClientRect().left-ml)/(W-ml-mr)*E.z;if(g<0||g>E.z)return s.onmouseleave();const i=k.reduce((a,b)=>Math.abs(D.grade[b]-g)<Math.abs(D.grade[a]-g)?b:a);$('cx').setAttribute('x1',x(D.grade[i]));$('cx').setAttribute('x2',x(D.grade[i]));$('cx').setAttribute('visibility','visible');dica(e,`${pc(D.grade[i])} dos dias<br>KNN: ${pc(t.cap_knn[i])}<br>v3: ${pc(t.cap_v3[i])}`)};s.onmouseleave=()=>{$('cx')?.setAttribute('visibility','hidden');$('dica').hidden=true};
+ const pts=[.005,.01,.025,.05,.1,.2,.3,.4,.5,.6,.7,.8,.9].map(g=>D.grade.findIndex(v=>Math.abs(v-g)<1e-9));
+ tb('tcap',['dias','KNN','acaso 5%','acaso mediana','acaso 95%','v3','acaso 5%','acaso mediana','acaso 95%'],pts.map(i=>tr([pc(D.grade[i]),cor('k',pc(t.cap_knn[i])),...t.band_knn.map(b=>pc(b[i])),cor('v',pc(t.cap_v3[i])),...t.band_v3.map(b=>pc(b[i]))])))}
+function q5(){const t=tab();tb('tvot',['votos','dias','subiu','frequência','retorno médio'],t.votos.map(v=>tr([v.v,mil(v.dias),mil(v.sobe),v.dias?pc(v.sobe/v.dias):'–',v.ret==null?'–':sg(v.ret)+'%'])));tb('tep',['episódios','dias','fração'],t.epviz.map((n,i)=>tr([i+1,mil(n),pc(n/t.dias)])));tb('tcz',['KNN','v3 de 2,5%','dias','subiu','frequência'],t.cruz.map(c=>tr([c.knn?'sobe':'calado',c.v25?'sobe':'calada',mil(c.dias),mil(c.sobe),c.dias?pc(c.sobe/c.dias):'–'])))}
+function q6(){const t=tab();tb('tdiv',['divisão','treino de','treino até','dias de treino','alta no treino','corte 2,5%','corte 5%','dias de teste','taxa-base',...Object.keys(NR).flatMap(n=>['fala','precisão','verdadeiro positivo','falso positivo','falso negativo','verdadeiro negativo','episódios'].map(x=>cor(CR[n],NR[n]+'<br>'+x)))],t.divs.map(x=>tr([x.inicio.slice(0,4)+' a '+(+x.fim.slice(0,4)-1),ds(x.treino_de),ds(x.treino_ate),mil(x.treino),pc(x.base_treino),nm(x.cortes[0],2),nm(x.cortes[1],2),mil(x.dias),pc(x.base),...Object.keys(NR).flatMap(n=>{const r=x.regras[n];return[mil(r.vp+r.fp),pc(r.precisao),r.vp,r.fp,r.fn,r.vn,r.episodios]})])))}
+function dia(){const d=tab().d,fr=$('fr').value,fd=$('fd').value,fs=$('fs').value,ix=[];for(let i=0;i<d.t.length;i++){const k=+d.v[i]>=3,q=+d.q[i];if(fr==='k'&&!k||fr==='kn'&&k||fr==='2'&&q<2||fr==='5'&&q<1||fr==='k2'&&!(k&&q>1)||fd!==''&&d.i[i]!==fd||fs!==''&&d.s[i]!==fs)continue;ix.push(i)}
+ const mx=Math.max(0,Math.ceil(ix.length/PG)-1);E.pag=Math.min(mx,Math.max(0,E.pag));$('pn').textContent=`${mil(ix.length)} dias; página ${E.pag+1} de ${mx+1}`;
+ tb('tdia',['data','divisão','afastamento','percentil no treino','votos','episódios dos vizinhos','KNN','v3 2,5%','v3 5%',`retorno em ${E.h}`,'subiu'],ix.slice(E.pag*PG,E.pag*PG+PG).map(i=>tr([dt(d.t[i]),D.T[E.h+'_'+E.w].divs.find(x=>x.div==d.i[i]).inicio.slice(0,4),nm(d.z[i],2),vir(d.n[i].toFixed(1))+'%',d.v[i],d.e[i],+d.v[i]>=3?cor('k','sobe'):'–',d.q[i]==='2'?cor('v','sobe'):'–',d.q[i]!=='0'?cor('v','sobe'):'–',sg(d.r[i]/100)+'%',d.s[i]==='1'?'sim':'não'])))}
+function ser(){const t=tab(),n=t.sim.knn_exc.length,mx=Math.ceil(n/PG)-1;E.ser=Math.min(mx,Math.max(0,E.ser));$('sn').textContent=`página ${E.ser+1} de ${mx+1}`;const M=Object.keys(NM);tb('tser',['semente',...M.map(m=>cor(m[0],NM[m]))],[tr(['VALE3 real',...M.map(m=>fm(m,t.p[m].obs))],'class="sel"'),...Array.from({length:Math.min(PG,n-E.ser*PG)},(_,j)=>j+E.ser*PG).map(i=>tr([n===D.n_sim?D.semente+i:i+1,...M.map(m=>fm(m,t.sim[m][i]))]))])}
+function dica(e,h){const d=$('dica');d.innerHTML=h;d.hidden=false;d.style.left=Math.min(innerWidth-190,e.clientX+14)+'px';d.style.top=(e.clientY+14)+'px'}
+$('hists').onmousemove=e=>{const t=e.target.dataset?.t;if(t)dica(e,t);else $('dica').hidden=true};$('hists').onmouseleave=()=>$('dica').hidden=true;
+function tudo(){document.querySelectorAll('button[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(E[b.dataset.k])===b.dataset.v));q1();q2();q3();q4();q5();q6();dia();ser()}
+tudo();addEventListener('resize',q4);
+</script>
+</body>
+</html>

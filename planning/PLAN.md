@@ -7,7 +7,7 @@
 ## ✅ STATUS (atualizado 2026-11-30): Tasks 1–13 + experimentos + quatro páginas (v1, v3, v4 em observação, método) + linha da proteção
 
 **Todas as 13 tasks abaixo estão implementadas, testadas e commitadas** (branch `feat/mma-ml`,
-depois mesclada em `main`; **97 testes verdes** hoje, offline, depois da faxina de 30/11/2026; eram 135). As caixas `- [ ]` no corpo das tasks são
+depois mesclada em `main`; **116 testes verdes** hoje, offline, depois da faxina de 30/11/2026 (eram 135, ficaram 97) e do painel de classificação). As caixas `- [ ]` no corpo das tasks são
 o **registro histórico do build** (todas feitas) — não relê-las como pendências. O que mudou em
 relação ao plano original e o que veio depois está resumido nesta seção; ela é a fonte de verdade
 do estado atual.
@@ -79,6 +79,350 @@ Testes: 135 → 97; 35 eram dos módulos retirados e três, das funções retira
 ficou, sem a parte que media com `evaluate`. **As menções a esses arquivos no resto
 deste documento são registro histórico** e ficaram como estavam. Os números do achado Q (teste de permutação) só se refazem
 depois de recuperar `permutacao.py`.
+
+### 📌 PRÉ-REGISTRO — métricas de classificação sobre as regras da v1 e da v3, exemplo com a VALE3 (30/11/2026)
+
+**Escrito ANTES de rodar.** Pedido do usuário, que estuda `scikit-learn`: ler as regras que **já
+existem** como classificadores (matriz de confusão, acurácia, curva CAP — *cumulative accuracy
+profile*, perfil de acurácia acumulada — e `r2_score`). É **descrição, não teste**: nada muda na v1
+nem na v3, e nenhuma janela é escolhida pelo resultado. Primeiro só a **VALE3**, numa página de
+exemplo da v3 para o usuário avaliar; os roteiros vêm depois, se ele aprovar.
+
+**Desenho.** O da v3, sem mudança: nove janelas, 20 e 45 pregões, cortes de 2,5% e 5% do treino de cada
+divisão, embargo igual ao horizonte, contagem por dia. A regra prevê "sobe" nos dias abaixo do corte
+e "não sobe" nos demais. A nota da CAP é o **percentil do dia no treino da própria divisão**. O
+`r2_score` usa a regra como regressor de dois valores: o retorno médio do treino abaixo e acima do
+corte. **Placebo:** 500 séries que mantêm o tamanho do movimento de cada dia e sorteiam a direção, com
+cortes refeitos; aparece como faixa de 5% a 95%, **sem valor-p e sem veredito**.
+
+**PREVISÃO DO ASSISTENTE:** acurácia abaixo de "sempre sobe" em todas as 36 leituras; `r2_score` entre
+−0,05 e +0,02; a CAP quase na diagonal, com algum ganho só no começo; a maioria das leituras dentro
+da faixa do placebo.
+
+**Ordem combinada com o usuário (30/11/2026):** 1) este exemplo; 2) os indicadores; 3) os sete modelos
+de `minhas_notas/ML_classification_templates` (frente nova, com pré-registro próprio). A coluna
+"gráficos" já existiu na v3 (11 a 23/11/2026) e saiu por excesso de detalhe.
+
+### 📊 RESULTADO — métricas de classificação, exemplo com a VALE3 (30/11/2026)
+
+**Rodado depois do registro acima**, 500 séries, pregões até 30/11/2026. Página em
+`planning/html/exemplo_painel_v3_VALE3.html`; roteiros de rascunho fora do pacote. As 36 leituras batem
+com `mede_faixa_extrema` (mesma frequência, dias e taxa-base).
+
+- **Acurácia:** de 45,7% a 48,4%, abaixo de "sempre sobe" (53,4% e 54,7%) nas 36.
+- **`r2_score`:** de −0,051 a −0,006.
+- **Curva CAP inteira:** dentro da faixa do acaso nas 18 tabelas.
+- **Excesso de frequência contra a faixa do acaso:** 31 das 36 leituras dentro. Acima, só em 20 pregões:
+  médias de 5, 10, 20 e 30 no corte de 2,5%, e de 30 no de 5%. Em 45 pregões, nenhuma. São médias
+  vizinhas que repetem os mesmos dias, sem correção: **descrição de um papel, não indício**.
+
+**A previsão do assistente** acertou a acurácia, a CAP e a maioria dentro da faixa, e errou por pouco o
+mínimo do `r2_score` (−0,051, contra −0,05).
+
+**Decisão do usuário (30/11/2026):** ficam quatro painéis — as nove médias contra o acaso, a matriz de
+confusão, as métricas com a régua e a curva CAP. Saem a época por época, o `r2_score`, as 18 tabelas, o
+"como ler" e a linha ilustrativa da coluna. A coluna "painel" entra na v3, antes de "dados" (resposta A).
+
+**Implementado (30/11/2026):** aqui, `painel_classificacao.py` (15 testes, 97 → 112) mede e exporta um
+arquivo por papel para `estudo/painel/` do repositório irmão. Lá, `painel.py` e `template_painel.html`
+gravam a página só dos destaques do dia, e a tabela da v3 ganha a coluna; a v4 fica sem. A regra da
+v3 não mudou.
+
+**Só os destaques do dia (pedido do usuário, 30/11/2026):** medir os 82 papéis leva mais de uma hora,
+porque cada um é medido 501 vezes (uma com preços reais e 500 sorteadas). O padrão passou a ser medir só
+os destaques, lidos de `saida/estado.json` da publicação; `--todos` mede a lista. Testes: 112 → 116.
+
+**A medida passa para o GitHub (decisão do usuário, 30/11/2026).** Os preços da tela eram do dia, mas a
+régua da v3 (cortes e frequências) estava parada em **19/10/2026**, porque só o laboratório a media e
+nada avisava. A publicação passa a baixar este repositório num commit fixado (`LAB_COMMIT`, no
+`publicar.yml` de lá), medir a régua da v3 e o painel dos destaques todo dia, e mostrar "régua medida em".
+Se a medida falhar ou perder mais de 5% dos papéis (`confere_regua.py`), vale a régua do repositório. A
+regra da v3 não muda. **Para a fase de observação:** até a primeira publicação com o fluxo novo, os
+destaques vêm da régua de 19/10; dali em diante, da régua do dia. São dois períodos, e não se somam sem
+dizer. Simulado em 30/11: 8 papéis na faixa viram 6, e os destaques passam de VULC3 e POMO4 para só
+VULC3. Régua da v4 (04/11) e amplitude (26/11) ficam como estão, por decisão pendente.
+
+**Próximo passo combinado:** os sete modelos, com pré-registro próprio.
+
+### 📌 PRÉ-REGISTRO — sete modelos sobre as flags de 2,5%, contra a v3 (01/12/2026)
+
+**Escrito ANTES de abrir os dados reais** (antes só se mediu o tempo, numa série sorteada). Pedido do
+usuário: comparar os sete modelos de `minhas_notas/ML_classification_templates` com a v3, usando a
+**flag do percentil de 2,5%** como variável independente e **"não perdeu dinheiro"** (retorno em 45
+pregões acima de zero) como variável dependente. A árvore de 24/11/2026 (pré-registro "a árvore de
+decisão sobre os papéis padronizados, contra a v3") usou outra coisa: o **afastamento contínuo** de
+uma média por vez, em que ela mesma escolhia o corte. Com a flag, é a primeira vez.
+
+**Desenho.**
+- **Papéis e divisões:** os do teste de 24/11 (70 com mais história, cinco divisões, treino acumulado
+  e empilhado, embargo de 45, cada papel dividido antes de empilhar). Preços até 30/11/2026. Só entram
+  dias com as nove médias medidas, para todos os modelos e a v3 lerem os mesmos dias.
+- **Variáveis:** (A) **uma flag**, uma média por vez; (B) **as nove flags juntas**, o teste principal.
+  A flag é 1 quando o afastamento fica abaixo do corte de 2,5% do treino do próprio papel.
+- **Modelos, com os parâmetros dos notebooks:** regressão logística, vizinhos mais próximos (5, com os
+  empatados entrando todos, porque dias de mesma flag são idênticos), máquina de vetores de suporte
+  linear e de núcleo radial, Bayes ingênuo gaussiano, árvore por entropia sem limite, floresta de dez
+  árvores por entropia. Padronização pelo treino. Dias de mesmo padrão são agrupados com peso, o que
+  dá o ajuste exato (conferido contra o `scikit-learn` linha a linha em dados sorteados; a floresta
+  sorteia dias com reposição, com números sorteados próprios).
+- **Divisão aleatória dos notebooks (`train_test_split`): não usada**, porque põe no treino dias
+  vizinhos dos de teste, com retornos sobrepostos.
+
+**Leituras.**
+1. **A previsão do modelo** (`predict`): matriz de confusão, acurácia, precisão e cobertura, contra
+   "sempre sobe" e contra a v3. Descrição.
+2. **O sinal do modelo**, para comparar falando tão pouco quanto a v3: os padrões de maior nota no
+   treino até cobrir 2,5% dos dias de treino. Excesso de frequência por dia sobre a taxa-base do papel,
+   peso igual por papel (mínimo de 5 dias). A v3 é a média das nove médias, como em 24/11.
+
+**Placebo:** 200 simulações, uma moeda por data para os 70 papéis, com cortes, flags e modelos refeitos.
+
+**Testes (sete):** a diferença entre o sinal de cada modelo e a v3, contra o placebo. **Um modelo
+melhora a v3 só se** a diferença for positiva e o valor-p, corrigido por Holm entre os sete, ficar
+abaixo de 5%. Fora disso, "não melhora". A flag única (A) é descrição: com uma variável de dois valores,
+todo modelo só pode dar duas respostas.
+
+**PREVISÃO DO ASSISTENTE:** em A, quase todos os modelos dizem "sobe" nos dois grupos, porque as duas
+frequências passam de 50%; a acurácia será a de "sempre sobe". Em B, o `predict` quase não se afasta de
+"sempre sobe", e as máquinas de vetores de suporte são as mais próximas dele. O sinal da árvore, dos
+vizinhos e da floresta será parecido entre si (escolhem padrões raros) e abaixo da v3; o da logística
+e o do Bayes, perto da v3. Nenhum melhora a v3.
+
+### 📊 RESULTADO — sete modelos sobre as flags de 2,5%, contra a v3 (01/12/2026)
+
+**Rodado depois do registro acima**, com as 200 simulações. Planilha em
+`src/output/sete_modelos_resultado.xlsx`; roteiro de rascunho `sete.py`, fora do pacote.
+
+| sinal (nove flags, 45 pregões) | excesso | placebo médio | menos a v3 | placebo da diferença (média / 95%) | valor-p | com Holm |
+|---|---|---|---|---|---|---|
+| v3 (média das nove) | +6,7 | +1,0 | — | — | — | — |
+| regressão logística | +13,8 | +4,6 | +7,8 | +3,8 / +9,8 | 0,13 | 0,66 |
+| vizinhos mais próximos | +13,1 | +3,6 | +7,1 | +2,7 / +9,5 | 0,085 | 0,59 |
+| floresta | +13,1 | +3,7 | +6,9 | +2,9 / +9,4 | 0,11 | 0,66 |
+| árvore | +12,8 | +3,7 | +6,8 | +2,8 / +9,4 | 0,11 | 0,66 |
+| Bayes ingênuo | +11,8 | +3,2 | +5,2 | +2,4 / +9,9 | 0,17 | 0,66 |
+| máquina de vetores linear | +8,7 | +0,7 | +1,9 | −0,2 / +8,7 | 0,25 | 0,66 |
+| máquina de vetores radial | −0,1 | +0,3 | −6,9 | −0,6 / +6,4 | 0,93 | 0,93 |
+
+**Veredito: nenhum dos sete melhora a v3.** Seis diferenças são positivas, mas em preços sem memória os
+modelos também superam a v3 (perto de +3 pontos em cinco deles), e nenhuma passa de 5%, nem sem correção.
+
+- **A flag única não distingue modelos.** Nos 45 casos (nove médias × cinco divisões), a alta passa de
+  57% no treino dentro **e** fora da faixa; os sete dizem "sobe" nos dois grupos, com uma exceção (Bayes).
+- **A previsão (`predict`) com nove flags** vira "sempre sobe" em seis modelos (acurácia de 55,3% a 55,4%,
+  contra 55,4%). O Bayes é o oposto: calado em 91% dos dias, com precisão de 58,3%, contra 57,8% da v3
+  em pelo menos uma média.
+- **O que o sinal aprendeu:** quase sempre exige a flag da média de **200** (83% a 100% dos dias marcados
+  pela logística). Juntando os dias, sem peso por papel, a precisão do sinal é de 59,8% a 62,4% (seis
+  modelos; a radial, 56,3%, porque numa divisão marcou 95% do treino), contra 60,0% da v3 na média de 200
+  e 62,7% na de 90.
+- **Valor-p contra o acaso, sem comparar com a v3 (secundário, pedido do usuário em 01/12):** linear 0,005;
+  vizinhos, árvore e floresta 0,010; logística 0,020; Bayes 0,030; radial 0,63; v3 0,090.
+- **Secundário, sem registro:** contra o placebo, o sinal sozinho dá valor-p de 0,005 (linear) a 0,03
+  (Bayes) em seis modelos, e a v3, 0,09. São lidos depois de ver os dados; não são achado.
+- **A previsão do assistente** acertou a flag única, o "sempre sobe" (menos no Bayes) e o veredito. Errou o
+  sinal: previu árvore, vizinhos e floresta abaixo da v3, e vieram acima; e previu que as duas
+  máquinas de vetores seriam as mais próximas de "sempre sobe" (só a linear foi).
+
+### 📌 PRÉ-REGISTRO — KNN e v3 lado a lado, só a VALE3 (01/12/2026)
+
+**Escrito ANTES de rodar.** Pedido do usuário, para estudo de aprendizado de máquina: o KNN (*k-nearest
+neighbors*, vizinhos mais próximos) com a VALE3, sem subtrair a v3 e sem síntese. É **estudo, não
+teste**: o KNN foi escolhido depois de ver os sete modelos (seção "RESULTADO — sete modelos sobre as
+flags de 2,5%"), e a VALE3 está entre aqueles 70 papéis. Não há veredito nem correção.
+
+**Desenho (respostas do usuário: 1A, 3 de 5, 3A).**
+- **Entrada:** o afastamento normalizado da v3, uma média por vez; nove médias × 20 e 45 pregões, 18
+  tabelas. **Alvo:** retorno acima de zero. Preços do período `max`, baixados em 01/12/2026.
+- **KNN:** k = 5, como no notebook; padronização pelo treino. Diz "sobe" com 3 dos 5 vizinhos ou mais.
+- **v3:** cortes de 2,5% e 5% do treino. As duas regras leem os **mesmos dias de teste**, com a mesma
+  taxa-base; cinco divisões por data, treino acumulado, embargo igual ao horizonte.
+- **Acaso:** as mesmas 500 séries para as duas (`sorteia_direcao`, sementes 31000 a 31499), com cortes e
+  vizinhos refeitos. Valor-p de um lado, (1 + séries iguais ou acima) ÷ (1 + séries medidas).
+- **Medidas:** matriz de confusão, precisão, cobertura, acurácia, curva CAP e valor-p do excesso de
+  precisão sobre a taxa-base e da razão da CAP. Na CAP, dias de nota igual entram em linha reta.
+- **Saída:** `planning/html/knn_v3_VALE3.html`, com todos os dados, por divisão e dia a dia.
+
+**PREVISÃO DO ASSISTENTE:** o KNN fala em 50% a 65% dos dias, com precisão a menos de 3 pontos da
+taxa-base na maioria das 18 tabelas, razão da CAP entre −0,05 e +0,08 e valor-p acima de 0,10 na
+maioria. Os 5 vizinhos vêm de 3 ou mais episódios na mediana, porque são dias próximos em
+afastamento, e não em data.
+
+### 📊 DADOS — KNN e v3 lado a lado, só a VALE3 (01/12/2026)
+
+**Rodado depois do registro acima**, 500 séries. Sem síntese, a pedido do usuário: todos os números estão em
+`planning/html/knn_v3_VALE3.html` (roteiro de rascunho `knn_vale.py`, fora do pacote). Conferência: as
+previsões do KNN são iguais às do `scikit-learn` nas 18 tabelas e cinco divisões, e as 36 leituras da v3
+batem com `mede_faixa_extrema`. Pregões de 07/01/2000 a 01/12/2026 (o último pode estar incompleto).
+
+**A previsão do assistente** errou quanto o KNN fala (66% a 75% dos dias, contra 50% a 65%) e acertou a
+precisão (a menos de 1 ponto da taxa-base nas 18), a razão da CAP (de −0,040 a +0,032), os valores-p acima de
+0,10 (nas 18, nas duas medidas) e os episódios dos vizinhos (mediana 4 ou 5).
+
+### 📌 PRÉ-REGISTRO — KNN e v3 na VALE3 com o mesmo X filtrado (01/12/2026)
+
+**Escrito ANTES de rodar.** Pedido do usuário: na rodada anterior (seção "DADOS — KNN e v3 lado a lado, só
+a VALE3") o KNN lia todos os dias e a v3 só a cauda. Agora as duas leem **os mesmos dias**.
+
+**O que muda.** Em cada média, horizonte, divisão e corte (2,5% e 5% do treino), o X fica só com os dias
+abaixo do corte, **no treino e no teste**. O KNN (k = 5, "sobe" com 3 de 5) treina e responde só neles. São
+36 tabelas. O resto é igual: alvo, cinco divisões, embargo e as mesmas 500 séries (sementes 31000 a
+31499), com cortes e vizinhos refeitos. Preços até 30/11/2026, para não usar o pregão incompleto de 01/12.
+
+**Consequência do filtro.** Dentro da cauda a v3 diz "sobe" em todos os dias: a precisão dela é a taxa-base
+da cauda, e os falsos e os verdadeiros negativos são zero por construção. O KNN só pode escolher parte
+desses dias. Por isso há duas bases: a **da cauda** (a da v3) e a **de todos os dias** de teste.
+
+**Medidas:** precisão do KNN menos a da v3, nos mesmos dias; excesso de cada regra sobre a taxa-base de todos
+os dias; razão da CAP dentro da cauda (KNN pelos votos, v3 pela profundidade); matrizes, curvas e valores-p
+crus, de um lado. Estudo, sem veredito e sem correção.
+
+**PREVISÃO DO ASSISTENTE:** o KNN fala em 70% a 95% dos dias da cauda; a precisão dele menos a da v3 fica
+entre −5 e +5 pontos na maioria das 36; valores-p dessa diferença acima de 0,10 na maioria; a razão da
+CAP do KNN dentro da cauda, entre −0,2 e +0,2.
+
+### 📊 DADOS — KNN e v3 na VALE3 com o mesmo X filtrado (01/12/2026)
+
+**Rodado depois do registro acima**, 500 séries, preços até 30/11/2026. Sem síntese: os números das 36 tabelas
+estão em `planning/html/knn_v3_VALE3_mesmo_x.html` (roteiro de rascunho `knn_cauda.py`, fora do pacote).
+Conferência: previsões do KNN iguais às do `scikit-learn`; as 36 leituras da v3 batem com
+`mede_faixa_extrema`.
+
+**A previsão do assistente** acertou quanto o KNN fala (73% a 98% da cauda, contra 70% a 95%), salvo em
+três tabelas acima de 95%; a diferença para a v3 (de −3,9 a +3,3 pontos, as 36 dentro de ±5); os valores-p da
+diferença acima de 0,10 (as 36; o menor é 0,110); e a razão da CAP do KNN (de −0,18 a +0,18).
+
+### 📌 PRÉ-REGISTRO — KNN na cauda, cinco papéis, nove distâncias juntas (01/12/2026)
+
+**Escrito ANTES de rodar.** Continuação do estudo de aprendizado de máquina na cauda (seção "DADOS — KNN e v3
+na VALE3 com o mesmo X filtrado"). Decisões do usuário: cinco papéis de segmentos diferentes, as nove
+distâncias juntas, só o KNN por enquanto e **prova final trancada**.
+
+**🔒 A trava.** O refinamento usa só preços **até 31/12/2021** (os arquivos são cortados antes de qualquer
+conta, então nenhum retorno passa dessa data). O período de **2022 a 2026 só será aberto uma vez**, quando o
+usuário escolher um modelo, com registro próprio. Ressalva: nos sete modelos e na VALE3 isolada, 2022 a 2026
+já foi visto; nos outros quatro papéis, nunca um a um.
+
+**Papéis:** VALE3, PETR4, BBDC3, LREN3 e KLBN11. O usuário mandou trocar a SUZB3 pela KLBN4; a KLBN4 não passa
+na peneira de liquidez com treino utilizável, e entra a **KLBN11**, a unit da mesma empresa, que só tem
+teste em 2018 a 2021. Escolha do assistente, a confirmar.
+
+**Desenho.**
+- **Divisões:** 2006, 2010, 2014 e 2018 (quatro anos cada), treino acumulado, embargo igual ao horizonte,
+  cada papel dividido antes de empilhar, peneira por divisão.
+- **X:** os nove afastamentos normalizados do dia. O dia entra quando **pelo menos uma** das nove médias está
+  abaixo do corte (2,5% ou 5%) do treino do próprio papel; filtro igual no treino e no teste.
+- **y:** retorno em 20 ou 45 pregões acima de zero. São quatro conjuntos (dois horizontes × dois cortes).
+- **KNN:** distância euclidiana, padronização pelo treino empilhado, "sobe" com mais da metade dos votos.
+  k = **5** (o principal, "3 de 5") e a curva de k = 11, 21, 51 e 101, toda mostrada.
+- **v3:** diz "sobe" em todos os dias do conjunto. Na CAP, ordena pelo menor percentil entre as nove médias.
+- **Acaso:** 500 séries (sementes 32000 a 32499), **uma moeda por data para os cinco**, com cortes, cauda,
+  padronização e vizinhos refeitos; as mesmas para KNN e v3 e para todos os k.
+- **Medidas:** matrizes, precisão do KNN e da v3 nos mesmos dias, excesso sobre a taxa-base (a do próprio papel
+  em todos os dias de teste), razão da CAP na cauda, valores-p crus, de um lado. Episódios contados no
+  calendário comum (um por mercado). Por divisão, por papel e dia a dia.
+
+**Como se escolhe.** Nada é escolhido aqui. Se o usuário escolher um k olhando a curva, isso fica registrado
+como escolha feita nestes dados, e só a prova final conta.
+
+**PREVISÃO DO ASSISTENTE:** com k = 5, o KNN fala em 70% a 90% da cauda e a diferença de precisão para a v3 fica
+entre −3 e +4 pontos nos quatro conjuntos. Com k maior, ele fala em quase tudo e a diferença encolhe para
+perto de zero. A razão da CAP do KNN cresce com k e passa de +0,05 em algum conjunto. Nenhuma diferença
+com valor-p abaixo de 0,05 em k = 5.
+
+### 📊 DADOS — KNN na cauda, cinco papéis, nove distâncias juntas (01/12/2026)
+
+**Rodado depois do registro acima**, 500 séries, preços até 31/12/2021 (último dia de teste: 01/12/2021).
+**2022 a 2026 continua trancado.** Números das 20 combinações em `planning/html/knn_cauda_cinco_papeis.html`
+(roteiro de rascunho `knn_nove.py`, fora do pacote). Conferência: as previsões do KNN são iguais às do
+`scikit-learn` nos 300 ajustes conferidos.
+
+| conjunto (pregões / corte) | dias | episódios | v3 | KNN k = 5 | diferença | valor-p | razão da CAP: KNN k = 5 / v3 |
+|---|---|---|---|---|---|---|---|
+| 20 / 2,5% | 1.425 | 45 | 58,4% | 56,2% | −2,1 | 0,88 | −0,05 / +0,15 |
+| 20 / 5% | 2.298 | 32 | 56,0% | 55,5% | −0,4 | 0,61 | 0,00 / +0,13 |
+| 45 / 2,5% | 1.404 | 17 | 66,4% | 68,1% | +1,7 | 0,18 | +0,11 / +0,16 |
+| 45 / 5% | 2.255 | 12 | 62,1% | 64,4% | +2,3 | 0,074 | +0,09 / +0,17 |
+
+Nenhuma das 20 diferenças tem valor-p abaixo de 5% (o menor é 0,074). Dentro da cauda, a ordem pela profundidade
+(v3) tem razão da CAP maior que a do KNN nas 20; nos quatro conjuntos, +0,13 a +0,17, com valor-p de 0,012 a
+0,062, sem correção.
+
+**A previsão do assistente** acertou a faixa da diferença em k = 5, a ausência de valor-p abaixo de 0,05 e a razão
+acima de +0,05. Errou um pouco quanto o KNN fala (68% a 75%, contra 70% a 90%) e errou que a razão cresce com
+k: em 45 pregões ela cai, e em 20 ela sobe e desce.
+
+### 📌 PRÉ-REGISTRO — a grade do KNN, uma média por vez, quase 100 papéis (01/12/2026)
+
+**Escrito ANTES de rodar no real** (antes só se mediu o tempo, em três séries sorteadas de sementes 99001 a 99003).
+Continuação da seção "DADOS — KNN na cauda, cinco papéis, nove distâncias juntas". Decisões do usuário: uma
+média por vez (a profundidade não se dilui), ranking de janela, horizonte e k, treino com todos os papéis,
+peso igual por divisão, e os dois rankings (exigindo metade e livre). A KLBN11 ficou confirmada.
+
+**🔒 A trava continua.** Os preços são cortados em 31/12/2021 antes de qualquer conta. O usuário escolhe **um**
+setup olhando este ranking, e 2022 a 2026 é aberto **uma vez**, com registro próprio. Ressalva: a v3, os sete
+modelos e a VALE3 isolada já foram medidos nesse período.
+
+**Papéis:** os 78 da `tickers_liquidos.xlsx` com alguma divisão aprovada até 2021 (19, 44, 59 e 78 nas quatro).
+**Divisões:** 2006, 2010, 2014 e 2018, quatro anos cada, treino acumulado, embargo igual ao horizonte, cada papel
+dividido antes de empilhar. Só dias com as nove médias medidas.
+
+**A grade (630):** janelas 5, 10, 20, 30, 45, 60, 90, 130 e 200; horizontes 10, 15, 20, 30 e 45 pregões; cortes de
+2,5% e 5%; k = 5, 11, 21, 51, 101, 201 e 501 (se o k passa do tamanho da cauda de treino, vale a cauda toda).
+- **X:** o afastamento normalizado daquela média só. O dia entra quando está abaixo do corte do treino do próprio
+  papel; filtro igual no treino e no teste. **y:** retorno do horizonte acima de zero.
+- **KNN:** "sobe" com mais da metade dos votos. **v3:** "sobe" em todos os dias do conjunto.
+
+**A medida do ranking.** Em cada divisão, precisão do KNN menos a da v3 nos mesmos dias; depois a **média das quatro
+com peso igual** (divisão em que o KNN não diz "sobe" nenhuma vez vale zero). A ordem é pela **nota**: essa média
+menos a média dela no acaso, dividida pelo desvio dela no acaso.
+- **Ranking exigindo:** só combinações em que o KNN fala em pelo menos metade da cauda (média das quatro divisões).
+- **Ranking livre:** as 630.
+
+**Acaso:** 500 séries (sementes 33000 a 33499), uma moeda por data para todos os papéis, com cortes, cauda e vizinhos
+refeitos. Valor-p cru, de um lado, por combinação; e o **valor-p descontado pela procura**: em cada série fica a
+maior nota entre as combinações daquele ranking (a exigência refeita na série), e a campeã real é comparada com as
+500 maiores. Descrição, fora do ranking: acurácia, matrizes, excesso sobre a taxa-base do papel na divisão, razão da
+CAP na cauda (a ordem da v3 é o percentil do dia no treino do papel), episódios no calendário comum, por divisão.
+Dia a dia só das dez primeiras de cada ranking.
+
+**Como se lê.** Nada é aprovado aqui; o valor-p descontado diz se a campeã passa do que a procura acha por sorte. Olhar
+também se as vizinhas na grade ajudam e se as quatro divisões têm o mesmo sinal. **Teste único de novidade:** a
+prova final.
+
+**PREVISÃO DO ASSISTENTE:** a nota da campeã fica entre 2 e 3,5 nos dois rankings, com valor-p descontado acima de
+0,10 nos dois. A diferença da campeã que exige metade fica entre +1 e +5 pontos. O exemplo do usuário (90 / 15 / k = 5)
+fica entre −2 e +2 nos dois cortes. A maior parte das combinações de k = 5 fica a menos de 2 pontos da v3.
+
+
+### 📊 DADOS — a grade do KNN, uma média por vez, quase 100 papéis (01/12/2026)
+
+**Rodado depois do registro acima**, 630 combinações, 500 séries, preços até 31/12/2021. **Correção ao registro:** dos 78
+aprovados na peneira, só **67** têm os 300 dias de treino para entrar num teste; por divisão são 11, 25, 45 e 67 (o
+registro dizia 19, 44, 59 e 78). **2022 a 2026 continua trancado.** Os números estão em `planning/html/knn_grade_uma_media.html` (roteiros de rascunho `grade.py`,
+`grade_run.py` e `monta_grade.py`, fora do pacote). Uma primeira rodada foi interrompida por falta de memória sem
+gravar nada; a segunda refez tudo com as mesmas sementes. Conferências: votos idênticos aos do `scikit-learn` nos
+2.520 ajustes; as 2.520 diferenças por divisão recontadas a partir das matrizes.
+
+- **Os dois rankings são iguais:** nas 630 o KNN fala em pelo menos 64% da cauda, então a exigência não tira nenhuma.
+- **A campeã** (média de 10, 15 pregões, corte de 5%, k = 11): +1,2 ponto sobre a v3 (o acaso dá +0,7), nota 0,66,
+  valor-p cru 0,21, descontado 0,998. Nas séries sorteadas, a maior nota tem mediana perto de 3, e só uma das 500
+  fica abaixo da real. A campeã da sorte é, em regra, maior que a nossa.
+- **Nenhuma das 630** tem valor-p cru abaixo de 5% (o menor é 0,092); em 17% das séries também não há nenhuma. A
+  diferença é positiva em 189 das 630; a acurácia passa da acurácia da v3 em 50.
+- **O exemplo do usuário** (média de 90, 15 pregões, k = 5): −0,2 (valor-p 0,66) e −0,5 (0,86). Em 45 pregões, 2,5% e
+  k = 5, as nove médias dão de −1,1 a +0,4 (o +1,7 dos cinco papéis com as nove juntas não se repetiu).
+- A v3 nesses dias, com peso igual por divisão: em 45 pregões e 2,5%, excesso de +2,8 a +10,8, com valores-p de 0,076
+  a 0,20 (nenhum abaixo de 5% nas 90; esta leitura não é a do achado W, que junta os dias e a média das janelas).
+
+**A previsão do assistente** errou a nota da campeã (0,66, contra 2 a 3,5), que ficou abaixo até do esperado pela
+sorte. Acertou os valores-p descontados, a diferença da campeã (+1,2), o exemplo do usuário e os k = 5 a menos de 2
+pontos da v3 (todos).
+
+
+**Diário dos modelos (01/12/2026):** a pedido do usuário, os outros modelos seguem um por vez no mesmo formato, e o
+registro de cada um fica em `planning/DIARIO_MODELOS_NA_CAUDA.md`. A queda isolada ou ampla não entra agora.
+
 
 ### 🔴 Achado W — a proteção por episódio é, em grande parte, mecânica (12/10/2026) — LEIA ANTES DE USAR QUALQUER NÚMERO DE PROTEÇÃO
 
@@ -2645,7 +2989,7 @@ varredura** — fica no backlog.
 ### Como rodar (a partir da raiz do projeto)
 
 ```powershell
-uv run pytest                                              # 97 testes, offline
+uv run pytest                                              # 116 testes, offline
 ```
 
 O `run_mma_ml` saiu na faxina de 30/11/2026; as duas linhas abaixo descrevem o que ele gravava.

@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel da VALE3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap">
+<style>
+/* VOICE trabalho: a mesma voz do site CharretIA
+   IDEA a página nova que a coluna "painel" da v3 abriria
+   PICTURE as nove janelas contra a faixa do acaso
+   COLOUR e TYPE os do site (estilo.css)
+   LAYOUT tabela da v3, cabeçalho do papel, quadro das janelas, painéis aos pares */
+/* ==============================================================================================
+   Estilo comum às páginas do site.
+   Extraído do bloco <style> de `template.html` em 07/09/2026, sem alteração de conteúdo: com três
+   páginas, manter o bloco embutido significaria três cópias que divergem na primeira mudança de
+   cor. As páginas agora linkam este arquivo.
+   ============================================================================================== */
+
+:root {
+  /* neutros com viés azul-esverdeado — escolhidos, não herdados */
+  --ground:#EEF2F1; --surface:#FFFFFF; --surface-2:#F6F9F8;
+  --ink:#0F1719; --ink-2:#43514F; --ink-3:#75837F;
+  --rule:#D6DEDB; --rule-forte:#B9C4C0;
+  /* acento: leitura de instrumento */
+  --acento:#1F7A6B; --acento-fundo:#E4F0ED;
+  /* escala semântica = FORÇA DA EVIDÊNCIA (sequencial), não direção */
+  --forte:#1F7A6B;   --forte-fundo:#E4F0ED;
+  --moderada:#966B14; --moderada-fundo:#F6EEDC;
+  --fraca:#6E7B78;   --fraca-fundo:#EBEFEE;
+  --alerta:#9C4335;  --alerta-fundo:#F7E9E6;
+  --display:"Archivo", "Helvetica Neue", Arial, sans-serif;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:#0E1417; --surface:#161E21; --surface-2:#1B2529;
+    --ink:#E6ECEA; --ink-2:#A8B6B2; --ink-3:#7C8A86;
+    --rule:#25322F; --rule-forte:#33433F;
+    --acento:#4FBFA8; --acento-fundo:#14302B;
+    --forte:#4FBFA8;   --forte-fundo:#14302B;
+    --moderada:#D3A34A; --moderada-fundo:#2E2617;
+    --fraca:#8B9995;   --fraca-fundo:#1E2729;
+    --alerta:#D6796A;  --alerta-fundo:#2E1A16;
+  }
+}
+:root[data-theme="dark"] {
+  --ground:#0E1417; --surface:#161E21; --surface-2:#1B2529;
+  --ink:#E6ECEA; --ink-2:#A8B6B2; --ink-3:#7C8A86;
+  --rule:#25322F; --rule-forte:#33433F;
+  --acento:#4FBFA8; --acento-fundo:#14302B;
+  --forte:#4FBFA8;   --forte-fundo:#14302B;
+  --moderada:#D3A34A; --moderada-fundo:#2E2617;
+  --fraca:#8B9995;   --fraca-fundo:#1E2729;
+  --alerta:#D6796A;  --alerta-fundo:#2E1A16;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--ground); color:var(--ink);
+       font-family:var(--display); font-weight:500; line-height:1.5;
+       -webkit-font-smoothing:antialiased; }
+.env { max-width:1080px; margin:0 auto; padding:0 20px 64px; }
+:focus-visible { outline:2px solid var(--acento); outline-offset:2px; border-radius:2px; }
+
+/* ---------- cabeçalho ---------- */
+header { display:flex; align-items:flex-end; justify-content:space-between;
+         gap:20px; flex-wrap:wrap; padding:34px 0 20px; border-bottom:1px solid var(--rule-forte); }
+.marca { font-family:var(--display); font-weight:700; font-size:19px; letter-spacing:-0.01em; }
+.marca span { color:var(--acento); }
+.carimbo { font-family:var(--mono); font-size:11.5px; color:var(--ink-3);
+           text-align:right; line-height:1.7; }
+.carimbo b { color:var(--ink-2); font-weight:500; }
+
+/* ---------- leitura mestra ---------- */
+.mestra { background:var(--surface); border:1px solid var(--rule);
+          border-radius:3px; margin-top:26px; padding:26px 28px; }
+.rotulo { font-family:var(--display); font-size:10.5px; font-weight:700;
+          letter-spacing:0.13em; text-transform:uppercase; color:var(--ink-3); }
+.mestra-topo { display:flex; gap:26px; align-items:flex-start; flex-wrap:wrap;
+               justify-content:space-between; }
+.mestra h1 { font-family:var(--display); font-weight:700; font-size:31px; margin:10px 0 4px;
+             letter-spacing:-0.02em; text-wrap:balance; }
+.mestra .sub { font-family:var(--serif); font-size:15.5px; color:var(--ink-2);
+               max-width:56ch; margin:0; }
+.veredito { font-family:var(--mono); font-size:11.5px; font-weight:700; letter-spacing:0.06em;
+            text-transform:uppercase; padding:7px 13px; border-radius:2px; white-space:nowrap;
+            color:var(--fraca); background:var(--fraca-fundo);
+            border:1px solid color-mix(in srgb, var(--fraca) 35%, transparent); }
+/* quando o próprio índice está na zona de viés, o veredito muda de tom — é o único
+   estado em que a tela tem algo a dizer, e precisa se distinguir do "sem sinal". */
+.veredito.v-zona { color:var(--acento); background:var(--acento-fundo);
+                   border-color:color-mix(in srgb, var(--acento) 45%, transparent); }
+/* o índice no decil 9: tende a ganhar menos (alerta, não venda) — desde 25/11/2026. */
+.veredito.v-alerta { color:var(--alerta); background:var(--alerta-fundo);
+                     border-color:color-mix(in srgb, var(--alerta) 45%, transparent); }
+
+/* ---------- baixar a planilha de estudo ---------- */
+/* Utilitário, não chamada para ação: fica em tom apagado ao lado do que de fato importa na
+   leitura, e só ganha contraste no ponteiro ou no foco de teclado. */
+.baixar { font-family:var(--mono); font-size:10.5px; font-weight:600; letter-spacing:0.04em;
+          text-transform:uppercase; text-decoration:none; white-space:nowrap;
+          display:inline-block; padding:6px 10px; border-radius:2px;
+          color:var(--ink-3); border:1px solid var(--rule); }
+.baixar:hover { color:var(--ink); border-color:var(--rule-forte); background:var(--surface-2); }
+/* NÃO renomear para `.mini`: esse nome já pertence à régua de decis (abaixo), e a colisão
+   faria o botão herdar o grid de dez colunas dela. */
+.baixar.compacto { padding:3px 7px; font-size:9.5px; letter-spacing:0.02em; }
+/* A pilha do veredito: o selo em cima, o download embaixo, alinhados à direita para não
+   competir com o título à esquerda. */
+.veredito-pilha { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+
+/* ---------- régua de decis ---------- */
+.regua { margin-top:24px; }
+.regua-barra { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
+.seg { height:34px; border-radius:1px; background:var(--surface-2);
+       border:1px solid var(--rule); position:relative; }
+.seg.zona { background:var(--acento-fundo); border-color:color-mix(in srgb, var(--acento) 30%, transparent); }
+.seg.aqui { background:var(--acento); border-color:var(--acento); }
+/* o decil 9, pintado como alerta de "ganhar menos"; quando é o de hoje, a cor cheia de alerta. */
+.seg.alerta { background:var(--alerta-fundo); border-color:color-mix(in srgb, var(--alerta) 30%, transparent); }
+.seg.aqui.alerta { background:var(--alerta); border-color:var(--alerta); }
+.seg i { position:absolute; inset:auto 0 5px; text-align:center; font-style:normal;
+         font-family:var(--mono); font-size:10px; color:var(--ink-3); }
+.seg.aqui i { color:var(--surface); font-weight:700; }
+.regua-pes { display:flex; justify-content:space-between; margin-top:8px;
+             font-family:var(--mono); font-size:10.5px; color:var(--ink-3); }
+
+.medidas { display:flex; gap:0; flex-wrap:wrap; margin-top:22px;
+           border-top:1px solid var(--rule); }
+.medida { flex:1 1 128px; padding:14px 16px 2px 0; }
+.medida .v { font-family:var(--mono); font-size:22px; font-weight:700;
+             font-variant-numeric:tabular-nums; letter-spacing:-0.02em; }
+.medida .k { font-family:var(--display); font-size:10px; font-weight:600; letter-spacing:0.1em;
+             text-transform:uppercase; color:var(--ink-3); margin-top:3px; }
+
+/* ---------- faixa da tese ---------- */
+.tese { margin-top:14px; background:var(--moderada-fundo);
+        border:1px solid color-mix(in srgb, var(--moderada) 40%, transparent);
+        border-radius:3px; padding:20px 24px; display:flex; gap:20px; flex-wrap:wrap; }
+.tese .n { font-family:var(--mono); font-size:30px; font-weight:700; color:var(--moderada);
+           line-height:1; font-variant-numeric:tabular-nums; }
+.tese .txt { flex:1 1 420px; }
+.tese h2 { font-family:var(--display); font-weight:700; font-size:15px; margin:0 0 7px;
+           color:var(--moderada); letter-spacing:0.01em; }
+.tese p { font-family:var(--serif); font-size:14.5px; color:var(--ink-2); margin:0; max-width:68ch; }
+.tese p b { color:var(--ink); font-weight:400; font-style:italic; }
+
+/* ---------- tabela ---------- */
+.secao { display:flex; align-items:baseline; gap:14px; margin:38px 0 4px; flex-wrap:wrap; }
+.secao h2 { font-family:var(--display); font-weight:700; font-size:17px; margin:0;
+            letter-spacing:-0.01em; }
+.secao .nota { font-family:var(--serif); font-size:14px; color:var(--ink-3); }
+.quadro { background:var(--surface); border:1px solid var(--rule); border-radius:3px;
+          overflow-x:auto; margin-top:12px; }
+/* Quando a tabela não cabe, ela é cortada rente à borda e nada indica que há mais para o lado —
+   foi assim que a coluna de download passou por inexistente. O aviso aparece só na faixa de
+   largura em que a rolagem existe de verdade — 981px, medido por busca binária no navegador. */
+.dica-rolagem { display:none; }
+@media (max-width:981px) {
+  .dica-rolagem { display:block; font-family:var(--mono); font-size:11px; color:var(--ink-3);
+                  margin:8px 0 0; }
+}
+table { width:100%; border-collapse:collapse; min-width:820px; }
+thead th { font-family:var(--display); font-size:9.5px; font-weight:700; letter-spacing:0.1em;
+           text-transform:uppercase; color:var(--ink-3); text-align:right; padding:13px 8px;
+           border-bottom:1px solid var(--rule-forte); white-space:nowrap; }
+thead th:first-child, thead th.esq { text-align:left; }
+/* Espaçamento horizontal enxuto (8px, não 12px): com dez colunas, os 4px a mais de cada lado
+   somavam 80px e empurravam a coluna de download para fora da tela em telas de 1024px. */
+tbody td { padding:13px 8px; border-bottom:1px solid var(--rule); text-align:right;
+           font-family:var(--mono); font-size:13px; font-variant-numeric:tabular-nums;
+           color:var(--ink-2); }
+tbody tr:last-child td { border-bottom:none; }
+tbody td.esq { text-align:left; }
+/* Colunas numéricas nunca quebram: "+11,0 pp" em duas linhas é ilegível. A moldura já rola na
+   horizontal, então o custo de manter tudo numa linha é rolagem, não texto partido. */
+tbody td:not(.esq) { white-space:nowrap; }
+tbody tr:hover td { background:var(--surface-2); }
+.papel { font-family:var(--display); font-weight:700; font-size:14px; color:var(--ink);
+         letter-spacing:0.01em; }
+.destaque { color:var(--ink); font-weight:700; }
+
+/* mini-régua na linha */
+.mini { display:inline-grid; grid-template-columns:repeat(10,7px); gap:1.5px; vertical-align:-3px; }
+.mini span { height:15px; background:var(--surface-2); border:1px solid var(--rule); border-radius:1px; }
+.mini span.on { background:var(--acento); border-color:var(--acento); }
+
+.chip { display:inline-block; font-family:var(--display); font-size:10px; font-weight:700;
+        letter-spacing:0.07em; text-transform:uppercase; padding:4px 9px; border-radius:2px;
+        white-space:nowrap; }
+.c-forte { color:var(--forte); background:var(--forte-fundo);
+           border:1px solid color-mix(in srgb, var(--forte) 38%, transparent); }
+.c-moderada { color:var(--moderada); background:var(--moderada-fundo);
+              border:1px solid color-mix(in srgb, var(--moderada) 38%, transparent); }
+.c-fraca { color:var(--fraca); background:var(--fraca-fundo);
+           border:1px solid color-mix(in srgb, var(--fraca) 32%, transparent); }
+.c-alerta { color:var(--alerta); background:var(--alerta-fundo);
+            border:1px solid color-mix(in srgb, var(--alerta) 40%, transparent); }
+tr.marcada td { background:color-mix(in srgb, var(--acento-fundo) 55%, transparent); }
+tr.marcada:hover td { background:var(--acento-fundo); }
+
+.aviso-linha { font-family:var(--serif); font-size:12.5px; color:var(--alerta);
+               font-style:italic; }
+
+/* ---------- coluna de leitura ----------
+   A tabela acima precisa de toda a largura; o texto corrido, não. Uma medida de ~65 caracteres
+   é o limite de legibilidade, então a coluna é CENTRADA em vez de encostada à esquerda — assim
+   o espaço que sobra fica simétrico e a composição lê como deliberada, não como caixa vazia. */
+.leitura { max-width:760px; margin-left:auto; margin-right:auto; }
+
+/* ---------- glossário das colunas ---------- */
+.glossario { margin-top:40px; border-top:2px solid var(--rule-forte); padding-top:22px; }
+.glossario h2, .modelo h2 { font-family:var(--display); font-weight:700; font-size:15px;
+                            margin:0 0 16px; letter-spacing:0.01em; }
+.glossario dl { margin:0; display:grid; gap:2px; }
+.verbete { display:grid; grid-template-columns:190px 1fr; gap:22px;
+           padding:14px 0; border-top:1px solid var(--rule); }
+.verbete:first-child { border-top:none; padding-top:0; }
+.verbete dt { font-family:var(--display); font-size:10.5px; font-weight:700; letter-spacing:0.1em;
+              text-transform:uppercase; color:var(--acento); padding-top:2px; }
+/* sem max-width em ch: a coluna .leitura já impõe a medida, e um segundo limite deixaria
+   espaço morto dentro de um bloco que já está no tamanho certo. */
+.verbete dd { margin:0; font-family:var(--serif); font-size:14.5px; color:var(--ink-2); }
+.verbete dd b { font-family:var(--display); font-size:13px; font-weight:600; color:var(--ink); }
+.verbete dd b.cuidado { color:var(--alerta); }
+.verbete dd em { font-style:italic; }
+.escala { display:block; margin-top:9px; font-size:13.5px; }
+.escala .chip { margin-right:9px; }
+
+/* ---------- como o modelo funciona ---------- */
+.modelo { margin-top:40px; border-top:2px solid var(--rule-forte); padding-top:22px; }
+.chamada { font-family:var(--serif); font-size:15.5px; font-style:italic; color:var(--ink-3);
+           margin:0 0 22px; }
+.passos { margin:0; padding:0; list-style:none; counter-reset:passo; display:grid; gap:26px; }
+.passos > li { counter-increment:passo; display:grid; grid-template-columns:38px 1fr; gap:18px; }
+.passos > li::before { content:counter(passo); font-family:var(--mono); font-size:15px;
+                       font-weight:700; color:var(--surface); background:var(--acento);
+                       width:30px; height:30px; border-radius:2px; display:grid;
+                       place-items:center; }
+.passos h3 { font-family:var(--display); font-weight:700; font-size:15.5px; margin:4px 0 8px;
+             letter-spacing:-0.005em; text-wrap:balance; }
+.passos p { font-family:var(--serif); font-size:14.5px; color:var(--ink-2); margin:0 0 9px; }
+.passos p:last-child { margin-bottom:0; }
+.passos p b { font-family:var(--display); font-size:13px; font-weight:600; color:var(--ink); }
+
+/* A caixa final tem DOIS assuntos independentes, então ela é o lugar certo para gastar a
+   largura que sobra: lado a lado em tela larga, empilhados no celular. */
+.caixa-nota { margin-top:28px; background:var(--surface); border:1px solid var(--rule);
+              border-left:3px solid var(--acento); border-radius:3px; padding:22px 26px;
+              display:grid; gap:24px; }
+.caixa-nota h3 { font-family:var(--display); font-weight:700; font-size:13.5px; margin:0 0 8px;
+                 letter-spacing:0.01em; }
+.caixa-nota p { font-family:var(--serif); font-size:14.5px; color:var(--ink-2); margin:0; }
+.caixa-nota p b { font-family:var(--display); font-size:13px; font-weight:600; color:var(--ink); }
+
+@media (min-width:700px) {
+  .caixa-nota { grid-template-columns:1fr 1fr; gap:32px; align-items:start; }
+}
+@media (max-width:620px) {
+  .verbete { grid-template-columns:1fr; gap:6px; }
+  .passos > li { grid-template-columns:1fr; gap:8px; }
+}
+/* ==============================================================================================
+   Componentes que o `estilo.css` ainda não cobria.
+
+   ⚠️ AS TRÊS PÁGINAS PRECISAM DESTE ARQUIVO. A barra de abas é definida aqui, e ela aparece em
+   todas — inclusive na triagem. O arquivo chamava-se `estilo_alertas.css` até 07/09/2026, e o nome
+   enganou: o `template.html` foi publicado sem o link, e a barra da página inicial saiu como uma
+   lista de links sublinhados grudados uns nos outros. Há teste que agora exige o link nas três.
+
+   Nenhuma cor, fonte ou medida é definida aqui — todas vêm das variáveis de `estilo.css`, que
+   continua sendo a fonte única do sistema visual.
+   ============================================================================================== */
+
+/* ---------- barra de abas (as três páginas) ----------
+   Fica ENTRE o cabeçalho e o conteúdo, e é ela que carrega a régua horizontal que antes pertencia
+   ao <header>. Assim a divisória continua existindo uma vez só, em vez de empilhar duas. */
+.abas { display:flex; gap:0; border-bottom:1px solid var(--rule-forte); flex-wrap:wrap; }
+.aba { display:flex; flex-direction:column; gap:3px; text-decoration:none;
+       padding:12px 20px 13px; margin-bottom:-1px; border-bottom:2px solid transparent; }
+.aba:first-child { padding-left:0; }
+.aba .n { font-family:var(--display); font-size:14px; font-weight:700; color:var(--ink-3);
+          letter-spacing:-0.005em; display:flex; align-items:center; gap:9px; }
+.aba .d { font-family:var(--serif); font-size:12.5px; color:var(--ink-3); }
+.aba:hover .n { color:var(--ink-2); }
+/* A página atual se distingue pelo `aria-current`, que já é o que anuncia isso a leitores de tela —
+   uma classe separada duplicaria a informação e poderia divergir dela. */
+.aba[aria-current="page"] { border-bottom-color:var(--acento); }
+.aba[aria-current="page"] .n { color:var(--ink); }
+.aba[aria-current="page"] .d { color:var(--ink-2); }
+
+/* O contador é o que faz as duas telas conviverem: da triagem dá para ver que HÁ gatilhos hoje sem
+   precisar visitar a outra página. Ele some no dia vazio — ver `publicacao.barra_de_abas`. */
+.selo { font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:0.02em;
+        padding:2px 7px; border-radius:2px; color:var(--surface); background:var(--acento);
+        line-height:1.6; }
+
+/* ---------- tabela de gatilhos ---------- */
+/* A qualificação do cabeçalho ("faixa de janelas") acompanha o rótulo sem competir com ele: mesma
+   linha, caixa baixa, peso menor. */
+thead th .sub2 { text-transform:none; letter-spacing:0; font-weight:400; opacity:.7; }
+/* A colocação do papel no ranking, ao lado do código: monoespaçada e apagada, porque é contexto e
+   não o dado principal da linha. */
+.posicao { font-family:var(--mono); font-size:11.5px; color:var(--ink-3); font-weight:400; }
+
+/* ---------- dia sem gatilho ----------
+   O caso comum. Deliberadamente SEM cor de alerta e SEM cor de acento: um dia sem gatilho não é um
+   evento, e pintá-lo sugeriria que algo aconteceu ou falhou. */
+.vazio { margin-top:26px; background:var(--surface); border:1px solid var(--rule);
+         border-left:3px solid var(--rule-forte); border-radius:3px; padding:38px 30px; }
+.vazio h1 { font-family:var(--display); font-weight:700; font-size:26px; margin:8px 0 10px;
+            letter-spacing:-0.02em; }
+.vazio p { font-family:var(--serif); font-size:15px; color:var(--ink-2); margin:0; max-width:62ch; }
+.vazio .atalho { margin-top:22px; }
+
+/* ---------- página de método: seletor de versão ----------
+   A lista é curta e vai crescer devagar, então uma coluna de cartões lê melhor que um menu
+   suspenso: todas as versões ficam visíveis de uma vez, que é metade do propósito da página. */
+.versoes { display:grid; gap:10px; margin-top:26px; }
+@media (min-width:760px) { .versoes { grid-template-columns:repeat(2,1fr); } }
+.cartao { text-align:left; font:inherit; cursor:pointer; background:var(--surface);
+          border:1px solid var(--rule); border-left:3px solid var(--rule-forte);
+          border-radius:3px; padding:18px 20px; display:grid; gap:6px; }
+.cartao:hover { border-color:var(--rule-forte); }
+.cartao[aria-pressed="true"] { border-left-color:var(--acento); }
+.cartao-topo { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.cartao .v { font-family:var(--mono); font-size:12px; font-weight:700; color:var(--acento); }
+.cartao .t { font-family:var(--display); font-size:15px; font-weight:700; color:var(--ink);
+             letter-spacing:-0.01em; }
+.cartao .q { font-family:var(--serif); font-size:13.5px; color:var(--ink-2); margin:0; }
+.estado { font-family:var(--mono); font-size:9.5px; font-weight:700; letter-spacing:0.08em;
+          text-transform:uppercase; padding:3px 8px; border-radius:2px; white-space:nowrap; }
+.e-ativa { color:var(--forte); background:var(--forte-fundo);
+           border:1px solid color-mix(in srgb, var(--forte) 38%, transparent); }
+.e-mantida { color:var(--fraca); background:var(--fraca-fundo);
+             border:1px solid color-mix(in srgb, var(--fraca) 32%, transparent); }
+
+/* ---------- página de método: parâmetros ----------
+   É o bloco que torna uma versão reproduzível. Sem os valores exatos, "voltar para a versão
+   anterior" vira arqueologia de commit. */
+.params { margin-top:22px; background:var(--surface-2); border:1px solid var(--rule);
+          border-radius:3px; padding:18px 20px; }
+.params h3 { font-family:var(--display); font-size:10.5px; font-weight:700; letter-spacing:0.12em;
+             text-transform:uppercase; color:var(--ink-3); margin:0 0 12px; }
+.params dl { margin:0; display:grid; gap:0; grid-template-columns:1fr; }
+@media (min-width:700px) { .params dl { grid-template-columns:1fr 1fr; column-gap:30px; } }
+.params .par { display:flex; justify-content:space-between; gap:14px; align-items:baseline;
+               padding:7px 0; border-bottom:1px dotted var(--rule); }
+.params dt { font-family:var(--mono); font-size:11.5px; color:var(--ink-3); }
+.params dd { margin:0; font-family:var(--mono); font-size:12.5px; font-weight:700;
+             color:var(--ink); font-variant-numeric:tabular-nums; text-align:right; }
+
+/* ---------- página de método: o que mudou e como voltar ---------- */
+.mudou { margin-top:34px; background:var(--surface); border:1px solid var(--rule);
+         border-left:3px solid var(--moderada); border-radius:3px; padding:20px 24px; }
+.mudou h3 { font-family:var(--display); font-weight:700; font-size:13.5px; margin:0 0 10px;
+            color:var(--moderada); }
+.mudou ul { margin:0; padding-left:19px; }
+.mudou li { font-family:var(--serif); font-size:14.5px; color:var(--ink-2); margin-bottom:7px; }
+.mudou li:last-child { margin-bottom:0; }
+.mudou li b { font-family:var(--display); font-size:13px; font-weight:600; color:var(--ink); }
+.receita { margin-top:14px; background:var(--surface-2); border:1px solid var(--rule);
+           border-radius:3px; padding:16px 20px; }
+.receita h3 { font-family:var(--display); font-size:10.5px; font-weight:700; letter-spacing:0.12em;
+              text-transform:uppercase; color:var(--ink-3); margin:0 0 10px; }
+.receita pre { margin:0; overflow-x:auto; font-family:var(--mono); font-size:12px;
+               color:var(--ink-2); line-height:1.85; }
+.receita pre b { color:var(--acento); font-weight:700; }
+
+/* ---------- rodapé de travessia entre páginas ----------
+   Cada página termina apontando para as outras: sem isso, a segunda e a terceira são inalcançáveis
+   para quem não conhece a barra de abas. */
+.rodape { margin-top:34px; padding-top:20px; border-top:1px solid var(--rule); }
+.rodape p { font-family:var(--serif); font-size:14px; color:var(--ink-3); margin:0; max-width:70ch; }
+
+@media (max-width:620px) {
+  .aba { padding-left:0; padding-right:16px; }
+  .aba .d { display:none; }
+}
+
+/* ---------- página de método: notas de uma versão ----------
+   O que mudou DEPOIS de a versão entrar no ar, sem mudar a pergunta. Tom mais discreto que o bloco
+   "o que mudou": é registro de ajuste, não de achado. */
+.notas { margin-top:14px; background:var(--surface); border:1px solid var(--rule);
+         border-left:3px solid var(--rule-forte); border-radius:3px; padding:18px 22px; }
+.notas h3 { font-family:var(--display); font-size:10.5px; font-weight:700; letter-spacing:0.12em;
+            text-transform:uppercase; color:var(--ink-3); margin:0 0 12px; }
+.nota-versao { display:grid; gap:4px; padding:10px 0; border-top:1px solid var(--rule); }
+.nota-versao:first-of-type { border-top:none; padding-top:0; }
+.nota-versao .quando { font-family:var(--mono); font-size:11px; color:var(--acento);
+                       font-weight:700; }
+.nota-versao p { font-family:var(--serif); font-size:14.5px; color:var(--ink-2); margin:0; }
+.nota-versao p b { font-family:var(--display); font-size:13px; font-weight:600; color:var(--ink); }
+
+/* Versão retirada do site: fica no registro, em tom de alerta apagado, para não ser lida como vigente. */
+.e-descontinuada { color:var(--alerta); background:var(--alerta-fundo);
+                   border:1px solid color-mix(in srgb, var(--alerta) 32%, transparent); }
+
+/* Versão no ar como hipótese em acompanhamento: tom de cautela, distinto do vigente e do retirado. */
+.e-observacao { color:var(--fraca); background:var(--fraca-fundo);
+                border:1px dashed color-mix(in srgb, var(--fraca) 45%, transparent); }
+
+/* ---------- faixa extrema v3.1: o painel das quedas (26/11/2026) ----------
+   Três cartões, um por tabela — queda larga em 2,5%, isolada em 2,5%, larga em 5% —, com a
+   quantidade de papéis e o excesso do grupo. A queda larga usa o acento, que é a cor de "há
+   vantagem"; a isolada, o neutro fraco. Nenhuma cor nova: tudo vem das variáveis de `estilo.css`. */
+.painel { margin-top:22px; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+.contagem { border:1px solid var(--rule); border-radius:3px; padding:14px 16px; background:var(--surface-2);
+            display:flex; flex-direction:column; gap:4px; }
+.contagem .qt { font-family:var(--mono); font-size:30px; font-weight:700; line-height:1.1;
+                font-variant-numeric:tabular-nums; color:var(--ink); }
+.contagem .nome { font-family:var(--display); font-size:13px; font-weight:700; color:var(--ink); }
+.contagem .exc { font-family:var(--mono); font-size:11.5px; color:var(--ink-3); }
+.contagem.larga { background:var(--acento-fundo);
+                  border-color:color-mix(in srgb, var(--acento) 40%, transparent); }
+.contagem.larga .qt { color:var(--acento); }
+.contagem.isolada .qt { color:var(--fraca); }
+.rodape-painel { margin:14px 0 0; font-family:var(--serif); font-size:13.5px; color:var(--ink-3); max-width:80ch; }
+.rodape-painel b { font-family:var(--display); font-weight:600; font-size:12.5px; color:var(--ink-2); }
+@media (max-width:620px) { .painel { grid-template-columns:1fr; } }
+
+/* O selo do tipo de queda abre o título da seção; a tabela de queda isolada sai mais apagada,
+   porque no histórico ela ficou perto da taxa-base. */
+.secao h2 .chip { margin-right:8px; vertical-align:2px; }
+.quadro.isolada tbody td { color:var(--ink-3); }
+.quadro.isolada .papel, .quadro.isolada .destaque { color:var(--ink-2); }
+.asterisco { margin:12px 0 0; font-family:var(--serif); font-size:13px; color:var(--ink-3); max-width:90ch; }
+.asterisco b { font-family:var(--display); font-weight:600; font-size:12.5px; color:var(--ink-2); }
+
+.env{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-bottom:64px}
+.aviso{margin-top:20px;border:1px dashed var(--rule-forte);border-radius:3px;padding:12px 16px;font-family:var(--serif);font-size:14.5px;color:var(--ink-2)}
+.quadro table{width:100%;border-collapse:collapse}
+.cart{background:var(--surface);border:1px solid var(--rule);border-radius:3px;padding:20px 22px;margin-top:14px;min-width:0}
+.cart h2{font-size:17px;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+.cart .exp{font-family:var(--serif);font-size:14.5px;color:var(--ink-2);margin:0 0 14px;max-width:70ch}
+.par{display:grid;grid-template-columns:minmax(0,1fr);gap:0 14px}
+@media(min-width:820px){.par{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.ctrl{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--ground);border-bottom:1px solid var(--rule-forte);display:flex;flex-wrap:wrap;gap:8px 20px;padding:10px 0;margin-top:18px}
+.grupo{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.grupo>span{font-size:13px;color:var(--ink-2);margin-right:4px}
+button{font:600 13px var(--display);color:var(--ink-2);background:var(--surface);border:1px solid var(--rule-forte);border-radius:2px;padding:6px 10px;min-height:34px;cursor:pointer}
+button:hover{background:var(--surface-2);color:var(--ink)}
+button[aria-pressed=true]{background:var(--acento);border-color:var(--acento);color:var(--surface)}
+.hoje{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;margin-top:8px}
+.hoje div{background:var(--surface-2);border:1px solid var(--rule);border-radius:2px;padding:7px 2px;text-align:center;font-family:var(--mono);font-size:13px}
+.hoje div small{display:block;font-size:11.5px;color:var(--ink-3)}
+.hoje .ext{background:var(--acento);border-color:var(--acento);color:var(--surface);font-weight:700}
+.hoje .ext small{color:var(--surface)}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-family:var(--mono);font-size:12.5px;fill:var(--ink-2)}
+svg .fr{fill:var(--ink);font-weight:700}
+.leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--ink-2);margin:10px 0 0}
+.leg i{display:inline-block;width:18px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:1px}
+.leg i.ponto{width:10px;border-radius:50%}
+.leg i.linha{height:0;border-top:2px dashed var(--ink-3);vertical-align:4px}
+.mat{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:3px;font-size:13px}
+.mat .cab{color:var(--ink-2);padding:6px;text-align:center}
+.mat .lado{color:var(--ink-2);padding:6px 8px 6px 0;align-self:center;max-width:9em}
+.cel{border-radius:2px;padding:14px 10px;text-align:center;border:1px solid var(--rule)}
+.cel b{display:block;font:700 24px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.cel span{font-size:13px;color:var(--ink-2)}
+.ok{background:var(--acento-fundo)}
+.ruim{background:var(--surface-2)}
+.frase{font-family:var(--serif);font-size:14.5px;color:var(--ink-2);margin:14px 0 0}
+.frase b{color:var(--ink);font-weight:600}
+.met{min-width:0;width:100%;border-collapse:collapse;font-size:14px}
+.met th{font-size:13px;font-weight:600;color:var(--ink-2);text-align:right;padding:6px 6px;border-bottom:1px solid var(--rule-forte)}
+.met td{padding:9px 6px;border-bottom:1px solid var(--rule);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;vertical-align:top;white-space:nowrap}
+.met th:first-child,.met td:first-child{text-align:left;font-family:var(--display);white-space:normal;padding-left:0}
+.met code{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);display:block}
+.scroll{overflow-x:auto}
+.dica{position:fixed;pointer-events:none;background:var(--ink);color:var(--ground);font:13px/1.45 var(--display);padding:7px 10px;border-radius:2px;z-index:20;max-width:270px}
+@media(max-width:600px){.met{font-size:13px}.met td,.met th{padding:7px 4px}.cart{padding:16px 14px}.hoje{gap:2px}.hoje div{font-size:12px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="env">
+<header><div><div class="marca">Charret<span>IA</span></div><div style="font-size:13px;color:var(--ink-3);margin-top:4px">modelo de aprendizado de máquina com médias móveis</div></div>
+<div class="carimbo">pregão de <b id="pregao"></b><br>VALE3 desde <span id="desde"></span></div></header>
+<div class="aviso"><b>Exemplo para avaliar.</b> Os números são reais e nada foi mudado no site. Segunda rodada: só os painéis que você manteve.</div>
+
+<section class="mestra" id="painel"><h1>VALE3: a regra da v3 lida como classificador</h1>
+<p class="sub" style="max-width:68ch">A regra prevê "sobe" nos dias abaixo do corte e fica calada nos demais. Cada combinação de média e horizonte é uma tabela de dados (df) própria: são 18, com dois cortes.</p>
+<p style="font-size:14px;color:var(--ink-2);margin:20px 0 0" id="thoje"></p><div class="hoje" id="hoje"></div></section>
+
+<div class="ctrl" role="group" aria-label="escolha da tabela de dados">
+<div class="grupo" id="cj"><span>média</span></div><div class="grupo" id="ch"><span>horizonte</span></div><div class="grupo" id="cq"><span>corte</span></div></div>
+
+<div class="cart"><h2>As nove médias contra o acaso</h2><p class="exp">Quantos pontos a frequência de alta nos dias apontados fica acima (ou abaixo) de um dia qualquer. A barra cinza é onde caem 90% das 500 séries sem memória (o mesmo tamanho de movimento da VALE3, com a direção sorteada). <b>Ponto dentro da barra não se distingue do acaso.</b> Toque numa linha para abrir a média.</p>
+<svg id="g1" role="img" aria-label="excesso de frequência por média contra a faixa do acaso"></svg>
+<div class="leg"><span><i class="ponto" style="background:var(--acento)"></i>VALE3</span><span><i style="background:var(--rule-forte)"></i>acaso, de 5% a 95%</span><span><i class="linha"></i>igual a um dia qualquer</span></div>
+<p class="frase" id="f1"></p></div>
+
+<div class="par">
+<div class="cart"><h2>Matriz de confusão</h2><p class="exp"><code>confusion_matrix(y_test, y_pred)</code>, em dias de teste.</p>
+<div class="mat" id="mat"></div><p class="frase" id="f2"></p></div>
+<div class="cart"><h2>As métricas, com a régua ao lado</h2><p class="exp">Nenhum número vale sozinho: a coluna "régua" é o que se consegue sem regra nenhuma.</p>
+<div class="scroll"><table class="met"><thead><tr><th>métrica</th><th>regra</th><th>régua</th></tr></thead><tbody id="met"></tbody></table></div><p class="frase" id="f3"></p></div>
+</div>
+
+<div class="cart"><h2>Curva CAP</h2><p class="exp"><i>Cumulative accuracy profile</i>, perfil de acurácia acumulada. Põe os dias do mais afastado para baixo ao mais afastado para cima e mostra que fração das altas já apareceu. Acima da diagonal, o afastamento ajuda.</p>
+<div class="grupo" id="cz" style="margin-bottom:10px"><span>ver</span></div>
+<svg id="g2" role="img" aria-label="curva CAP da regra"></svg>
+<div class="leg"><span><i style="background:var(--acento);height:3px;vertical-align:4px"></i>VALE3</span><span><i style="background:var(--rule-forte)"></i>acaso, de 5% a 95%</span><span><i class="linha"></i>sem informação</span><span><i class="ponto" style="background:var(--ink)"></i>cortes de 2,5% e 5%</span></div>
+<p class="frase" id="f4"></p></div>
+
+</div>
+<div class="dica" id="dica" hidden></div>
+<script>
+{
+const D={"x":[0.0,0.005,0.01,0.015,0.02,0.025,0.03,0.035,0.04,0.045,0.05,0.055,0.06,0.065,0.07,0.075,0.08,0.085,0.09,0.095,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.3,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.4,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.5,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.6,0.61,0.62,0.63,0.64,0.65,0.66,0.67,0.68,0.69,0.7,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.8,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.9,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,1.0],"J":[5,10,20,30,45,60,90,130,200],"H":[20,45],"Q":[0.025,0.05],"R":{"20_5":{"n":5181,"base":0.5344528083381587,"ar":0.010912842792178523,"cap":[0.0,0.00683,0.01474,0.02084,0.02659,0.03161,0.03611,0.04093,0.04631,0.05025,0.05383,0.05849,0.06392,0.07034,0.07692,0.08017,0.08451,0.09006,0.09328,0.09823,0.10293,0.11048,0.11763,0.12821,0.13904,0.14776,0.15601,0.16568,0.17753,0.18635,0.19834,0.20838,0.21987,0.23064,0.23671,0.24819,0.25894,0.26797,0.27724,0.28711,0.29722,0.30629,0.31744,0.32539,0.33642,0.34706,0.355,0.36438,0.37125,0.38194,0.39343,0.40448,0.41568,0.42651,0.4359,0.44617,0.45983,0.46806,0.47883,0.48826,0.49819,0.50896,0.52009,0.52979,0.54099,0.55166,0.56121,0.57169,0.5818,0.59039,0.60166,0.61409,0.62558,0.63634,0.64675,0.65764,0.66667,0.67796,0.68834,0.70025,0.71073,0.71886,0.7289,0.73962,0.74754,0.75876,0.76654,0.77695,0.78663,0.79668,0.8086,0.82001,0.83042,0.83965,0.84832,0.85915,0.86854,0.87866,0.88877,0.90141,0.91293,0.92153,0.9303,0.94041,0.94908,0.95775,0.96533,0.97565,0.98303,0.9914,1.0],"ini":"2006-01-02","fim":"2026-10-29","q":{"0.025":{"tn":2358,"fp":54,"fn":2669,"tp":100,"prec":0.6493506493506493,"rec":0.03611412062116288,"acc":0.47442578652769735,"dias":154,"ep":49,"exc":0.11489784101249068,"p_exc":[-0.12290559758712628,-0.01803481253055822,0.09343920436477608]},"0.05":{"tn":2285,"fp":127,"fn":2602,"tp":167,"prec":0.5680272108843537,"rec":0.060310581437342,"acc":0.4732677089364987,"dias":294,"ep":68,"exc":0.03357440254619504,"p_exc":[-0.09113217801306969,-0.014758861735302498,0.06272901539798847]}},"p_ar":[-0.04314900037594467,-0.0026375338456327557,0.04562197300139368],"p_cap":[[0.0,0.00273,0.00655,0.01062,0.01515,0.01934,0.02376,0.02841,0.03282,0.03727,0.04163,0.04633,0.05102,0.05599,0.06055,0.06507,0.07002,0.07447,0.07922,0.08433,0.08919,0.09828,0.10766,0.117,0.12684,0.13659,0.14619,0.15572,0.16562,0.17542,0.18467,0.19511,0.2051,0.21488,0.22464,0.23472,0.2441,0.25415,0.26354,0.27358,0.28344,0.29347,0.30334,0.31298,0.32367,0.33346,0.34358,0.35356,0.36387,0.37351,0.38416,0.39402,0.40456,0.41406,0.42438,0.434,0.44444,0.45419,0.46396,0.47387,0.48378,0.49394,0.50391,0.51411,0.52438,0.53431,0.54405,0.55325,0.56417,0.57461,0.58506,0.59492,0.60455,0.61524,0.62545,0.63541,0.64498,0.6553,0.66585,0.67535,0.68653,0.69621,0.70676,0.71695,0.72707,0.73723,0.74708,0.75736,0.7681,0.77845,0.78848,0.79934,0.80995,0.81973,0.82989,0.84023,0.85033,0.86081,0.87114,0.88138,0.89186,0.90227,0.91291,0.92364,0.93443,0.9447,0.95559,0.9664,0.97698,0.98781,1.0],[0.0,0.00664,0.01249,0.01827,0.02398,0.02935,0.03464,0.03972,0.04493,0.05013,0.05584,0.06106,0.06629,0.07159,0.07684,0.08235,0.08729,0.09247,0.09784,0.10287,0.1077,0.11838,0.12869,0.13938,0.14949,0.15977,0.16945,0.17997,0.18983,0.19989,0.21026,0.22124,0.23184,0.24216,0.25209,0.26182,0.27243,0.28293,0.29272,0.30312,0.31309,0.32411,0.33414,0.34386,0.35383,0.36302,0.37361,0.38366,0.39373,0.40381,0.41429,0.42406,0.43461,0.44442,0.45505,0.46448,0.47446,0.48416,0.49386,0.50452,0.51461,0.52494,0.53431,0.54499,0.55532,0.56561,0.57587,0.58604,0.59545,0.60533,0.61622,0.62617,0.63647,0.64621,0.65633,0.66631,0.67634,0.68645,0.69603,0.70633,0.71681,0.7266,0.73679,0.74655,0.75645,0.76591,0.77599,0.78612,0.79536,0.80536,0.8149,0.8254,0.83425,0.84426,0.85384,0.8637,0.87317,0.88308,0.89219,0.90206,0.91144,0.92069,0.92998,0.93939,0.94915,0.95841,0.9679,0.97641,0.98507,0.99352,1.0]]},"20_10":{"n":5181,"base":0.5344528083381587,"ar":0.012605205583973822,"cap":[0.0,0.00683,0.01517,0.02193,0.02695,0.03322,0.0388,0.0431,0.04848,0.05314,0.05995,0.06318,0.06717,0.07295,0.07753,0.08183,0.08612,0.09079,0.09606,0.09975,0.10368,0.11228,0.12279,0.13254,0.14193,0.15354,0.16215,0.17082,0.17732,0.18613,0.19689,0.20405,0.21488,0.22571,0.23366,0.2435,0.2528,0.26286,0.2723,0.28187,0.29263,0.30336,0.31416,0.3243,0.33389,0.34381,0.3547,0.36547,0.37767,0.3888,0.39884,0.41033,0.41965,0.4312,0.44168,0.45376,0.46298,0.47565,0.48714,0.49573,0.5056,0.51535,0.52727,0.53629,0.54559,0.55652,0.56771,0.57783,0.58829,0.59653,0.60419,0.61517,0.62413,0.6349,0.64536,0.6539,0.6643,0.67281,0.68475,0.69664,0.70664,0.7165,0.72637,0.73564,0.74646,0.75695,0.76546,0.77406,0.78512,0.79776,0.80852,0.81676,0.82846,0.83865,0.84868,0.85879,0.86878,0.87974,0.88732,0.8978,0.90827,0.91694,0.92507,0.93403,0.94366,0.95414,0.9638,0.97508,0.98461,0.99242,1.0],"ini":"2006-01-02","fim":"2026-10-29","q":{"0.025":{"tn":2361,"fp":51,"fn":2660,"tp":109,"prec":0.68125,"rec":0.03936439147706754,"acc":0.4767419417100946,"dias":160,"ep":44,"exc":0.14679719166184135,"p_exc":[-0.14790097621047657,-0.02295905660768144,0.11062916565715103]},"0.05":{"tn":2285,"fp":127,"fn":2579,"tp":190,"prec":0.5993690851735016,"rec":0.06861682918020946,"acc":0.47770700636942676,"dias":317,"ep":58,"exc":0.06491627683534296,"p_exc":[-0.10844927937014842,-0.01798446651387825,0.08028708205636718]}},"p_ar":[-0.05959077271305236,-0.0029299102568203783,0.05787195386569889],"p_cap":[[0.0,0.00217,0.00557,0.00988,0.0141,0.01821,0.02246,0.0267,0.03105,0.03539,0.03982,0.04449,0.0493,0.05362,0.05824,0.06266,0.06741,0.07181,0.07626,0.08098,0.08583,0.09528,0.10455,0.11421,0.12326,0.13297,0.14254,0.15218,0.16194,0.17155,0.18117,0.19135,0.20098,0.21071,0.2206,0.23027,0.23937,0.25025,0.26005,0.26981,0.27947,0.28921,0.29952,0.30944,0.31953,0.32946,0.34037,0.34972,0.36021,0.36938,0.37992,0.39025,0.40007,0.40982,0.41976,0.43001,0.43891,0.44836,0.45885,0.46891,0.47837,0.48874,0.49901,0.50914,0.51867,0.52826,0.5387,0.54982,0.55979,0.57068,0.58104,0.59174,0.60182,0.61209,0.62126,0.63172,0.64163,0.65157,0.66088,0.67175,0.68231,0.69302,0.70271,0.71254,0.72256,0.7332,0.74344,0.75341,0.76422,0.77465,0.78514,0.79458,0.80558,0.81592,0.82604,0.83666,0.84743,0.85857,0.86884,0.87956,0.89002,0.90029,0.91068,0.92129,0.93206,0.943,0.95369,0.96461,0.97594,0.98693,1.0],[0.0,0.00706,0.01313,0.01868,0.02413,0.02981,0.03526,0.04095,0.04635,0.05215,0.05736,0.06262,0.06829,0.07297,0.07849,0.08417,0.08933,0.09486,0.10014,0.10526,0.11071,0.12105,0.13115,0.14172,0.1518,0.16317,0.17357,0.18404,0.19383,0.20482,0.21542,0.22487,0.23582,0.24637,0.25577,0.26621,0.27591,0.28658,0.29685,0.30716,0.31739,0.32815,0.33761,0.34834,0.35844,0.36819,0.37827,0.38827,0.3994,0.4098,0.4192,0.42897,0.43888,0.44861,0.45851,0.46929,0.47848,0.48929,0.49888,0.50882,0.5184,0.52878,0.53941,0.55104,0.56065,0.57016,0.58078,0.59068,0.60101,0.61112,0.62045,0.63082,0.64165,0.65187,0.66108,0.67163,0.68218,0.69175,0.70105,0.71077,0.72045,0.73072,0.74002,0.74971,0.76002,0.76959,0.77935,0.7893,0.79908,0.80868,0.81868,0.82802,0.83777,0.84758,0.85716,0.86613,0.8757,0.88546,0.89481,0.90429,0.91375,0.92306,0.93278,0.94246,0.95127,0.96033,0.96904,0.9777,0.98631,0.9938,1.0]]},"20_20":{"n":5181,"base":0.5344528083381587,"ar":0.0006105861687109027,"cap":[0.0,0.00827,0.0151,0.02301,0.03034,0.03666,0.04169,0.04671,0.05128,0.05525,0.06103,0.06607,0.06965,0.07403,0.07969,0.08616,0.09209,0.09679,0.10076,0.10437,0.1091,0.11954,0.13099,0.14012,0.15,0.15926,0.16721,0.17551,0.18511,0.19443,0.20441,0.2138,0.22246,0.23136,0.24269,0.25099,0.25858,0.26648,0.27447,0.28313,0.29325,0.30412,0.31308,0.3224,0.331,0.3402,0.3485,0.35825,0.36901,0.37688,0.38642,0.39733,0.40809,0.4185,0.42795,0.43823,0.44755,0.45831,0.46732,0.47562,0.48772,0.49776,0.50925,0.51932,0.53114,0.54408,0.55665,0.56555,0.57637,0.58794,0.59913,0.60795,0.62044,0.62984,0.64133,0.65065,0.65944,0.66929,0.67931,0.68906,0.69953,0.71091,0.72264,0.73239,0.74323,0.75614,0.76743,0.77609,0.78591,0.7974,0.80527,0.81568,0.82644,0.83685,0.8476,0.8559,0.86421,0.87485,0.88417,0.89602,0.90534,0.91683,0.92579,0.9362,0.94402,0.95412,0.96163,0.97075,0.97991,0.99068,1.0],"ini":"2006-01-02","fim":"2026-10-29","q":{"0.025":{"tn":2366,"fp":46,"fn":2642,"tp":127,"prec":0.7341040462427746,"rec":0.04586493318887685,"acc":0.4811812391430226,"dias":173,"ep":36,"exc":0.19965123790461592,"p_exc":[-0.1706374133419398,-0.026728236169974606,0.1348261696802294]},"0.05":{"tn":2280,"fp":132,"fn":2563,"tp":206,"prec":0.6094674556213018,"rec":0.07439508847959553,"acc":0.47983014861995754,"dias":338,"ep":55,"exc":0.07501464728314311,"p_exc":[-0.1253794387114015,-0.015203108091060624,0.0979141647135108]}},"p_ar":[-0.08279837669313457,-0.004445189002092953,0.07222599790628338],"p_cap":[[0.0,0.00179,0.00525,0.00881,0.0128,0.01717,0.02137,0.0257,0.03019,0.03429,0.03854,0.04277,0.04727,0.05193,0.05617,0.0607,0.0653,0.06958,0.0735,0.07769,0.08258,0.09153,0.10034,0.10994,0.11934,0.12869,0.13792,0.14791,0.15693,0.16654,0.17567,0.18541,0.19515,0.20482,0.21425,0.22436,0.23413,0.24357,0.25191,0.26248,0.27254,0.28292,0.2928,0.30287,0.31269,0.32338,0.33326,0.34303,0.35317,0.36349,0.37306,0.38347,0.39321,0.40229,0.4117,0.42149,0.43176,0.4426,0.45172,0.46067,0.47105,0.48193,0.49053,0.5005,0.51028,0.5207,0.5308,0.53994,0.55086,0.56147,0.57238,0.58265,0.59331,0.60382,0.61335,0.62329,0.63387,0.64464,0.65364,0.66345,0.67367,0.68376,0.69439,0.70446,0.71503,0.72629,0.73665,0.74721,0.75793,0.76886,0.77895,0.78958,0.80047,0.81139,0.82164,0.83228,0.84325,0.85432,0.86491,0.87642,0.88675,0.89776,0.90864,0.91921,0.93046,0.94146,0.95256,0.96389,0.97488,0.9868,1.0],[0.0,0.00762,0.01391,0.01995,0.02591,0.03128,0.03634,0.04216,0.04791,0.05355,0.0594,0.06448,0.07023,0.07542,0.08073,0.08627,0.09195,0.09749,0.10277,0.10795,0.11338,0.12442,0.1347,0.14584,0.15628,0.1658,0.17638,0.18639,0.1975,0.20697,0.21778,0.22746,0.23778,0.2481,0.25885,0.26869,0.2787,0.28891,0.29966,0.30929,0.32073,0.33068,0.34086,0.35176,0.36219,0.3733,0.383,0.39299,0.40245,0.41318,0.42353,0.43349,0.44364,0.4537,0.46496,0.47536,0.48585,0.49606,0.5066,0.5163,0.52629,0.53715,0.54678,0.55671,0.56673,0.57673,0.5873,0.59649,0.6063,0.61592,0.62597,0.63664,0.64596,0.65627,0.66627,0.67553,0.68554,0.69595,0.7059,0.71572,0.72533,0.73496,0.74463,0.75389,0.76481,0.77421,0.78372,0.79295,0.80301,0.81241,0.82232,0.83176,0.84212,0.85126,0.86047,0.87003,0.87921,0.88895,0.89847,0.90735,0.91645,0.92574,0.93488,0.94367,0.95244,0.9614,0.97018,0.97861,0.98728,0.99451,1.0]]},"20_30":{"n":5181,"base":0.5344528083381587,"ar":-0.007155896214126267,"cap":[0.0,0.00827,0.01618,0.02229,0.02889,0.03539,0.04009,0.04526,0.05056,0.05603,0.06213,0.0686,0.07326,0.07728,0.08258,0.08833,0.09209,0.09692,0.10231,0.10805,0.1134,0.12134,0.13352,0.14121,0.15108,0.1604,0.16936,0.17768,0.1862,0.1966,0.20664,0.21524,0.22637,0.23474,0.24449,0.25424,0.26329,0.27013,0.27952,0.28819,0.29686,0.30336,0.31383,0.31915,0.32936,0.33924,0.34639,0.35716,0.36648,0.37667,0.3844,0.39509,0.4034,0.4117,0.41952,0.4294,0.4396,0.44928,0.46118,0.47334,0.48537,0.49657,0.50668,0.51713,0.52943,0.54099,0.55195,0.56416,0.57458,0.58533,0.5948,0.6065,0.61908,0.62983,0.63922,0.64921,0.65997,0.671,0.68292,0.69375,0.70386,0.7138,0.72481,0.73348,0.74287,0.75181,0.76092,0.77225,0.7841,0.79198,0.80029,0.81098,0.82015,0.82846,0.8375,0.84646,0.85687,0.86799,0.87948,0.88772,0.89744,0.90708,0.91749,0.92645,0.93468,0.94583,0.95622,0.96858,0.97847,0.98996,1.0],"ini":"2006-01-02","fim":"2026-10-29","q":{"0.025":{"tn":2366,"fp":46,"fn":2658,"tp":111,"prec":0.7070063694267515,"rec":0.04008667388949079,"acc":0.47809303223315963,"dias":157,"ep":26,"exc":0.17255356108859288,"p_exc":[-0.1836658193909738,-0.025471150569309514,0.14567756483048208]},"0.05":{"tn":2306,"fp":106,"fn":2567,"tp":202,"prec":0.6558441558441559,"rec":0.07295052365474901,"acc":0.4840764331210191,"dias":308,"ep":44,"exc":0.12139134750599723,"p_exc":[-0.1413925516650095,-0.016011698175987188,0.11503747275457692]}},"p_ar":[-0.09291874093081293,-0.0035281875354999936,0.08191021707877434],"p_cap":[[0.0,0.0014,0.00436,0.00841,0.01217,0.0164,0.02006,0.02412,0.02818,0.03245,0.03658,0.04104,0.04558,0.05006,0.05432,0.05874,0.0628,0.06687,0.07143,0.07545,0.08011,0.08967,0.09858,0.10784,0.11663,0.12593,0.13573,0.14482,0.15436,0.16376,0.17367,0.18223,0.19113,0.20068,0.21056,0.21964,0.22941,0.23939,0.24845,0.25862,0.26874,0.27828,0.28723,0.29675,0.30726,0.31805,0.32758,0.33746,0.34684,0.35713,0.36743,0.37734,0.38762,0.39715,0.40665,0.41699,0.42752,0.43666,0.44618,0.45588,0.46635,0.47545,0.48658,0.49699,0.50657,0.51661,0.52653,0.53733,0.54827,0.55764,0.56641,0.5768,0.58763,0.59764,0.60764,0.61843,0.62879,0.64025,0.64994,0.66064,0.67036,0.68079,0.69163,0.70186,0.71157,0.72296,0.73383,0.74358,0.75551,0.76524,0.77587,0.78656,0.79764,0.80879,0.81916,0.8302,0.84084,0.8507,0.86236,0.87417,0.88471,0.89535,0.90727,0.91882,0.92969,0.94111,0.95197,0.96294,0.97488,0.98613,1.0],[0.0,0.00808,0.01441,0.02019,0.02611,0.03169,0.03732,0.04297,0.04839,0.0544,0.05987,0.0649,0.07024,0.07604,0.08092,0.08687,0.09188,0.09749,0.10283,0.1087,0.11411,0.12503,0.13578,0.14602,0.15695,0.16768,0.17824,0.18909,0.19986,0.21003,0.21987,0.23014,0.24112,0.25171,0.26156,0.27237,0.28338,0.29336,0.30254,0.31364,0.32438,0.33394,0.3444,0.35544,0.36512,0.37551,0.38579,0.39592,0.40641,0.41684,0.427,0.43797,0.44851,0.45896,0.46872,0.47903,0.4893,0.49883,0.50907,0.52048,0.53038,0.53977,0.54967,0.55964,0.56904,0.57928,0.59046,0.60045,0.61023,0.62028,0.62999,0.63976,0.64813,0.65838,0.66768,0.67729,0.6874,0.69725,0.70696,0.71675,0.72748,0.73708,0.74702,0.75698,0.76683,0.77688,0.78653,0.79529,0.80479,0.81464,0.82366,0.83345,0.84254,0.8524,0.86181,0.87111,0.87994,0.88904,0.89839,0.90903,0.91776,0.92676,0.93569,0.9449,0.95332,0.96179,0.97033,0.97904,0.98754,0.99505,1.0]]},"20_45":{"n":5181,"base":0.5344528083381587,"ar":-0.009466032064308405,"cap":[0.0,0.00936,0.0151,0.02084,0.02659,0.03269,0.03916,0.0431,0.04848,0.05278,0.0578,0.06354,0.06821,0.07178,0.07765,0.08198,0.08559,0.0892,0.09534,0.1004,0.10437,0.11409,0.12568,0.13471,0.14446,0.15209,0.16105,0.17082,0.18057,0.19177,0.20116,0.20946,0.21777,0.22788,0.23635,0.24594,0.25571,0.26467,0.27435,0.28259,0.29072,0.2983,0.3073,0.316,0.32756,0.33563,0.34417,0.35392,0.36547,0.37595,0.38765,0.39798,0.40953,0.41814,0.42854,0.44095,0.45034,0.46154,0.47161,0.48273,0.49278,0.50318,0.51395,0.52365,0.53512,0.54532,0.55557,0.56482,0.5771,0.58758,0.59827,0.60614,0.61647,0.62623,0.63705,0.64897,0.65944,0.66956,0.67897,0.6901,0.70303,0.71434,0.72601,0.73678,0.74573,0.7565,0.7649,0.77284,0.78368,0.79378,0.80238,0.8104,0.81835,0.82818,0.83642,0.84796,0.85831,0.86854,0.8784,0.8888,0.89996,0.91178,0.91947,0.92849,0.93721,0.94836,0.95991,0.9693,0.97978,0.99032,1.0],"ini":"2006-01-02","fim":"2026-10-29","q":{"0.025":{"tn":2352,"fp":60,"fn":2652,"tp":117,"prec":0.6610169491525424,"rec":0.04225352112676056,"acc":0.47654892877822813,"dias":177,"ep":21,"exc":0.12656414081438372,"p_exc":[-0.19547766060608512,-0.03172353611315071,0.15923167549568892]},"0.05":{"tn":2289,"fp":123,"fn":2578,"tp":191,"prec":0.60828025477707,"rec":0.06897797038642109,"acc":0.4786720710287589,"dias":314,"ep":32,"exc":0.07382744643891137,"p_exc":[-0.1533089019595892,-0.020365403299086315,0.11839636890592296]}},"p_ar":[-0.1043818887085631,-0.0037345549997334637,0.0865570026231681],"p_cap":[[0.0,0.00111,0.00422,0.00777,0.01126,0.01574,0.01977,0.02376,0.02764,0.0317,0.03554,0.03933,0.04385,0.04827,0.0523,0.05688,0.06131,0.06548,0.06992,0.07397,0.07822,0.08725,0.09701,0.10592,0.11526,0.12449,0.13418,0.14297,0.15312,0.16212,0.17227,0.18138,0.1908,0.20033,0.20949,0.21872,0.22902,0.23768,0.24742,0.25583,0.26502,0.27436,0.28416,0.29403,0.30348,0.3127,0.32271,0.33255,0.34233,0.3513,0.36121,0.372,0.38252,0.39294,0.40261,0.41187,0.42256,0.43162,0.44199,0.45149,0.46179,0.47066,0.4822,0.49277,0.50173,0.51063,0.52129,0.5317,0.54255,0.55352,0.56351,0.57365,0.58445,0.59427,0.60477,0.61551,0.62533,0.63777,0.64684,0.65656,0.66667,0.67725,0.6876,0.69884,0.70941,0.7198,0.73168,0.7432,0.75316,0.7629,0.77393,0.78412,0.79598,0.80685,0.81773,0.82955,0.83968,0.85045,0.86118,0.87353,0.88484,0.89594,0.90705,0.91852,0.92952,0.9403,0.95174,0.96298,0.97428,0.98612,1.0],[0.0,0.00801,0.01482,0.02117,0.02677,0.0325,0.03801,0.04357,0.04893,0.05465,0.06092,0.06626,0.07179,0.07735,0.08335,0.08827,0.09443,0.09986,0.10553,0.11048,0.11594,0.12727,0.13802,0.14947,0.16058,0.17096,0.18225,0.19239,0.20172,0.21267,0.22268,0.23316,0.24423,0.2547,0.26556,0.2754,0.28595,0.29655,0.30693,0.31793,0.3277,0.33791,0.34809,0.3593,0.36894,0.37971,0.38963,0.40084,0.41042,0.42098,0.43096,0.44162,0.45095,0.46037,0.47041,0.48087,0.49078,0.50131,0.51037,0.52076,0.53125,0.54126,0.55087,0.56118,0.57067,0.58034,0.59089,0.59993,0.61046,0.62107,0.63104,0.63992,0.6486,0.65873,0.66811,0.67828,0.68942,0.70013,0.70922,0.71947,0.72959,0.73909,0.74888,0.75831,0.76669,0.7759,0.78512,0.79467,0.8041,0.81456,0.82404,0.83398,0.84378,0.85176,0.86159,0.87136,0.88049,0.88978,0.90013,0.90956,0.91903,0.92801,0.93724,0.94562,0.9542,0.9626,0.97119,0.97942,0.98771,0.99508,1.0]]},"20_60":{"n":5181,"base":0.5344528083381587,"ar":-0.011557117506245107,"cap":[0.0,0.00936,0.01438,0.0212,0.02478,0.02944,0.0341,0.04057,0.04442,0.0502,0.05525,0.05959,0.06568,0.07214,0.07861,0.08399,0.08793,0.09354,0.09751,0.10112,0.10657,0.1152,0.12423,0.13362,0.14193,0.15354,0.16286,0.17263,0.18129,0.18852,0.19754,0.20657,0.21265,0.22377,0.23309,0.2435,0.25099,0.25894,0.26688,0.27916,0.29047,0.30047,0.3073,0.31771,0.32847,0.33875,0.34892,0.3597,0.37009,0.38122,0.39343,0.40592,0.41423,0.4232,0.43373,0.44437,0.4572,0.46804,0.47707,0.48418,0.49549,0.50451,0.51463,0.52399,0.5362,0.54624,0.55471,0.56555,0.5771,0.58822,0.59863,0.60795,0.61655,0.6255,0.63669,0.64572,0.65419,0.66424,0.67464,0.68508,0.69689,0.70856,0.71795,0.72878,0.73815,0.74612,0.75643,0.76648,0.77537,0.7844,0.79372,0.80246,0.8138,0.82493,0.8357,0.84718,0.85699,0.86763,0.8784,0.89097,0.90285,0.91467,0.92435,0.93403,0.9433,0.95305,0.9628,0.97075,0.98064,0.99212,1.0],"ini":"2006-01-02","fim":"2026-10-29","q":{"0.025":{"tn":2329,"fp":83,"fn":2647,"tp":122,"prec":0.5951219512195122,"rec":0.04405922715781871,"acc":0.4730746960046323,"dias":205,"ep":19,"exc":0.0606691428813535,"p_exc":[-0.20901543143075055,-0.02915909147874518,0.1777289024194512]},"0.05":{"tn":2269,"fp":143,"fn":2557,"tp":212,"prec":0.5971830985915493,"rec":0.0765619357168653,"acc":0.4788650839606254,"dias":355,"ep":25,"exc":0.06273029025339061,"p_exc":[-0.1607486330094457,-0.02013060474046613,0.12098311527800665]}},"p_ar":[-0.10571804149556636,-0.005494204147779014,0.08927788614402152],"p_cap":[[0.0,0.00075,0.00373,0.0073,0.01086,0.01478,0.01883,0.02289,0.02717,0.03073,0.03553,0.03916,0.04321,0.04746,0.05224,0.05608,0.06091,0.06534,0.06945,0.07382,0.07837,0.08729,0.09572,0.10412,0.11271,0.12215,0.1316,0.14128,0.1508,0.15999,0.16996,0.17972,0.18936,0.19783,0.20653,0.21636,0.22741,0.23662,0.24612,0.25557,0.26569,0.27593,0.28486,0.29408,0.30346,0.31326,0.32154,0.33106,0.34016,0.3509,0.36126,0.37054,0.3808,0.39006,0.39986,0.41025,0.41997,0.42972,0.43924,0.44991,0.45945,0.47058,0.48078,0.49053,0.50061,0.51157,0.52175,0.53106,0.54247,0.55277,0.5628,0.57339,0.58476,0.59452,0.60296,0.61284,0.62399,0.63383,0.64507,0.65484,0.66643,0.67643,0.68681,0.69608,0.70746,0.71911,0.72884,0.73904,0.74943,0.76131,0.7723,0.78314,0.79403,0.8055,0.81703,0.82737,0.83869,0.85018,0.86116,0.87272,0.88393,0.89527,0.90684,0.91768,0.92837,0.94031,0.95121,0.96223,0.97405,0.98611,1.0],[0.0,0.00819,0.01491,0.02128,0.02713,0.03278,0.03868,0.04427,0.05009,0.05561,0.06111,0.06675,0.07254,0.07766,0.08359,0.08876,0.09544,0.10072,0.10673,0.11242,0.11839,0.12988,0.14084,0.15198,0.16273,0.17385,0.1839,0.19424,0.20384,0.21358,0.22434,0.23588,0.24591,0.25661,0.26778,0.27905,0.28954,0.2998,0.3109,0.32034,0.33117,0.3413,0.35072,0.36138,0.37052,0.38105,0.39129,0.40248,0.41271,0.42349,0.4334,0.44378,0.45363,0.46325,0.47404,0.48339,0.49399,0.50374,0.51373,0.52367,0.53252,0.54302,0.55266,0.56418,0.57465,0.58441,0.59375,0.60411,0.61362,0.62216,0.63228,0.6423,0.65176,0.66135,0.67118,0.68086,0.69099,0.70058,0.71036,0.71922,0.72871,0.73828,0.74802,0.75704,0.76654,0.77647,0.78644,0.79581,0.80479,0.81457,0.82458,0.83441,0.84369,0.85332,0.86323,0.87213,0.88163,0.89072,0.90043,0.90974,0.91884,0.9274,0.93627,0.94599,0.9545,0.96264,0.9715,0.98058,0.98798,0.99542,1.0]]},"20_90":{"n":5181,"base":0.5344528083381587,"ar":-0.010916585963884673,"cap":[0.0,0.00574,0.01192,0.01832,0.02311,0.026,0.02977,0.03515,0.04126,0.04772,0.05309,0.05921,0.06279,0.06817,0.07283,0.07713,0.08143,0.0879,0.09317,0.09975,0.10585,0.11662,0.12738,0.13615,0.14783,0.15896,0.16829,0.17868,0.18873,0.1961,0.20267,0.21163,0.22059,0.23149,0.24088,0.2528,0.26472,0.27298,0.28386,0.29017,0.30166,0.31062,0.32066,0.33179,0.34056,0.35139,0.3612,0.37124,0.38165,0.39003,0.39942,0.40961,0.41784,0.42542,0.43554,0.44095,0.4489,0.45867,0.46659,0.47598,0.48429,0.49307,0.50311,0.51568,0.52546,0.53485,0.54473,0.55766,0.56808,0.57811,0.58743,0.59603,0.6068,0.61863,0.62911,0.63765,0.64608,0.65412,0.66594,0.6771,0.6887,0.70116,0.71181,0.72233,0.73382,0.74531,0.75535,0.76611,0.77573,0.78404,0.79523,0.80448,0.81525,0.82485,0.83568,0.84827,0.85879,0.87016,0.88227,0.89386,0.90643,0.91575,0.92615,0.93788,0.94908,0.95702,0.96497,0.97204,0.981,0.99068,1.0],"ini":"2006-01-02","fim":"2026-10-29","q":{"0.025":{"tn":2291,"fp":121,"fn":2607,"tp":162,"prec":0.5724381625441696,"rec":0.05850487540628386,"acc":0.4734607218683652,"dias":283,"ep":17,"exc":0.0379853542060109,"p_exc":[-0.21258617361846005,-0.017791794997192856,0.18540198605136882]},"0.05":{"tn":2219,"fp":193,"fn":2529,"tp":240,"prec":0.5542725173210161,"rec":0.0866738894907909,"acc":0.4746187994595638,"dias":433,"ep":24,"exc":0.019819708982857454,"p_exc":[-0.15981219342416147,-0.01638661382008938,0.13389576886597632]}},"p_ar":[-0.10555520399325251,-0.003474691879057523,0.09603295142508575],"p_cap":[[0.0,0.00067,0.0031,0.00688,0.0103,0.01433,0.01803,0.02288,0.02612,0.03028,0.03464,0.03802,0.04225,0.04592,0.05016,0.05438,0.05854,0.06292,0.06755,0.07158,0.07662,0.08524,0.09436,0.10259,0.1116,0.12126,0.13074,0.14013,0.15027,0.15943,0.16969,0.17868,0.18754,0.19791,0.20745,0.21648,0.22558,0.2364,0.24547,0.25501,0.2642,0.2719,0.2812,0.29164,0.30086,0.31003,0.32022,0.32947,0.3407,0.3496,0.35942,0.36959,0.37995,0.39043,0.40063,0.4105,0.42092,0.43048,0.44023,0.45003,0.46028,0.47093,0.48129,0.49261,0.50239,0.51268,0.52343,0.53347,0.5434,0.55338,0.56336,0.57408,0.58457,0.59413,0.60627,0.61583,0.62617,0.63584,0.64563,0.65616,0.66641,0.67737,0.68651,0.69656,0.70767,0.71905,0.72941,0.74053,0.75042,0.7614,0.7721,0.78342,0.79523,0.80609,0.81627,0.82713,0.83825,0.84849,0.85943,0.87092,0.88276,0.89419,0.90483,0.91656,0.92741,0.93936,0.9505,0.96225,0.97416,0.98585,1.0],[0.0,0.00823,0.01518,0.02138,0.02732,0.03332,0.03933,0.04451,0.05025,0.05606,0.06211,0.06758,0.07339,0.07849,0.08355,0.08899,0.09545,0.10154,0.10747,0.1126,0.11843,0.12974,0.14147,0.15258,0.16317,0.1734,0.1847,0.19476,0.20451,0.21513,0.22487,0.23607,0.24646,0.25747,0.26786,0.27832,0.28821,0.29971,0.30953,0.31994,0.33075,0.34111,0.35196,0.36344,0.37438,0.38424,0.39582,0.40585,0.41625,0.42629,0.43748,0.44798,0.45708,0.46602,0.47689,0.48652,0.49715,0.50775,0.5169,0.52739,0.53696,0.54751,0.5577,0.56893,0.57905,0.58766,0.59784,0.60815,0.61721,0.62742,0.63587,0.64569,0.65624,0.66559,0.67474,0.68496,0.69416,0.70358,0.71334,0.72186,0.73099,0.74101,0.75066,0.76066,0.76963,0.77946,0.7902,0.79972,0.80853,0.81786,0.82692,0.83601,0.84579,0.85602,0.86466,0.87449,0.88303,0.89198,0.90057,0.90979,0.91868,0.92801,0.9368,0.9457,0.95441,0.96392,0.97265,0.98035,0.98835,0.99583,1.0]]},"20_130":{"n":5181,"base":0.5344528083381587,"ar":0.005794878981761453,"cap":[0.0,0.00358,0.01077,0.01904,0.02334,0.02817,0.03034,0.03395,0.04017,0.04334,0.04661,0.05237,0.0567,0.06167,0.06705,0.07171,0.07873,0.08392,0.08992,0.09462,0.10043,0.11337,0.12594,0.13995,0.15276,0.16473,0.17407,0.18482,0.19378,0.20563,0.21524,0.22427,0.23143,0.24111,0.25115,0.26156,0.26869,0.27916,0.28855,0.29686,0.30708,0.31821,0.32969,0.33901,0.34814,0.35802,0.36987,0.38137,0.39248,0.40433,0.41242,0.42586,0.4359,0.44168,0.45251,0.4617,0.46732,0.47382,0.48208,0.49007,0.5009,0.51113,0.5186,0.52688,0.53765,0.54624,0.55484,0.56374,0.57494,0.58324,0.59336,0.60362,0.6143,0.6237,0.63302,0.64283,0.65294,0.66207,0.67064,0.68107,0.68978,0.70025,0.70784,0.71723,0.72517,0.73375,0.74395,0.75311,0.76316,0.7732,0.78324,0.79509,0.80586,0.81879,0.83317,0.84646,0.85867,0.87233,0.88516,0.89816,0.90751,0.91683,0.92669,0.93536,0.94191,0.95197,0.9628,0.97059,0.98208,0.9914,1.0],"ini":"2006-01-02","fim":"2026-10-29","q":{"0.025":{"tn":2234,"fp":178,"fn":2583,"tp":186,"prec":0.510989010989011,"rec":0.06717226435536294,"acc":0.46709129511677283,"dias":364,"ep":14,"exc":-0.02346379734914772,"p_exc":[-0.2113409688561235,-0.005524026631729684,0.19080510560259722]},"0.05":{"tn":2176,"fp":236,"fn":2507,"tp":262,"prec":0.5261044176706827,"rec":0.09461899602744674,"acc":0.47056552789036865,"dias":498,"ep":19,"exc":-0.008348390667475947,"p_exc":[-0.15998724581649437,-0.00678365429866995,0.1449697076926376]}},"p_ar":[-0.100137442928519,-0.006173856177638992,0.09623427250993224],"p_cap":[[0.0,0.00037,0.00301,0.00672,0.01029,0.01461,0.01891,0.02239,0.02653,0.03025,0.03474,0.0389,0.04315,0.04692,0.05131,0.05566,0.05926,0.06343,0.0683,0.07209,0.07651,0.08597,0.09543,0.1048,0.11377,0.12338,0.13318,0.14174,0.15139,0.16089,0.17172,0.18166,0.19084,0.20043,0.20978,0.22009,0.22913,0.2374,0.2463,0.25655,0.26552,0.27507,0.28385,0.29363,0.3026,0.3124,0.32259,0.33309,0.34304,0.35343,0.3632,0.37275,0.38273,0.39293,0.40269,0.41233,0.42143,0.4315,0.44163,0.4518,0.46161,0.47234,0.48226,0.4923,0.5039,0.5142,0.52355,0.5341,0.54315,0.55318,0.56216,0.57296,0.5833,0.59391,0.60396,0.61312,0.62353,0.63389,0.64403,0.65523,0.66561,0.67716,0.68734,0.69645,0.70681,0.71732,0.72806,0.73849,0.74949,0.76093,0.77162,0.78229,0.79266,0.8045,0.81616,0.82668,0.83808,0.84839,0.85982,0.87083,0.88211,0.89312,0.90463,0.91628,0.92758,0.9392,0.9507,0.96238,0.97384,0.98592,1.0],[0.0,0.00849,0.01523,0.02177,0.02777,0.03368,0.03953,0.04545,0.05143,0.0568,0.06211,0.06827,0.07378,0.07948,0.08489,0.09049,0.09648,0.10169,0.1072,0.11244,0.11833,0.12987,0.13965,0.15093,0.16065,0.17212,0.18323,0.19446,0.20414,0.21485,0.22527,0.23472,0.24519,0.25655,0.26768,0.27786,0.2877,0.29894,0.30921,0.31999,0.3305,0.34142,0.35163,0.36277,0.37341,0.38328,0.3941,0.40509,0.41562,0.426,0.43637,0.44708,0.45647,0.46713,0.47731,0.48691,0.49765,0.50768,0.51641,0.52766,0.5377,0.54812,0.55676,0.56638,0.57559,0.58716,0.59537,0.60599,0.61565,0.62522,0.63419,0.64402,0.65445,0.66397,0.67482,0.68406,0.69448,0.70387,0.7141,0.72299,0.73222,0.74292,0.75279,0.76226,0.77143,0.78156,0.79178,0.80073,0.81079,0.82067,0.82868,0.83783,0.84721,0.85617,0.86506,0.87367,0.88433,0.89334,0.90209,0.90985,0.91969,0.92892,0.93784,0.94637,0.95522,0.96404,0.97288,0.98121,0.9888,0.99609,1.0]]},"20_200":{"n":5181,"base":0.5344528083381587,"ar":0.009158642803797301,"cap":[0.0,0.00325,0.00824,0.01759,0.02586,0.03378,0.03828,0.03985,0.0455,0.04912,0.05311,0.05741,0.06207,0.06781,0.07259,0.07605,0.08107,0.08559,0.09183,0.0965,0.10368,0.11698,0.12712,0.13651,0.14494,0.15493,0.16611,0.1766,0.1862,0.19754,0.20737,0.21597,0.22565,0.2351,0.24594,0.25506,0.26654,0.27627,0.28808,0.29848,0.30661,0.31459,0.325,0.33576,0.34561,0.35513,0.36625,0.37666,0.38526,0.39473,0.40267,0.41358,0.42651,0.43692,0.44769,0.45865,0.47237,0.48323,0.49291,0.50368,0.51336,0.52438,0.53702,0.54638,0.55327,0.5623,0.56952,0.57674,0.58432,0.59227,0.60296,0.61177,0.62189,0.63345,0.64211,0.65209,0.66286,0.67182,0.68075,0.6901,0.6987,0.70603,0.71578,0.72341,0.73203,0.74034,0.7472,0.75442,0.76201,0.76959,0.7771,0.7862,0.79791,0.81004,0.82161,0.83707,0.85,0.86313,0.87541,0.887,0.8996,0.90889,0.92074,0.93174,0.94475,0.95594,0.96352,0.97364,0.98267,0.99285,1.0],"ini":"2006-01-02","fim":"2026-10-29","q":{"0.025":{"tn":2176,"fp":236,"fn":2474,"tp":295,"prec":0.5555555555555556,"rec":0.10653665583243048,"acc":0.476934954641961,"dias":531,"ep":15,"exc":0.02110274721739691,"p_exc":[-0.19433699974094526,-0.00214024298419202,0.24528921126047268]},"0.05":{"tn":2115,"fp":297,"fn":2389,"tp":380,"prec":0.5612998522895125,"rec":0.13723365836041893,"acc":0.48156726500675545,"dias":677,"ep":18,"exc":0.026847043951353844,"p_exc":[-0.1634398653853158,-0.0032024654013023124,0.15811444598058436]}},"p_ar":[-0.10405634079226053,-0.004774109123197312,0.10317941504882171],"p_cap":[[0.0,0.00036,0.00347,0.00646,0.01072,0.01429,0.01815,0.02219,0.0261,0.0303,0.0339,0.039,0.04252,0.04619,0.05138,0.05629,0.061,0.06471,0.06923,0.07374,0.07892,0.0876,0.09594,0.10506,0.11361,0.1235,0.13326,0.14303,0.15221,0.16091,0.16867,0.1786,0.18719,0.19654,0.20555,0.21554,0.22544,0.23621,0.24518,0.25407,0.2659,0.27516,0.28591,0.29616,0.30542,0.31545,0.3253,0.33551,0.34448,0.35462,0.36358,0.37315,0.38253,0.39172,0.40071,0.41069,0.4203,0.43027,0.43992,0.44998,0.46068,0.47086,0.48099,0.49144,0.50041,0.51064,0.52159,0.53157,0.54095,0.5508,0.56168,0.57232,0.58337,0.59409,0.60353,0.61413,0.62413,0.6352,0.64457,0.65736,0.66727,0.67713,0.68707,0.6968,0.70797,0.71923,0.72972,0.7396,0.75006,0.75976,0.77041,0.78105,0.79281,0.80371,0.81457,0.82605,0.83712,0.84847,0.85988,0.87069,0.88289,0.89378,0.9055,0.91605,0.92734,0.93831,0.95019,0.96178,0.97322,0.9856,1.0],[0.0,0.00854,0.01549,0.02256,0.02887,0.03476,0.04055,0.04731,0.05319,0.05911,0.06379,0.06961,0.07548,0.08143,0.08622,0.09179,0.09734,0.10259,0.10744,0.11309,0.11838,0.12832,0.13957,0.15015,0.15993,0.17099,0.18155,0.19176,0.20262,0.21256,0.22305,0.23416,0.24581,0.25574,0.26584,0.27689,0.28829,0.29874,0.30895,0.3205,0.33055,0.3403,0.35229,0.36232,0.37273,0.38294,0.39324,0.40431,0.41503,0.42481,0.4348,0.44497,0.45776,0.46627,0.47716,0.48743,0.49702,0.50657,0.51732,0.52798,0.53971,0.54971,0.55952,0.56925,0.5795,0.58914,0.5991,0.60867,0.61803,0.62826,0.63735,0.64668,0.65651,0.66633,0.67516,0.68552,0.69605,0.70646,0.71425,0.72425,0.73333,0.74276,0.75224,0.7617,0.77091,0.77966,0.78968,0.7994,0.80902,0.81937,0.82909,0.83895,0.84704,0.8572,0.86655,0.87576,0.88532,0.89381,0.90282,0.9115,0.91989,0.9291,0.93815,0.94742,0.95616,0.96425,0.97289,0.9811,0.98938,0.99636,1.0]]},"45_5":{"n":5156,"base":0.5469356089992242,"ar":0.012637532789274264,"cap":[0.0,0.00489,0.01084,0.01643,0.02163,0.02585,0.03145,0.03669,0.04157,0.04645,0.05,0.05496,0.06077,0.06743,0.07234,0.07695,0.08279,0.08794,0.09292,0.09852,0.1027,0.11034,0.11879,0.1274,0.13652,0.1466,0.15601,0.16472,0.17624,0.18298,0.19433,0.20523,0.21489,0.22584,0.23384,0.24574,0.25658,0.26702,0.27624,0.28555,0.29433,0.30616,0.3156,0.32499,0.33688,0.34489,0.35609,0.3656,0.37482,0.38369,0.3961,0.40601,0.41791,0.42982,0.43994,0.44858,0.4617,0.4721,0.48152,0.4922,0.50142,0.51048,0.52128,0.53145,0.54397,0.55532,0.56431,0.57589,0.58404,0.59328,0.60447,0.6156,0.62553,0.63769,0.64711,0.6583,0.66736,0.67784,0.68939,0.70165,0.70894,0.71879,0.72908,0.73932,0.74823,0.75993,0.77021,0.77943,0.78972,0.79938,0.81064,0.82105,0.83153,0.84095,0.8486,0.86014,0.86986,0.87969,0.89149,0.90248,0.91291,0.92234,0.93014,0.9401,0.94894,0.95858,0.96765,0.97837,0.98475,0.99306,1.0],"ini":"2006-01-02","fim":"2026-09-23","q":{"0.025":{"tn":2272,"fp":64,"fn":2737,"tp":83,"prec":0.564625850340136,"rec":0.029432624113475178,"acc":0.4567494181536074,"dias":147,"ep":32,"exc":0.017690241340911794,"p_exc":[-0.15417259665795127,-0.025797809086430368,0.08741103443218352]},"0.05":{"tn":2207,"fp":129,"fn":2662,"tp":158,"prec":0.5505226480836237,"rec":0.05602836879432624,"acc":0.458688906128782,"dias":287,"ep":35,"exc":0.0035870390843995015,"p_exc":[-0.10708259051416061,-0.01904548162997688,0.05868272982347386]}},"p_ar":[-0.05418311438912321,0.00012487454292670064,0.04896441633377245],"p_cap":[[0.0,0.00275,0.00628,0.01036,0.01451,0.01844,0.02286,0.02709,0.0317,0.03604,0.04051,0.04536,0.05019,0.05473,0.05911,0.06395,0.06838,0.07315,0.07784,0.08268,0.08736,0.09677,0.1066,0.11619,0.1256,0.13563,0.14486,0.15517,0.16454,0.17467,0.18413,0.19484,0.20417,0.21362,0.22353,0.23267,0.2425,0.25304,0.26261,0.27323,0.28334,0.29345,0.30292,0.31252,0.32267,0.33307,0.34303,0.35342,0.36369,0.37288,0.38281,0.39306,0.4025,0.41228,0.42299,0.4326,0.44276,0.45218,0.46317,0.47167,0.48232,0.49215,0.5022,0.51216,0.52204,0.53195,0.54189,0.55309,0.56267,0.57363,0.58276,0.59333,0.60284,0.61334,0.62258,0.63264,0.64399,0.65421,0.66376,0.6741,0.6845,0.69471,0.70487,0.71493,0.72562,0.73595,0.7463,0.75648,0.76674,0.77725,0.78814,0.79837,0.8083,0.81815,0.82927,0.83943,0.84981,0.86024,0.87079,0.88132,0.89125,0.90172,0.91221,0.92321,0.9339,0.94413,0.95518,0.96579,0.97644,0.98782,1.0],[0.0,0.00661,0.0122,0.01794,0.02313,0.0287,0.03418,0.03937,0.04458,0.04987,0.05524,0.06045,0.06581,0.07096,0.07647,0.08167,0.08675,0.09206,0.09708,0.10254,0.10787,0.11802,0.12858,0.13882,0.14911,0.15883,0.16944,0.17953,0.18998,0.20041,0.21038,0.22129,0.231,0.24132,0.25154,0.26211,0.27234,0.28217,0.29218,0.30218,0.31194,0.3225,0.33287,0.34311,0.35392,0.36384,0.37479,0.38411,0.39436,0.40504,0.41428,0.42478,0.43553,0.44485,0.45513,0.46651,0.47564,0.48646,0.49717,0.50593,0.51644,0.52645,0.53593,0.54655,0.55651,0.5661,0.57712,0.58714,0.59658,0.60697,0.61688,0.62733,0.63791,0.64772,0.65718,0.66701,0.67747,0.68701,0.69718,0.70756,0.71753,0.72728,0.73791,0.74814,0.75757,0.76752,0.77736,0.78748,0.7973,0.80717,0.81697,0.82583,0.83624,0.84602,0.8557,0.86498,0.87462,0.88425,0.89381,0.90392,0.91259,0.92191,0.93154,0.94058,0.95012,0.95909,0.96795,0.97644,0.98519,0.99344,1.0]]},"45_10":{"n":5156,"base":0.5469356089992242,"ar":0.013365727921888837,"cap":[0.0,0.00595,0.01312,0.01879,0.02411,0.02943,0.03404,0.03794,0.04264,0.04823,0.05312,0.05588,0.06183,0.06738,0.07231,0.07624,0.08014,0.0852,0.09043,0.09462,0.0995,0.10851,0.11809,0.12766,0.13688,0.14766,0.15674,0.16702,0.17521,0.18475,0.19333,0.20311,0.21359,0.22447,0.23369,0.24433,0.25426,0.26529,0.27648,0.28661,0.29532,0.30757,0.31983,0.33067,0.34043,0.35071,0.36318,0.37376,0.38617,0.39569,0.40652,0.41523,0.42305,0.43194,0.44433,0.45603,0.46552,0.47589,0.48546,0.49504,0.50532,0.51545,0.52735,0.53606,0.54574,0.55631,0.5675,0.57872,0.58918,0.59682,0.60674,0.61879,0.62933,0.63911,0.64787,0.6578,0.66702,0.67801,0.68901,0.69752,0.70752,0.71844,0.72777,0.73582,0.74539,0.75709,0.76509,0.77557,0.7844,0.79583,0.8056,0.81467,0.82482,0.83563,0.84539,0.85411,0.86318,0.87401,0.8845,0.89427,0.90475,0.91418,0.9227,0.93336,0.94468,0.9539,0.96374,0.976,0.98542,0.99377,1.0],"ini":"2006-01-02","fim":"2026-09-23","q":{"0.025":{"tn":2275,"fp":61,"fn":2723,"tp":97,"prec":0.6139240506329114,"rec":0.03439716312056738,"acc":0.4600465477114042,"dias":158,"ep":28,"exc":0.06698844163368722,"p_exc":[-0.16194506444469878,-0.036402341200824306,0.11632763027695667]},"0.05":{"tn":2200,"fp":136,"fn":2642,"tp":178,"prec":0.5668789808917197,"rec":0.06312056737588652,"acc":0.46121024049650894,"dias":314,"ep":32,"exc":0.01994337189249551,"p_exc":[-0.11856831212921207,-0.026928151421796942,0.08850310218231082]}},"p_ar":[-0.07415534539957744,-0.0006249601151098183,0.06749950529462544],"p_cap":[[0.0,0.00215,0.00563,0.00958,0.014,0.01788,0.02227,0.02679,0.03095,0.03539,0.03974,0.0439,0.04842,0.05289,0.05729,0.06172,0.06673,0.07145,0.07559,0.0806,0.085,0.09398,0.10379,0.11349,0.12302,0.13246,0.14156,0.15086,0.16098,0.16982,0.17995,0.18942,0.19916,0.20952,0.21963,0.22898,0.23865,0.24795,0.25832,0.26831,0.27806,0.28752,0.2978,0.30747,0.31806,0.32738,0.33614,0.34621,0.35594,0.36572,0.3758,0.38499,0.39499,0.40517,0.41603,0.42606,0.43625,0.44578,0.4563,0.46604,0.47602,0.4856,0.49518,0.50609,0.51553,0.52484,0.53603,0.546,0.55652,0.5667,0.57571,0.58576,0.59627,0.60621,0.61604,0.62614,0.63606,0.64684,0.65736,0.66754,0.67744,0.68736,0.69796,0.70894,0.72009,0.73,0.74051,0.75032,0.76108,0.77161,0.78257,0.79307,0.80303,0.81416,0.82472,0.8352,0.84645,0.857,0.86768,0.87864,0.889,0.89957,0.91042,0.92138,0.93239,0.94312,0.95414,0.9648,0.97584,0.9871,1.0],[0.0,0.00704,0.01291,0.0186,0.02437,0.03007,0.03553,0.04102,0.04626,0.0518,0.05744,0.06265,0.06781,0.07297,0.07829,0.08357,0.0893,0.09464,0.09937,0.10506,0.11026,0.12073,0.13138,0.1416,0.15247,0.16225,0.17292,0.18407,0.19456,0.20489,0.21526,0.2257,0.23686,0.24677,0.2571,0.26769,0.27755,0.28772,0.29869,0.30781,0.31812,0.32838,0.33863,0.3491,0.35876,0.36925,0.37925,0.38911,0.39936,0.40969,0.41948,0.42972,0.43945,0.44938,0.45948,0.47058,0.48034,0.49025,0.50019,0.51079,0.52083,0.531,0.54201,0.55084,0.56143,0.57175,0.58246,0.59244,0.6024,0.61185,0.62212,0.63129,0.64146,0.65187,0.66189,0.67157,0.68239,0.69254,0.7021,0.71222,0.72157,0.73181,0.74132,0.75169,0.76112,0.77088,0.78074,0.79049,0.80132,0.81117,0.82134,0.8315,0.84082,0.85018,0.85994,0.86897,0.87822,0.88774,0.89684,0.90643,0.91526,0.9248,0.93389,0.94263,0.9516,0.9602,0.96902,0.97764,0.98604,0.99405,1.0]]},"45_20":{"n":5156,"base":0.5469356089992242,"ar":-0.0038577491984843615,"cap":[0.0,0.00772,0.01438,0.02033,0.0273,0.03294,0.03865,0.04255,0.04681,0.05177,0.05638,0.05957,0.06312,0.06813,0.07305,0.07837,0.08333,0.08874,0.09291,0.09645,0.0995,0.10786,0.11667,0.12776,0.13865,0.14645,0.15566,0.16312,0.17272,0.18356,0.19156,0.20177,0.21075,0.22128,0.23369,0.24291,0.25304,0.26064,0.27092,0.28094,0.29177,0.30426,0.31451,0.32305,0.33333,0.34241,0.35254,0.36479,0.37279,0.38369,0.39397,0.40637,0.41579,0.42485,0.43404,0.44511,0.45461,0.46394,0.47513,0.48562,0.49787,0.50816,0.51848,0.52837,0.53909,0.54887,0.56183,0.57196,0.58457,0.59397,0.60248,0.61348,0.62163,0.63237,0.64462,0.65461,0.66452,0.67624,0.68582,0.6961,0.70362,0.71445,0.72518,0.73435,0.74377,0.7539,0.76596,0.77553,0.78428,0.79468,0.80348,0.8117,0.81879,0.82872,0.83725,0.84702,0.85709,0.86692,0.8766,0.8893,0.90035,0.91099,0.92075,0.93227,0.94172,0.95326,0.96241,0.97316,0.984,0.99235,1.0],"ini":"2006-01-02","fim":"2026-09-23","q":{"0.025":{"tn":2281,"fp":55,"fn":2703,"tp":117,"prec":0.6802325581395349,"rec":0.04148936170212766,"acc":0.465089216446858,"dias":172,"ep":24,"exc":0.13329694914031065,"p_exc":[-0.1986191923110077,-0.030807950509312287,0.13977594128137175]},"0.05":{"tn":2194,"fp":142,"fn":2631,"tp":189,"prec":0.5709969788519638,"rec":0.06702127659574468,"acc":0.4621799844840962,"dias":331,"ep":30,"exc":0.024061369852739545,"p_exc":[-0.15110959055358783,-0.0220885476370416,0.11013035733539997]}},"p_ar":[-0.09901663442186336,-0.0024840115773567817,0.08785665752901764],"p_cap":[[0.0,0.00155,0.00465,0.00831,0.0127,0.01629,0.02063,0.02468,0.02865,0.03295,0.03728,0.0416,0.0465,0.05081,0.05488,0.05966,0.06413,0.06889,0.07275,0.07702,0.08125,0.09051,0.09978,0.10956,0.11828,0.12749,0.13568,0.14502,0.15397,0.16403,0.17262,0.18269,0.19189,0.20178,0.21124,0.22099,0.23037,0.23984,0.24964,0.25951,0.26982,0.27936,0.28868,0.29936,0.30937,0.31739,0.32692,0.33578,0.34562,0.3559,0.36624,0.37717,0.38579,0.39599,0.4057,0.41593,0.42591,0.43671,0.44691,0.45721,0.46801,0.47737,0.48798,0.4991,0.50831,0.51782,0.52832,0.5385,0.54852,0.55894,0.56993,0.57905,0.58928,0.59991,0.61107,0.62066,0.63131,0.64153,0.65205,0.66219,0.67191,0.68309,0.69414,0.70488,0.71486,0.72517,0.73578,0.74508,0.75672,0.76683,0.77799,0.78795,0.79831,0.80891,0.81906,0.83036,0.8412,0.85207,0.86332,0.87334,0.88429,0.89556,0.9072,0.91843,0.92928,0.94029,0.9514,0.96289,0.9744,0.98633,1.0],[0.0,0.00737,0.01385,0.01978,0.02546,0.03104,0.03679,0.04261,0.04837,0.05377,0.05882,0.06468,0.07045,0.07611,0.08149,0.08694,0.09326,0.0983,0.10357,0.10912,0.1144,0.12474,0.13536,0.14603,0.15657,0.16647,0.1774,0.18698,0.19794,0.208,0.2195,0.22984,0.24011,0.25074,0.26112,0.27111,0.28088,0.29209,0.30217,0.31217,0.32282,0.33335,0.34384,0.35391,0.36443,0.37468,0.38488,0.39526,0.40584,0.41577,0.42556,0.43602,0.44648,0.45661,0.46728,0.47719,0.48835,0.49837,0.50927,0.51924,0.52957,0.53974,0.55026,0.56011,0.56971,0.58006,0.58954,0.59965,0.6095,0.61926,0.6291,0.63911,0.64983,0.65933,0.6695,0.67912,0.68873,0.69814,0.70862,0.71809,0.72828,0.73833,0.74805,0.75771,0.76776,0.77835,0.78787,0.79713,0.80797,0.8168,0.82616,0.8358,0.84432,0.8545,0.86312,0.87229,0.88158,0.89115,0.90027,0.90973,0.91843,0.92756,0.93616,0.945,0.95433,0.96277,0.9708,0.97922,0.98708,0.9949,1.0]]},"45_30":{"n":5156,"base":0.5469356089992242,"ar":-0.006244231516564613,"cap":[0.0,0.00808,0.01616,0.02092,0.02695,0.03227,0.03617,0.03972,0.04335,0.04894,0.05489,0.06013,0.06489,0.06955,0.07479,0.07837,0.08262,0.08697,0.0915,0.09681,0.10163,0.10892,0.1194,0.13166,0.14001,0.14894,0.15991,0.16915,0.17695,0.18711,0.19794,0.20665,0.21678,0.22766,0.23881,0.24894,0.25765,0.26635,0.27376,0.28413,0.29532,0.30474,0.31312,0.32109,0.33193,0.34312,0.35254,0.36135,0.36996,0.37979,0.38986,0.4,0.40976,0.41879,0.4286,0.44149,0.45204,0.46206,0.47372,0.48455,0.4961,0.50658,0.51773,0.52684,0.5398,0.55142,0.5636,0.57515,0.58386,0.59257,0.6034,0.61312,0.62401,0.63333,0.64427,0.65298,0.6624,0.67305,0.68404,0.69574,0.70433,0.71277,0.72245,0.73365,0.74291,0.74965,0.75977,0.77092,0.78298,0.79051,0.79929,0.80851,0.81844,0.82641,0.83548,0.84468,0.85426,0.86444,0.87589,0.88576,0.89553,0.90851,0.91809,0.9284,0.93923,0.94787,0.95949,0.9721,0.98258,0.99271,1.0],"ini":"2006-01-02","fim":"2026-09-23","q":{"0.025":{"tn":2284,"fp":52,"fn":2718,"tp":102,"prec":0.6623376623376623,"rec":0.036170212765957444,"acc":0.46276183087664857,"dias":154,"ep":18,"exc":0.11540205333843812,"p_exc":[-0.2309471896193598,-0.03626364082007588,0.1530703809604435]},"0.05":{"tn":2213,"fp":123,"fn":2639,"tp":181,"prec":0.5953947368421053,"rec":0.06418439716312056,"acc":0.4643134212567882,"dias":304,"ep":30,"exc":0.04845912784288109,"p_exc":[-0.17880997744021293,-0.02447829310173333,0.12017476866791654]}},"p_ar":[-0.11866443084486608,-0.0034886001198500827,0.10541612684189461],"p_cap":[[0.0,0.00118,0.00388,0.00712,0.01077,0.01457,0.0188,0.0228,0.02718,0.03091,0.0349,0.039,0.04271,0.04677,0.05072,0.05533,0.05989,0.06432,0.06903,0.07359,0.07835,0.08728,0.0969,0.10625,0.11571,0.12449,0.13266,0.14122,0.15007,0.15944,0.16842,0.17804,0.18784,0.19668,0.20633,0.21632,0.22568,0.23487,0.24435,0.25418,0.26342,0.27193,0.28205,0.29126,0.30121,0.31054,0.32097,0.33056,0.34018,0.3504,0.36101,0.3708,0.3806,0.39037,0.40015,0.40989,0.42003,0.42971,0.43928,0.44882,0.46033,0.47082,0.48122,0.49084,0.50074,0.51034,0.52145,0.53044,0.54128,0.55233,0.56228,0.57308,0.58356,0.59396,0.6045,0.61509,0.62537,0.63562,0.64627,0.65738,0.66798,0.67766,0.68736,0.69722,0.70643,0.71778,0.73023,0.74103,0.7516,0.76246,0.77308,0.78269,0.79465,0.8055,0.81678,0.82793,0.83869,0.8494,0.86054,0.87083,0.88257,0.8938,0.90574,0.91683,0.92723,0.93929,0.95036,0.96172,0.9741,0.98601,1.0],[0.0,0.00765,0.01431,0.02013,0.02603,0.03239,0.03803,0.04346,0.04952,0.055,0.06092,0.06641,0.07165,0.07786,0.08312,0.08878,0.09436,0.09948,0.10502,0.11027,0.11595,0.12665,0.13738,0.14731,0.15837,0.1686,0.18013,0.19054,0.20088,0.21189,0.22353,0.23338,0.24502,0.25433,0.26515,0.2755,0.28586,0.29662,0.30753,0.31719,0.32809,0.33829,0.34867,0.35879,0.37038,0.38194,0.39182,0.40295,0.41319,0.42343,0.43356,0.44411,0.45461,0.4652,0.47508,0.48552,0.49477,0.50534,0.51488,0.52447,0.53451,0.54487,0.55379,0.56477,0.57392,0.58403,0.59466,0.60329,0.61281,0.6235,0.63411,0.64375,0.65311,0.66277,0.67221,0.6821,0.69197,0.70218,0.71198,0.72209,0.73178,0.74245,0.75084,0.76072,0.77027,0.77955,0.78963,0.80002,0.80885,0.81818,0.82739,0.83722,0.8463,0.855,0.86431,0.873,0.88261,0.89244,0.9018,0.91074,0.91987,0.92893,0.93774,0.94691,0.95514,0.96336,0.97178,0.97983,0.98791,0.995,1.0]]},"45_45":{"n":5156,"base":0.5469356089992242,"ar":-0.01612837608083162,"cap":[0.0,0.00914,0.0158,0.02104,0.02522,0.03082,0.03475,0.03811,0.04264,0.04681,0.05135,0.05517,0.0617,0.0656,0.06983,0.07578,0.08067,0.0852,0.09186,0.09923,0.10376,0.11389,0.12401,0.13546,0.14362,0.15284,0.16241,0.17057,0.17946,0.18923,0.20106,0.20949,0.21667,0.22762,0.23582,0.2461,0.2539,0.26277,0.27152,0.28085,0.29106,0.30226,0.31238,0.32357,0.3337,0.34078,0.34716,0.35806,0.36986,0.37867,0.38972,0.39963,0.4087,0.41705,0.4286,0.44007,0.44894,0.45933,0.46986,0.48172,0.4922,0.50319,0.51281,0.52365,0.53617,0.54567,0.55603,0.56489,0.57606,0.58617,0.59631,0.60644,0.61489,0.62376,0.63399,0.64589,0.65603,0.66437,0.67414,0.6844,0.69688,0.70772,0.71879,0.72726,0.73298,0.74433,0.7541,0.76458,0.77577,0.78582,0.79638,0.80509,0.81596,0.8227,0.83228,0.84348,0.85496,0.86621,0.87705,0.88895,0.90085,0.91133,0.92111,0.92946,0.93923,0.95184,0.96277,0.97139,0.98294,0.99342,1.0],"ini":"2006-01-02","fim":"2026-09-23","q":{"0.025":{"tn":2267,"fp":69,"fn":2716,"tp":104,"prec":0.6011560693641619,"rec":0.03687943262411347,"acc":0.45985259891388675,"dias":173,"ep":17,"exc":0.05422046036493766,"p_exc":[-0.2525567486574363,-0.042161355494260755,0.1940113952867262]},"0.05":{"tn":2201,"fp":135,"fn":2647,"tp":173,"prec":0.5616883116883117,"rec":0.06134751773049645,"acc":0.4604344453064391,"dias":308,"ep":23,"exc":0.01475270268908746,"p_exc":[-0.2113156602282821,-0.02078324936674547,0.14283001683868815]}},"p_ar":[-0.12727466461515172,-0.003282574575013908,0.11546142339652257],"p_cap":[[0.0,0.00079,0.00321,0.00626,0.00977,0.01356,0.01749,0.02102,0.02543,0.02957,0.03306,0.03751,0.04183,0.04525,0.04956,0.05304,0.05786,0.06188,0.06615,0.07054,0.07386,0.08384,0.09377,0.10301,0.11195,0.12072,0.12945,0.13862,0.14765,0.15695,0.16635,0.17585,0.18609,0.19526,0.20363,0.21333,0.22192,0.2305,0.24067,0.24942,0.25936,0.26815,0.27822,0.28795,0.29763,0.30684,0.31682,0.32588,0.33556,0.3454,0.35536,0.36542,0.37535,0.38554,0.3949,0.40526,0.41732,0.42654,0.4367,0.44665,0.45678,0.467,0.47731,0.48797,0.49835,0.50888,0.51863,0.5291,0.53945,0.54977,0.56055,0.56984,0.57921,0.58912,0.60013,0.60976,0.61961,0.62909,0.63966,0.65019,0.66115,0.67143,0.6821,0.69315,0.70497,0.71584,0.72643,0.73773,0.74804,0.75938,0.76936,0.78021,0.79113,0.80205,0.81398,0.8249,0.83638,0.84781,0.85838,0.8696,0.88059,0.89183,0.90315,0.91511,0.92675,0.93816,0.94977,0.96145,0.97335,0.98555,1.0],[0.0,0.00821,0.01467,0.02129,0.02782,0.03362,0.03993,0.0455,0.05127,0.05717,0.06271,0.06848,0.07404,0.07962,0.08483,0.09097,0.09631,0.10245,0.1081,0.11353,0.11869,0.12997,0.14025,0.1516,0.163,0.17342,0.18435,0.19533,0.20603,0.21597,0.2266,0.23629,0.24693,0.25786,0.26845,0.27897,0.2902,0.3009,0.31131,0.32197,0.3316,0.34246,0.35347,0.36419,0.37423,0.38397,0.39539,0.40576,0.4159,0.42606,0.43501,0.44581,0.45665,0.46537,0.4768,0.48628,0.49649,0.50746,0.51739,0.52726,0.53696,0.54704,0.55793,0.56782,0.57669,0.58797,0.59825,0.60777,0.61691,0.62684,0.636,0.64716,0.65632,0.66547,0.675,0.68519,0.69454,0.70441,0.71509,0.72591,0.73559,0.74524,0.75399,0.76288,0.77201,0.78162,0.79076,0.80067,0.80981,0.81998,0.8295,0.83821,0.84769,0.85704,0.86677,0.87612,0.88514,0.89478,0.90391,0.91276,0.92235,0.93126,0.94047,0.94879,0.9569,0.9649,0.97306,0.98095,0.98861,0.99575,1.0]]},"45_60":{"n":5156,"base":0.5469356089992242,"ar":-0.017560477994753798,"cap":[0.0,0.00914,0.01509,0.0214,0.02411,0.02833,0.03156,0.03652,0.04007,0.04646,0.04965,0.05375,0.0597,0.06672,0.07409,0.08004,0.08492,0.09113,0.09718,0.10177,0.1073,0.11779,0.12801,0.13865,0.14711,0.15865,0.16701,0.17678,0.18652,0.19526,0.20355,0.21064,0.2195,0.22584,0.23668,0.24681,0.25516,0.26454,0.27234,0.28484,0.29539,0.30319,0.31345,0.32234,0.33228,0.34277,0.35106,0.35887,0.36879,0.37867,0.39057,0.40177,0.41047,0.41986,0.4305,0.44156,0.45452,0.46348,0.47372,0.48404,0.49574,0.50623,0.516,0.52518,0.53582,0.54567,0.55674,0.56593,0.57712,0.58582,0.59433,0.60567,0.61418,0.62244,0.63186,0.63986,0.64752,0.6578,0.66705,0.67624,0.68972,0.70071,0.70933,0.72265,0.73298,0.74043,0.7502,0.75962,0.76879,0.77774,0.78645,0.798,0.80813,0.82021,0.83122,0.84383,0.85218,0.86206,0.87386,0.88505,0.89681,0.90885,0.91969,0.93052,0.94043,0.95177,0.96268,0.97174,0.98329,0.99448,1.0],"ini":"2006-01-02","fim":"2026-09-23","q":{"0.025":{"tn":2243,"fp":93,"fn":2708,"tp":112,"prec":0.5463414634146342,"rec":0.03971631205673759,"acc":0.4567494181536074,"dias":205,"ep":16,"exc":-0.0005941455845900334,"p_exc":[-0.2623519647411323,-0.03388855930269702,0.21127466695922975]},"0.05":{"tn":2184,"fp":152,"fn":2619,"tp":201,"prec":0.5694050991501416,"rec":0.07127659574468086,"acc":0.46256788207913113,"dias":353,"ep":19,"exc":0.02246949015091737,"p_exc":[-0.20696094400512832,-0.01685708778894851,0.14854965067329148]}},"p_ar":[-0.13525895371152008,-0.004717727820219952,0.12066422688278163],"p_cap":[[0.0,0.00037,0.00275,0.00538,0.00907,0.01255,0.01636,0.01985,0.02394,0.02751,0.03123,0.03528,0.03949,0.04351,0.04821,0.05229,0.05562,0.06007,0.06359,0.06843,0.07258,0.08216,0.09155,0.10017,0.10913,0.11728,0.12567,0.13547,0.1445,0.15336,0.16276,0.17152,0.18071,0.19015,0.19994,0.20947,0.21836,0.2281,0.23863,0.24811,0.25788,0.26644,0.27607,0.28527,0.29437,0.30521,0.31583,0.32561,0.33514,0.34612,0.35747,0.36833,0.37823,0.38729,0.39629,0.40507,0.41571,0.42499,0.43428,0.44416,0.45514,0.46526,0.47585,0.48607,0.49753,0.50614,0.5161,0.52776,0.53766,0.54775,0.55683,0.56735,0.57728,0.58744,0.59718,0.60856,0.6189,0.628,0.63904,0.64997,0.65998,0.67108,0.68035,0.69101,0.70204,0.71329,0.72429,0.73435,0.7465,0.75751,0.76729,0.77889,0.7902,0.80216,0.81257,0.82408,0.83493,0.84679,0.85794,0.86873,0.87967,0.89073,0.9018,0.9139,0.92487,0.93624,0.94886,0.96045,0.97283,0.98575,1.0],[0.0,0.00852,0.01554,0.02225,0.02819,0.03427,0.0398,0.04572,0.05173,0.05671,0.06268,0.0689,0.07493,0.08096,0.08724,0.09287,0.09761,0.10362,0.10913,0.11465,0.12033,0.13154,0.14173,0.15316,0.16383,0.17461,0.18481,0.19677,0.20823,0.21888,0.22971,0.24072,0.25156,0.26167,0.27169,0.28216,0.29342,0.30486,0.31567,0.32594,0.33557,0.34698,0.35731,0.36802,0.37902,0.38988,0.40028,0.41003,0.42117,0.43099,0.4408,0.45072,0.45981,0.47018,0.48,0.49019,0.50012,0.51064,0.52001,0.53085,0.54014,0.55007,0.55984,0.56968,0.57903,0.58931,0.59986,0.60917,0.62073,0.63031,0.6399,0.64974,0.65925,0.66921,0.67931,0.68836,0.69872,0.70904,0.71867,0.72783,0.73687,0.74676,0.75695,0.76564,0.77495,0.78378,0.79307,0.80267,0.81238,0.82169,0.83109,0.8411,0.8499,0.8597,0.86883,0.87868,0.88832,0.89666,0.90577,0.91405,0.92298,0.93252,0.94202,0.9503,0.95892,0.96718,0.97457,0.98218,0.98965,0.99615,1.0]]},"45_90":{"n":5156,"base":0.5469356089992242,"ar":-0.00555975541630227,"cap":[0.0,0.00489,0.0119,0.01821,0.02234,0.02479,0.02967,0.03582,0.04113,0.04788,0.05312,0.05943,0.0636,0.07021,0.07444,0.07933,0.08563,0.09149,0.0961,0.10213,0.10837,0.12021,0.13004,0.14078,0.15177,0.16348,0.17516,0.18511,0.19365,0.20213,0.20993,0.21765,0.22813,0.23648,0.2459,0.25709,0.26915,0.27877,0.28794,0.29645,0.30461,0.31431,0.3255,0.33386,0.34468,0.3539,0.36525,0.37224,0.38085,0.38901,0.39979,0.41028,0.41969,0.4323,0.44136,0.44901,0.45949,0.46809,0.47553,0.48597,0.49255,0.50248,0.5121,0.52187,0.53191,0.54113,0.55226,0.56454,0.57695,0.58796,0.59489,0.6036,0.61277,0.62209,0.63044,0.64057,0.65105,0.65905,0.67021,0.68001,0.69156,0.7024,0.71359,0.72088,0.73065,0.74113,0.75126,0.76033,0.7695,0.77908,0.7883,0.79906,0.80745,0.81667,0.82661,0.83582,0.84716,0.85745,0.86773,0.87867,0.89092,0.9014,0.91437,0.92695,0.94065,0.95255,0.96277,0.9721,0.98329,0.99433,1.0],"ini":"2006-01-02","fim":"2026-09-23","q":{"0.025":{"tn":2220,"fp":116,"fn":2656,"tp":164,"prec":0.5857142857142857,"rec":0.05815602836879433,"acc":0.46237393328161364,"dias":280,"ep":15,"exc":0.03877867671506152,"p_exc":[-0.2673010139375294,-0.01583761037371484,0.2214573195100734]},"0.05":{"tn":2160,"fp":176,"fn":2571,"tp":249,"prec":0.5858823529411765,"rec":0.08829787234042553,"acc":0.46722265321955003,"dias":425,"ep":18,"exc":0.0389467439419523,"p_exc":[-0.20743375865150274,-0.008569915945946194,0.1605589730239518]}},"p_ar":[-0.1401712961310242,-0.00702196574141567,0.13590187555558977],"p_cap":[[0.0,0.0,0.0022,0.00515,0.00835,0.01167,0.01545,0.01931,0.02326,0.02747,0.0316,0.03509,0.03939,0.04325,0.04693,0.05072,0.05467,0.0581,0.0628,0.0673,0.07098,0.0801,0.08826,0.09782,0.10637,0.11688,0.1257,0.13331,0.14356,0.1535,0.16274,0.17157,0.18065,0.19082,0.20104,0.21028,0.22002,0.2301,0.23969,0.24926,0.25776,0.26696,0.27576,0.28406,0.29381,0.30379,0.31296,0.32209,0.33225,0.34341,0.35217,0.36204,0.37268,0.38324,0.39293,0.40357,0.41277,0.42388,0.43374,0.44368,0.45306,0.46318,0.47412,0.48374,0.49402,0.50409,0.5142,0.52355,0.53302,0.54303,0.55279,0.56311,0.57361,0.5835,0.59418,0.604,0.61392,0.62417,0.63371,0.64459,0.65401,0.66468,0.67558,0.6862,0.69705,0.70799,0.71869,0.73023,0.74196,0.75384,0.76497,0.77706,0.78894,0.79939,0.81026,0.82226,0.83273,0.84353,0.85497,0.86622,0.87685,0.88857,0.90069,0.9129,0.92486,0.93688,0.94798,0.95959,0.97203,0.98545,1.0],[0.0,0.00846,0.01583,0.02261,0.02859,0.03501,0.04045,0.0467,0.05246,0.05858,0.06444,0.07036,0.07629,0.08254,0.08857,0.09413,0.10037,0.1057,0.11125,0.11661,0.12262,0.13342,0.14411,0.15409,0.16596,0.17686,0.18796,0.19999,0.21066,0.2225,0.2323,0.2427,0.25409,0.26422,0.27564,0.28572,0.29664,0.30722,0.31633,0.32886,0.34015,0.35039,0.36211,0.37333,0.38261,0.39264,0.4034,0.41358,0.42365,0.43466,0.44437,0.45521,0.46505,0.47594,0.48575,0.49617,0.50627,0.5172,0.52718,0.53711,0.54825,0.55777,0.56633,0.57747,0.58652,0.59514,0.605,0.61464,0.62466,0.63476,0.64482,0.65525,0.66392,0.67428,0.68481,0.69412,0.70267,0.71237,0.72169,0.73016,0.73989,0.74913,0.75857,0.7669,0.77621,0.78585,0.79632,0.80604,0.81574,0.82507,0.83405,0.84384,0.8537,0.86317,0.87301,0.88227,0.89083,0.8999,0.90911,0.91688,0.9253,0.93418,0.94275,0.95086,0.9603,0.96846,0.97578,0.9833,0.99017,0.99674,1.0]]},"45_130":{"n":5156,"base":0.5469356089992242,"ar":0.01726825876809479,"cap":[0.0,0.00276,0.0119,0.02104,0.02411,0.02908,0.03262,0.03527,0.04157,0.04823,0.05312,0.05887,0.06418,0.07021,0.07586,0.07943,0.08492,0.09052,0.09716,0.10177,0.10532,0.11708,0.12837,0.14184,0.1542,0.16631,0.17765,0.18813,0.19894,0.21087,0.22206,0.23262,0.2416,0.25315,0.26418,0.27553,0.28404,0.29504,0.30379,0.31348,0.3244,0.33333,0.34182,0.34965,0.35709,0.36667,0.3763,0.38652,0.39787,0.40851,0.41894,0.42942,0.4383,0.44826,0.45803,0.46631,0.47438,0.48274,0.4918,0.50284,0.51241,0.52183,0.52908,0.53759,0.54752,0.55667,0.56573,0.57409,0.5844,0.59363,0.60305,0.61176,0.62047,0.63014,0.63652,0.64504,0.65355,0.66189,0.67166,0.68072,0.68943,0.6985,0.70543,0.71379,0.72092,0.72979,0.73865,0.74721,0.75496,0.76391,0.77518,0.78901,0.79784,0.80868,0.82094,0.83284,0.84397,0.85496,0.86499,0.8776,0.88986,0.89963,0.91082,0.92128,0.93191,0.94369,0.95772,0.97139,0.984,0.99519,1.0],"ini":"2006-01-02","fim":"2026-09-23","q":{"0.025":{"tn":2188,"fp":148,"fn":2607,"tp":213,"prec":0.590027700831025,"rec":0.07553191489361702,"acc":0.4656710628394104,"dias":361,"ep":13,"exc":0.04309209183180074,"p_exc":[-0.2898305050263933,-0.011635791474857882,0.2666546196798575]},"0.05":{"tn":2126,"fp":210,"fn":2533,"tp":287,"prec":0.5774647887323944,"rec":0.10177304964539007,"acc":0.46799844840961985,"dias":497,"ep":15,"exc":0.030529179733170153,"p_exc":[-0.19893095615792256,-0.007847818977560761,0.17429311499015238]}},"p_ar":[-0.14309408350245373,-0.0055638900971003435,0.14865725398040736],"p_cap":[[0.0,0.0,0.00128,0.00477,0.0075,0.01097,0.01423,0.01779,0.0223,0.02562,0.02936,0.03335,0.03872,0.04263,0.04717,0.05143,0.05493,0.05882,0.06323,0.06696,0.07176,0.08076,0.08999,0.09835,0.1068,0.11671,0.12557,0.13478,0.14483,0.1539,0.16256,0.17189,0.1823,0.19054,0.19902,0.20811,0.21767,0.22736,0.23699,0.24529,0.25455,0.26396,0.2736,0.28431,0.29361,0.30175,0.31104,0.32153,0.33149,0.34116,0.34854,0.35996,0.37054,0.37959,0.3901,0.39969,0.41238,0.42171,0.43005,0.43961,0.44988,0.45946,0.4697,0.4803,0.49042,0.5009,0.51199,0.52215,0.53242,0.54237,0.5507,0.55908,0.57022,0.58012,0.58882,0.60006,0.60905,0.61937,0.62857,0.63925,0.65072,0.66073,0.67088,0.6821,0.69394,0.70678,0.71808,0.72956,0.7403,0.75044,0.76258,0.77361,0.78492,0.79711,0.80881,0.81991,0.83106,0.84351,0.85445,0.86499,0.87667,0.88766,0.90047,0.9121,0.92358,0.9352,0.94677,0.95928,0.97231,0.98476,1.0],[0.0,0.00863,0.01615,0.02293,0.02961,0.03622,0.04247,0.04881,0.05479,0.06056,0.06654,0.07182,0.07807,0.08377,0.08983,0.09594,0.10176,0.1072,0.11244,0.11767,0.12248,0.13306,0.14355,0.15432,0.16433,0.17523,0.18714,0.19759,0.20939,0.22015,0.23325,0.24403,0.2537,0.26556,0.27572,0.28726,0.29833,0.30885,0.31912,0.33013,0.34049,0.35109,0.36154,0.37212,0.38263,0.3918,0.40252,0.41396,0.42497,0.43561,0.44658,0.45763,0.46726,0.47797,0.48865,0.49952,0.50858,0.52071,0.52954,0.54009,0.55022,0.56003,0.56984,0.58013,0.58874,0.59836,0.60926,0.61758,0.62729,0.637,0.64662,0.65726,0.66747,0.67665,0.68702,0.69615,0.70619,0.71474,0.72326,0.73304,0.74108,0.75195,0.76144,0.77173,0.7809,0.79074,0.79992,0.80953,0.81927,0.82896,0.83754,0.8459,0.85603,0.86471,0.8739,0.88133,0.89054,0.8997,0.90842,0.91782,0.92727,0.93554,0.94388,0.95151,0.96035,0.96858,0.97632,0.98372,0.99107,0.99727,1.0]]},"45_200":{"n":5156,"base":0.5469356089992242,"ar":0.0199399774118334,"cap":[0.0,0.00213,0.01084,0.01998,0.02912,0.03791,0.0422,0.04343,0.05035,0.05461,0.05915,0.0651,0.06963,0.0766,0.08191,0.085,0.08953,0.09548,0.10071,0.10603,0.11191,0.12411,0.13475,0.14513,0.15562,0.16383,0.17481,0.18333,0.19468,0.20426,0.21489,0.22332,0.23191,0.24145,0.25228,0.26312,0.27518,0.28657,0.3013,0.31383,0.32624,0.33594,0.34326,0.35443,0.36455,0.37645,0.38582,0.39706,0.40755,0.41348,0.42284,0.43298,0.4422,0.45035,0.45993,0.46993,0.48289,0.49149,0.50071,0.51186,0.5195,0.52786,0.53652,0.54397,0.55079,0.55702,0.56396,0.57196,0.57748,0.58477,0.5956,0.60284,0.6117,0.6235,0.63475,0.6461,0.65637,0.66383,0.67379,0.6825,0.69121,0.69716,0.70472,0.71348,0.72199,0.72943,0.73759,0.7461,0.75426,0.76348,0.77376,0.7844,0.79572,0.80478,0.81596,0.82965,0.84326,0.85496,0.8657,0.8776,0.89092,0.90105,0.9126,0.92308,0.93427,0.94716,0.95949,0.97305,0.9844,0.99413,1.0],"ini":"2006-01-02","fim":"2026-09-23","q":{"0.025":{"tn":2131,"fp":205,"fn":2494,"tp":326,"prec":0.6139359698681732,"rec":0.11560283687943262,"acc":0.4765321955003879,"dias":531,"ep":11,"exc":0.067000360868949,"p_exc":[-0.23984636600955353,-0.0020071680243082812,0.2841151682479889]},"0.05":{"tn":2072,"fp":264,"fn":2408,"tp":412,"prec":0.6094674556213018,"rec":0.14609929078014183,"acc":0.48176881303335917,"dias":676,"ep":11,"exc":0.06253184662207756,"p_exc":[-0.2128585585076111,-0.004868649513621093,0.18936271021300766]}},"p_ar":[-0.1443592112342117,-0.004616588323061166,0.14385172094101795],"p_cap":[[0.0,0.0,0.00109,0.00389,0.00669,0.01055,0.01465,0.01783,0.02155,0.02475,0.02851,0.03356,0.0375,0.04161,0.04645,0.05115,0.05565,0.06017,0.06354,0.06707,0.07146,0.079,0.0875,0.09424,0.10177,0.11178,0.12163,0.13208,0.14119,0.14972,0.15815,0.16671,0.17587,0.18541,0.19299,0.20113,0.21077,0.21977,0.22922,0.23938,0.24979,0.25842,0.2687,0.27754,0.2881,0.29781,0.30654,0.31646,0.32638,0.3364,0.34632,0.35739,0.36694,0.377,0.38776,0.3985,0.40789,0.41803,0.4278,0.43707,0.44772,0.45721,0.46758,0.47848,0.48725,0.49697,0.50831,0.51744,0.52934,0.53969,0.54973,0.55964,0.57022,0.5808,0.5905,0.60192,0.61143,0.62294,0.63286,0.64361,0.6534,0.6634,0.67457,0.68579,0.69694,0.70838,0.71897,0.73028,0.74131,0.75249,0.76308,0.7742,0.78564,0.79623,0.80787,0.81989,0.8299,0.84136,0.85284,0.86285,0.87367,0.88525,0.89736,0.9103,0.92177,0.93395,0.94623,0.95859,0.97195,0.98458,1.0],[0.0,0.00879,0.01661,0.02388,0.03086,0.03717,0.04285,0.04936,0.05565,0.06216,0.06794,0.07306,0.07869,0.08434,0.08991,0.096,0.10207,0.10687,0.11161,0.11653,0.12216,0.13402,0.14467,0.15739,0.16792,0.17918,0.18986,0.20068,0.21135,0.2221,0.23316,0.24297,0.25426,0.26418,0.27529,0.28627,0.2972,0.30973,0.31997,0.32981,0.34033,0.35042,0.3623,0.37372,0.38459,0.39407,0.40498,0.41714,0.42757,0.43896,0.44848,0.45879,0.46834,0.47884,0.48824,0.49809,0.50883,0.51865,0.53004,0.54007,0.5489,0.55995,0.57032,0.58048,0.59113,0.60111,0.6108,0.61973,0.62957,0.64008,0.65005,0.6606,0.66794,0.67788,0.68776,0.69776,0.70591,0.71507,0.72489,0.73204,0.74183,0.7509,0.76001,0.76912,0.77829,0.78728,0.79824,0.80849,0.81827,0.82703,0.837,0.84536,0.8537,0.86339,0.87331,0.88215,0.89079,0.90027,0.90957,0.91767,0.92642,0.9347,0.94327,0.95163,0.95979,0.96846,0.97637,0.98391,0.99144,0.99741,1.0]]}},"hoje":{"5":{"z":0.41954209481463967,"pct":0.6626635873749037,"0.025":-2.0532956274487897,"0.05":-1.6090342677183718},"10":{"z":-0.3319807391775669,"pct":0.3263482280431433,"0.025":-1.9840424752460235,"0.05":-1.607770596920222},"20":{"z":-1.045495854097473,"pct":0.13580246913580246,"0.025":-1.913732546025,"0.05":-1.590728287577622},"30":{"z":-1.019773127639716,"pct":0.14219474497681608,"0.025":-1.9509819197845357,"0.05":-1.6347245856394286},"45":{"z":-1.214519156438952,"pct":0.1085979860573199,"0.025":-2.003206309685712,"0.05":-1.6587987338458767},"60":{"z":-1.3889023145664274,"pct":0.08400621118012422,"0.025":-2.0417421786410253,"0.05":-1.6813942767489614},"90":{"z":-1.2831450327973994,"pct":0.10187207488299532,"0.025":-2.0488911520891016,"0.05":-1.6359535132883867},"130":{"z":-1.1296217029817688,"pct":0.12433281004709576,"0.025":-2.240622042929871,"0.05":-1.7772160640663515},"200":{"z":-1.099202561680409,"pct":0.14507936507936509,"0.025":-2.613044172125378,"0.05":-1.9634327045463804}},"pregao":"2026-11-30","ini":"2000-01-07","n":6750,"nsim":500,"fech":57.619998931884766};
+const $=i=>document.getElementById(i), vir=s=>s.replace('.',','), pc=(v,c=1)=>vir((100*v).toFixed(c))+'%';
+const sg=(v,c=1)=>(v>=0?'+':'−')+vir(Math.abs(100*v).toFixed(c)), nm=(v,c=3)=>(v<0?'−':'')+vir(Math.abs(v).toFixed(c));
+const s0=v=>Math.abs(v)<1e-9?'0':sg(v,0);
+const dt=s=>s.split('-').reverse().join('/'), mil=n=>n.toLocaleString('pt-BR');
+const E={w:20,h:45,q:'0.025',z:0};
+const it=(w=E.w,h=E.h)=>D.R[h+'_'+w], qn=q=>q==='0.025'?'2,5%':'5%';
+const pos=(v,p)=>v>p[2]?'acima':v<p[0]?'abaixo':'dentro';
+$('pregao').textContent=dt(D.pregao); $('desde').textContent=D.ini.slice(0,4);
+{const x=D.J.map(w=>[w,D.hoje[w]]);$('hoje').innerHTML=x.map(([w,o])=>{const e=o.z<=o['0.05'];return `<div class="${e?'ext':''}"><small>${w}</small>${pc(o.pct,0)}</div>`}).join('');
+const n=x.filter(([,o])=>o.z<=o['0.05']).length;$('thoje').textContent=`Percentil de hoje em cada média (0% é o dia mais afastado para baixo da história). ${n?n+(n>1?' médias estão':' média está')+' na faixa de 5%.':'Hoje nenhuma média está na faixa extrema.'}`;}
+const bot=(id,ops,k)=>ops.forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.v=v;b.onclick=()=>{E[k]=typeof E[k]==='number'?+v:v;tudo()};$(id).append(b)});
+bot('cj',D.J.map(w=>[w,w]),'w');bot('ch',D.H.map(h=>[h,h+' pregões']),'h');bot('cq',[['0.025','2,5%'],['0.05','5%']],'q');bot('cz',[[0,'a curva inteira'],[1,'os 10% mais afastados']],'z');
+const dica=(el,f)=>{el.addEventListener('pointermove',e=>{const h=f(e);if(!h){$('dica').hidden=true;return}const d=$('dica');d.textContent=h;d.hidden=false;d.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-d.offsetWidth-8))+'px';d.style.top=Math.max(8,e.clientY-d.offsetHeight-12)+'px'});el.addEventListener('pointerleave',()=>$('dica').hidden=true)};
+const L=(x1,y1,x2,y2,c,w=1,d='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--${c})" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:''}/>`;
+const T=(x,y,s,a='start',c='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${s}</text>`;
+const C=(x,y,r,f,s='surface')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="var(--${f})" stroke="var(--${s})" stroke-width="2"/>`;
+function g1(){const s=$('g1'),W=s.clientWidth,rh=34,H=rh*9+44,ml=64,mr=W<520?58:104;s.setAttribute('height',H);
+ const v=D.J.map(w=>it(w).q[E.q]),lo=Math.min(...v.map(o=>Math.min(o.p_exc[0],o.exc))),hi=Math.max(...v.map(o=>Math.max(o.p_exc[2],o.exc)));
+ const a=Math.floor(lo*20)/20,b=Math.ceil(hi*20)/20,x=t=>ml+(t-a)/(b-a)*(W-ml-mr),st=W<520?.2:.1;let o='';
+ for(let t=Math.ceil(a/st-1e-9)*st;t<=b+1e-9;t+=st)o+=L(x(t),8,x(t),rh*9+8,'rule')+T(x(t),H-14,s0(t),'middle');
+ o+=L(x(0),4,x(0),rh*9+8,'ink-3',2,'5 4');
+ D.J.forEach((w,i)=>{const r=v[i],y=8+rh*i+rh/2,p=pos(r.exc,r.p_exc);
+ o+=`<g data-w="${w}" tabindex="0" role="button" aria-label="média de ${w}" style="cursor:pointer"><rect x="0" y="${y-rh/2}" width="${W}" height="${rh}" fill="${w===E.w?'var(--acento-fundo)':'transparent'}"/>`+(w===E.w?L(x(0),y-rh/2,x(0),y+rh/2,'ink-3',2,'5 4'):'')+T(6,y+4,w,'start',w===E.w?'fr':'')+`<rect x="${x(r.p_exc[0])}" y="${y-5}" width="${x(r.p_exc[2])-x(r.p_exc[0])}" height="10" rx="2" fill="var(--rule-forte)"/>`+C(x(r.exc),y,6,'acento')+T(W-4,y+4,W<520?sg(r.exc):sg(r.exc)+' '+p,'end',p==='dentro'?'':'fr')+'</g>'});
+ s.innerHTML=o;s.querySelectorAll('g[data-w]').forEach(g=>{g.onclick=()=>{E.w=+g.dataset.w;tudo()};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();E.w=+g.dataset.w;tudo()}}});
+ const ac=D.J.filter((w,i)=>pos(v[i].exc,v[i].p_exc)==='acima'),ab=D.J.filter((w,i)=>pos(v[i].exc,v[i].p_exc)==='abaixo');
+ $('f1').innerHTML=`Em ${E.h} pregões e corte de ${qn(E.q)}, <b>${9-ac.length-ab.length} das 9 médias caem dentro da faixa do acaso</b>${ac.length?'; acima dela: '+ac.join(', '):''}${ab.length?'; abaixo: '+ab.join(', '):''}. Com 5% de cada lado, uma leitura fora em dez sai por sorte, e médias vizinhas repetem os mesmos dias.`;}
+dica($('g1'),e=>{const g=e.target.closest('g[data-w]');if(!g)return;const r=it(+g.dataset.w).q[E.q];return `média ${g.dataset.w}: ${sg(r.exc)} pontos; acaso de ${sg(r.p_exc[0])} a ${sg(r.p_exc[2])}; ${r.dias} dias, ${r.ep} episódios`});
+function mat(){const I=it(),r=I.q[E.q],n=I.n,cel=(v,t,c)=>`<div class="cel ${c}"><b>${mil(v)}</b><span>${t}<br>${pc(v/n)} dos dias</span></div>`;
+ $('mat').innerHTML=`<div></div><div class="cab">regra calada</div><div class="cab">regra diz "sobe"</div><div class="lado">não subiu de fato</div>${cel(r.tn,'verdadeiro negativo','ok')}${cel(r.fp,'falso positivo','ruim')}<div class="lado">subiu de fato</div>${cel(r.fn,'falso negativo','ruim')}${cel(r.tp,'verdadeiro positivo','ok')}`;
+ $('f2').innerHTML=`Nos <b>${mil(r.dias)} dias apontados</b>, subiu em ${mil(r.tp)} e não subiu em ${mil(r.fp)}. Os ${mil(r.fn)} falsos negativos são o preço de falar pouco. Os dias apontados formam só <b>${r.ep} episódios</b>.`;}
+function met(){const I=it(),r=I.q[E.q],li=(n,c,a,b)=>`<tr><td>${n}<code>${c}</code></td><td><b>${a}</b></td><td>${b}</td></tr>`;
+ $('met').innerHTML=li('precisão','precision_score',pc(r.prec),pc(I.base))+li('cobertura','recall_score',pc(r.rec),pc(r.dias/I.n))+li('acurácia','accuracy_score',pc(r.acc),pc(Math.max(I.base,1-I.base)))+li('ganho','precisão ÷ taxa-base',vir((r.prec/I.base).toFixed(2))+'×','1,00×')+li('razão da CAP','2 × roc_auc_score − 1',nm(I.ar),'0,000');
+ $('f3').innerHTML=`Réguas, na ordem: um dia qualquer; a fração de dias apontados (${pc(r.dias/I.n)}); "sempre sobe"; sem ganho; sem informação. A acurácia fica <b>${vir((100*(I.base-r.acc)).toFixed(1))} pontos abaixo</b> de "sempre sobe", mesmo com precisão ${r.prec>I.base?'acima':'abaixo'} da taxa-base.`;}
+function g2(){const s=$('g2'),I=it(),W=s.clientWidth,H=Math.min(400,Math.max(280,W*.5)),ml=46,mr=14,mt=12,mb=44,X=E.z?.1:1;s.setAttribute('height',H);
+ const k=D.x.map((v,i)=>i).filter(i=>D.x[i]<=X+1e-9),Y=E.z?Math.ceil(20*Math.max(...k.map(i=>Math.max(I.cap[i],I.p_cap[1][i]))))/20:1;
+ const x=v=>ml+v/X*(W-ml-mr),y=v=>H-mb-v/Y*(H-mt-mb),ln=a=>k.map((i,j)=>(j?'L':'M')+x(D.x[i]).toFixed(1)+' '+y(a[i]).toFixed(1)).join('');let o='';
+ const ny=E.z?Math.round(Y/.05):5;for(let i=0;i<=ny;i++){const v=Y*i/ny;o+=L(ml,y(v),W-mr,y(v),'rule')+T(ml-7,y(v)+4,pc(v,0),'end')}
+ for(let i=0;i<=5;i++){const v=X*i/5;o+=T(x(v),H-mb+20,pc(v,0),i===5?'end':'middle')}
+ o+=T(ml,H-4,'dias, do mais afastado para baixo em diante')+`<path d="${ln(I.p_cap[1])}${k.slice().reverse().map(i=>'L'+x(D.x[i]).toFixed(1)+' '+y(I.p_cap[0][i]).toFixed(1)).join('')}Z" fill="var(--rule-forte)" opacity=".75"/>`;
+ o+=L(x(0),y(0),x(X),y(X),'ink-3',2,'5 4')+`<path d="${ln(I.cap)}" fill="none" stroke="var(--acento)" stroke-width="2.5" stroke-linejoin="round"/>`;
+ ['0.025','0.05'].forEach(q=>{const r=I.q[q],fx=r.dias/I.n;if(fx<=X)o+=C(x(fx),y(r.rec),q===E.q?6:4.5,'ink')});
+ o+=`<line id="cruz" y1="${mt}" y2="${H-mb}" stroke="var(--ink-3)" visibility="hidden"/>`;s.innerHTML=o;s._={x,X,ml,mr,W,k};
+ const r=I.q[E.q];$('f4').innerHTML=`Os ${pc(r.dias/I.n)} de dias apontados no corte de ${qn(E.q)} reuniram <b>${pc(r.rec)} das altas</b>. A razão da CAP na curva inteira é ${nm(I.ar)} (acaso: de ${nm(I.p_ar[0])} a ${nm(I.p_ar[2])}): <b>${pos(I.ar,I.p_ar)==='dentro'?'na curva inteira, o afastamento não ordena as altas melhor que o acaso':pos(I.ar,I.p_ar)+' da faixa do acaso'}</b>. Os pontos dos cortes usam o treino de cada época, por isso apontam mais ou menos dias que 2,5% e 5% do teste.`;}
+dica($('g2'),e=>{const o=$('g2')._,I=it();if(!o)return;const u=(e.clientX-$('g2').getBoundingClientRect().left-o.ml)/(o.W-o.ml-o.mr)*o.X;if(u<0||u>o.X){$('cruz').setAttribute('visibility','hidden');return}const i=o.k.reduce((m,j)=>Math.abs(D.x[j]-u)<Math.abs(D.x[m]-u)?j:m,o.k[0]),c=$('cruz');c.setAttribute('x1',o.x(D.x[i]));c.setAttribute('x2',o.x(D.x[i]));c.setAttribute('visibility','visible');return `${pc(D.x[i])} dos dias: ${pc(I.cap[i])} das altas; acaso de ${pc(I.p_cap[0][i])} a ${pc(I.p_cap[1][i])}`});
+$('g2').addEventListener('pointerleave',()=>$('cruz')&&$('cruz').setAttribute('visibility','hidden'));
+function tudo(){[['cj','w'],['ch','h'],['cq','q'],['cz','z']].forEach(([i,k])=>document.querySelectorAll('#'+i+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(E[k]))));g1();mat();met();g2();}
+tudo();let lg=innerWidth;const ro=new ResizeObserver(()=>{if(innerWidth!==lg){lg=innerWidth;tudo()}});ro.observe(document.body);
+}
+</script>
+
+</body>
+</html>

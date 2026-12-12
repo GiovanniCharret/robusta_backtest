@@ -64,6 +64,7 @@ são títulos de seção do `planning/PLAN.md` (busque pelo trecho entre aspas);
 | razão contra o índice (11/11) | ficar para trás do Ibovespa não prevê nada | frente fechada | "RESULTADO — último teste contra o índice, 95 papéis" |
 | ponta vendida (12/11) | quem disparou à frente do índice não devolve | nulo | "RESULTADO — a ponta vendida contra o índice" |
 | árvore de decisão (24/11) | a árvore não melhora a v3; decora o treino | não melhora | "RESULTADO — a árvore de decisão contra a v3"; `arvore_contra_v3_resultado.xlsx` |
+| sete modelos (01/12) | sete modelos com as flags de 2,5%; seis acima da v3, mas o acaso também | não melhora | "RESULTADO — sete modelos sobre as flags de 2,5%"; `sete_modelos_resultado.xlsx` |
 | placebo da v1 (25/11) | a v1 exata não passa contra o placebo (valor-p 0,19) | não passa | "RESULTADO — o placebo da v1 exata"; `placebo_v1_resultado.xlsx` |
 | v1 na forma da v3 (25/11) | só o decil 9 do Ibovespa passa a correção: "ganhar menos" | decil 9 passa | "RESULTADO — a v1 na forma da v3"; `v1_forma_v3_resultado.xlsx` |
 | índice na cauda (25/11) | dentro da cauda do papel, o índice no fundo separa (secundária) | sem indício | "RESULTADO — o estado do índice dentro da cauda do papel"; `indice_na_cauda_resultado.xlsx` |

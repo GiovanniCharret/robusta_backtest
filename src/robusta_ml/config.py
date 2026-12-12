@@ -213,3 +213,15 @@ SETORES_PERCENTIL = 0.10
 
 # O horizonte da hipótese, o mesmo em que o sinal foi mais forte nos dois setores.
 SETORES_HORIZONTE = 45
+
+
+# ============================================================================
+# Painel de classificação (painel_classificacao.py) — a página por papel da v3
+# ============================================================================
+
+# Séries sem memória por papel, de que sai a faixa do acaso (5% a 95%). Quinhentas deixam vinte e
+# cinco de cada lado da faixa e custam cerca de um minuto e meio por papel.
+PAINEL_N_SIM = 500
+
+# Semente da primeira série; as demais são as seguintes. A mesma do exemplo aprovado em 30/11/2026.
+PAINEL_SEMENTE = 31000

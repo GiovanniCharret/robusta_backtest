@@ -27,7 +27,7 @@ modelo preditivo as simple as possible, mas eficaz de indicadores técnicos.
   (`ModuleNotFoundError`) because it is no longer on the path. Its planning docs
   left the repository on 30/11/2026 (they are in commit `131dd76`). Its `indicators/mma.py` is the behavioral spec that
   `robusta_ml/features_mma.py` reproduces.
-- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`**, **97 tests passing (offline)**.
+- **Rebuild #2 (ML model) — ACTIVE.** Package **`src/robusta_ml/`**, **116 tests passing (offline)**.
   Entrypoints in use: `faixa_extrema` (v3) e `setores_v4` (v4). A linha dos mínimos quadrados e parte
   da proteção por episódio saíram do código em 30/11/2026 (ver "Módulos retirados"). O trabalho de `feat/mma-ml` foi mesclado em `main`
   em 23/08/2026 (a branch padrão precisava do workflow do GitHub Actions); **novo trabalho continua
@@ -135,8 +135,11 @@ A tela diária de triagem morava em `src/distribuicao/` e, em **23/08/2026**, vi
 próprio: **[`charretia_previsor_movimentos_b3`](https://github.com/GiovanniCharret/charretia_previsor_movimentos_b3)**
 (local: `C:\Users\gioch\Documents\Python_Projects\charretia_previsor_movimentos_b3`). Está **no ar**
 em **https://giovannicharret.github.io/charretia_previsor_movimentos_b3/**, publicada por GitHub
-Actions a cada push na `main` e às 18h30 de Brasília em dias úteis. Roda sozinho, e **não importa
-`robusta_ml`** — carrega uma **cópia** dela.
+Actions a cada push na `main` e em dias úteis, num agendamento de 18h30 que o GitHub atrasa para a
+noite ou a madrugada. As telas **não importam `robusta_ml`** — carregam uma **cópia** dela. Desde
+30/11/2026 o fluxo também baixa ESTE repositório, num commit fixado (`LAB_COMMIT` no `publicar.yml`
+de lá), para medir a régua da v3 e o painel dos destaques: mudança aqui só vale lá quando se troca o
+commit, que precisa estar no GitHub.
 
 O que está duplicado lá, em `nucleo/`:
 
@@ -171,8 +174,9 @@ Isso criou uma **segunda obrigação de resincronização**, além do `nucleo/`:
 
 | artefato | gerado por | quando refazer |
 |---|---|---|
-| `estudo/faixa_extrema_cortes.csv`, `faixa_extrema_medidas.csv` e `faixa_extrema_por_janela.csv` | `robusta_ml.faixa_extrema`, aqui | periodicamente, para os cortes acompanharem a história; sempre que a medida mudar; e sempre que a lista de papéis mudar |
+| `estudo/faixa_extrema_cortes.csv`, `faixa_extrema_medidas.csv` e `faixa_extrema_por_janela.csv` | `robusta_ml.faixa_extrema`, aqui | o fluxo de lá mede todo dia; a cópia do repositório é a reserva, refeita quando a medida ou a lista mudar |
 | `estudo/setores_cortes.csv` e `setores_por_janela.csv` (v4) | `robusta_ml.setores_v4`, aqui | periodicamente, para os cortes acompanharem a história; a lista de 18 papéis é **travada** e não muda |
+| `estudo/painel/*.json` (página de painel da v3) | `robusta_ml.painel_classificacao`, aqui | o fluxo de lá mede todo dia, só os destaques; a pasta não é versionada |
 | `lista_tickers_liquidos.xlsx` | cópia manual de `scripts legados/src/entrada/tickers_liquidos.xlsx` | sempre que a lista daqui mudar |
 | `nucleo/*.py` | cópia manual | ao mudar `data`, `target`, `features_mma`, `qualidade_dados` ou as funções de faixa |
 
@@ -268,6 +272,14 @@ Module roles (import as `from robusta_ml.<mod> import ...`):
     `SETORES_PERCENTIL = 0.10` and `SETORES_HORIZONTE = 45`; `main()` writes `setores_cortes.csv`,
     `setores_por_janela.csv` (both with a `setor` column) and `PROVENIENCIA_SETORES.md` into the
     sibling repo.
+10. **`painel_classificacao.py`** — the v3 rule read as a classifier (confusion matrix, precision,
+    recall, accuracy, CAP curve via scikit-learn), what the "painel" page of screen v3 shows. It is
+    **description, not a test**: no p-value, nothing chosen from it. `painel_do_papel` matches
+    `mede_faixa_extrema` exactly and adds the placebo band (`sorteia_direcao`, 500 series, cuts
+    refitted). `main()` writes `estudo/painel/{TICKER}.json` and `PROVENIENCIA_PAINEL.md` into the
+    sibling repo, one file per paper. **Default: only today's highlights** (read from the sibling's
+    `saida/estado.json`, written by `gerar_extremos.py`); `--todos` measures the whole list (over an
+    hour) and `--faltantes` resumes it.
 
 **Módulos retirados em 30/11/2026** (decisão do usuário na revisão de conteúdo; ver `PLAN.md`, seção
 "Faxina de 30/11/2026"): `binning`, `collinearity`, `mlp_compare`, `run_mma_ml`, `sweep_windows`,
@@ -349,7 +361,7 @@ yfinance (network, isolated), openpyxl (xlsx), matplotlib (charts).
 `pyproject.toml` sets `pythonpath = ["src"]` and `testpaths = ["tests"]`, so pytest needs no flags.
 
 ```powershell
-uv run pytest                          # full suite (97 tests, offline — synthetic fixtures)
+uv run pytest                          # full suite (116 tests, offline — synthetic fixtures)
 uv run pytest tests/test_extremos.py   # one file
 uv run pytest -k persist               # tests matching an expression
 uv run pytest tests/test_ml_model.py::test_standardize_uses_train_stats_only -v   # one test
@@ -363,6 +375,9 @@ $env:PYTHONPATH="src"; uv run python -m robusta_ml.rank_protecao --cortes
 
 # Mede e exporta a faixa extrema (percentis de 2,5% e 5%, por dia) — o que a tela v3 lê.
 $env:PYTHONPATH="src"; uv run python -m robusta_ml.faixa_extrema
+
+# Mede e exporta o painel só dos destaques do dia (rode gerar_extremos.py lá, antes e depois).
+$env:PYTHONPATH="src"; uv run python -m robusta_ml.painel_classificacao
 
 # Mede e exporta o decil 0 dos 18 bancos e elétricas — o que a tela v4 lê.
 $env:PYTHONPATH="src"; uv run python -m robusta_ml.setores_v4
