@@ -1772,6 +1772,329 @@ reexporte. Diferenças conhecidas em relação ao teste: na tela o corte de cada
 completa, e o universo é a lista de cerca de 98 papéis, não os 70 do teste. No primeiro pregão
 rodado (26/11/2026), 12 papéis na faixa, 3 em destaque, todos em queda isolada. A v1 não mudou.
 
+### 📌 PRÉ-REGISTRO — os papéis colados no setor e no Ibovespa batem a v3? Varredura barata (13/12/2026)
+
+**Escrito ANTES de rodar.** Ideia do usuário: medir a correlação de cada papel com o seu setor e com
+o Ibovespa, e testar, entre os papéis de correlação forte, os dias em que eles se afastam da média.
+Motivo: no teste "contra o mercado" (11/11/2026, acima) tirar o mercado da conta tirou junto o sinal;
+se o sinal da v3 vem das quedas do mercado, os papéis colados nele deveriam carregá-lo. **Versão
+barata, por decisão do usuário: procurar indício poupando processamento; aprofundar só se houver.**
+Roteiros em `estudos/colados/`.
+
+- **Papéis:** a lista líquida (sem fundos de índice), período `max`, baixada de novo hoje; a mesma
+  limpeza de sempre (trecho parado, cabeça anterior à listagem) e a peneira por divisão. Divisões:
+  as cinco de `config.SETUP_DIVISOES`, treino acumulado, embargo igual ao horizonte.
+- **A régua é a da v3, sem mudança:** nove janelas, cortes de 2,5% e 5% do treino de cada divisão,
+  horizontes de 20 e 45 pregões, desfecho "não caiu" (retorno positivo), contado por dia.
+- **Setor:** a classificação de hoje (`src/output/setores.csv`). O índice do setor é a média de peso
+  igual dos retornos diários dos **outros** papéis do setor (sem o próprio), com dois ou mais
+  disponíveis no dia. Setores com menos de três papéis e "Diversos" ficam sem índice de setor.
+- **Correlação:** dos retornos diários do papel com os do Ibovespa e com os do índice do setor,
+  **só no treino** de cada divisão. "Forte" = o **terço mais correlacionado** entre os papéis daquela
+  divisão (decisão do usuário: posição relativa).
+- **Excesso de um grupo:** para cada dia de faixa do grupo, "não caiu" menos a taxa-base do próprio
+  papel naquela divisão; média por dia, e depois média das nove janelas.
+- **Os dois casos (decisão do usuário):**
+  - **(a) colado no fundo:** papel do terço forte, no próprio corte da v3, onde quer que esteja a
+    referência.
+  - **(b) colado que se descolou:** o mesmo, mas só nos dias em que a referência (setor ou
+    Ibovespa) **não** está no fundo, isto é, acima do corte de 30% do próprio treino, na mesma janela.
+- **Estatística principal:** excesso do grupo filtrado **menos** excesso da v3 com todos os papéis.
+  **16 testes** (2 casos × 2 referências × 2 cortes × 2 horizontes), com desconto pelo máximo
+  padronizado das 16.
+- **Acaso:** 200 séries (sementes 41000 a 41199) que mantêm o tamanho de cada movimento e sorteiam a
+  direção, **uma moeda por data para todos os papéis e o Ibovespa**. Com a mesma moeda, a correlação
+  entre os papéis se mantém, então o filtro escolhe quase os mesmos papéis nas séries sorteadas.
+  Índice do setor, correlações e cortes refeitos em cada série.
+- **Secundárias, sem desconto (pedido do usuário):** os mesmos 16, com "forte" definido por número
+  fixo, correlação de **0,7** ou mais e de **0,85** ou mais. Descritivas: quantos papéis entram em
+  cada grupo por divisão, dias e episódios de mercado (datas juntadas no calendário do Ibovespa).
+- **Critério:** passa com valor-p com desconto abaixo de 0,05. **Indício** (para aprofundar): valor-p
+  cru abaixo de 0,05 com o mesmo sinal em pelo menos quatro das cinco divisões.
+- **Limite já sabido:** os papéis pesados compõem o Ibovespa, então parte da correlação deles com o
+  índice é o papel medindo a si mesmo. No setor isso é evitado tirando o próprio papel.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** nenhum dos 16 passa o desconto. **(a)**
+fica acima da v3, de +1 a +3 pontos com o Ibovespa e de 0 a +2 com o setor, com valor-p cru entre
+0,10 e 0,40. **(b)** fica abaixo da v3 (de −1 a −5 pontos), repetindo o teste "contra o mercado".
+Com 0,85 fixo, poucos papéis passam (menos de dez com o Ibovespa) e os números ficam instáveis.
+
+### 📊 RESULTADO — os papéis colados (13/12/2026) — nenhum passa o desconto; INDÍCIO pelo critério, em 45 pregões, caso (a)
+
+**Rodado depois do registro acima.** 95 papéis com divisão aprovada (fora AUAU3 e RAIZ4), Ibovespa
+até 11/12/2026, 15 setores com índice, 200 séries sorteadas. Roteiros `estudos/colados/baixa.py`,
+`colados.py` e `le.py`. Excesso em pontos sobre a taxa-base do papel; "v3" = todos os papéis.
+
+**Principais (terço mais correlacionado), diferença contra a v3:**
+
+| referência | caso | corte | horizonte | grupo | v3 | diferença | valor-p cru | com desconto | divisões (2006 → 2022) |
+|---|---|---|---|---|---|---|---|---|---|
+| Ibovespa | a | 2,5% | 20 | +6,0 | +4,0 | +2,0 | 0,114 | 0,507 | +7,3 +1,2 +0,9 +2,0 +0,0 |
+| Ibovespa | a | 2,5% | 45 | +10,7 | +7,1 | **+3,7** | **0,030** | 0,214 | +12,3 +2,7 +1,9 +4,8 −0,1 |
+| Ibovespa | a | 5% | 20 | +4,8 | +3,8 | +1,0 | 0,229 | 0,701 | +4,3 −0,0 −0,2 +1,3 −0,0 |
+| Ibovespa | a | 5% | 45 | +8,6 | +6,0 | +2,6 | 0,065 | 0,279 | +6,7 +2,1 +0,6 +5,1 +0,6 |
+| setor | a | 2,5% | 20 | +6,4 | +4,0 | +2,4 | 0,179 | 0,552 | +19,2 +13,8 −4,5 +3,7 −1,3 |
+| setor | a | 2,5% | 45 | +11,5 | +7,1 | **+4,4** | **0,050** | 0,328 | +21,5 +12,6 −5,3 +8,2 +0,9 |
+| setor | a | 5% | 20 | +5,9 | +3,8 | +2,2 | 0,134 | 0,493 | +14,3 +6,4 −3,0 +3,0 +1,0 |
+| setor | a | 5% | 45 | +9,6 | +6,0 | **+3,6** | **0,045** | 0,303 | +13,8 +8,0 −4,2 +8,7 +1,3 |
+| Ibovespa | b | 2,5% / 5% | 20 e 45 | −2,0 a −3,2 | | −5,9 a −10,2 | 0,93 a 0,995 | 1,000 | 2006 positiva; 2014 a 2022 negativas |
+| setor | b | 2,5% / 5% | 20 e 45 | −3,4 a −17,2 | | −7,1 a −24,3 | 0,95 a 1,000 | 1,000 | 2010 positiva; as outras negativas |
+
+**Veredito pelo critério registrado: nenhum dos 16 passa o desconto (o menor é 0,214). Há
+INDÍCIO:** três testes do caso (a) em 45 pregões têm valor-p cru abaixo de 0,05 e o mesmo sinal em
+quatro das cinco divisões (Ibovespa 2,5%; setor 2,5% e 5%).
+
+**Leitura dos dados, sem síntese de regra:**
+- No caso (a), a divisão mais recente (2022 em diante) fica perto de zero: −0,1 a +1,3 contra o
+  Ibovespa e +0,9 a +1,3 contra o setor. O peso vem de 2006 (Ibovespa) e de 2006 e 2010 (setor).
+- O caso (b) fica **abaixo da taxa-base** do papel, não só abaixo da v3. O teste era unilateral
+  ("bate a v3"), então essa direção é descritiva. Ela repete, por outro caminho, o grupo "queda
+  isolada" da amplitude (26/11/2026, acima), e o caso (a) se parece com a "queda larga".
+- Secundária, 0,7 fixo: sem indício (valores-p crus de 0,12 a 0,45 no caso a). Secundária, 0,85
+  fixo: **nenhum papel** chega a 0,85 com o Ibovespa em divisão nenhuma; com o setor, 1 ou 2 papéis
+  só em 2018 e 2022.
+- Papéis no terço forte por divisão: Ibovespa 6, 11, 18, 26, 32; setor 3, 6, 10, 17, 24. Episódios de
+  mercado na média de 90, caso (a), 45 pregões: 22 a 24 (a v3 inteira tem 14 a 18, porque os dias
+  dela se emendam mais).
+- Terço forte com o Ibovespa em 2022 (correlação no treino): BBDC4 0,80, ITUB4 0,77, PETR3 0,72,
+  BBDC3, PETR4 e BBAS3 0,71, e mais 26 papéis entre 0,59 e 0,69.
+
+**A previsão do assistente:** acertou que nenhum passa o desconto, a direção do caso (b) e o 0,85
+quase vazio. Errou o tamanho: o caso (a) com o setor ficou entre +2,2 e +4,4 (previ 0 a +2), os
+valores-p crus em 45 pregões ficaram entre 0,030 e 0,065 (previ 0,10 a 0,40), e o caso (b) ficou
+entre −6 e −24 (previ −1 a −5).
+
+### 📌 PRÉ-REGISTRO — o colado que se descolou como sinal de venda: aprofundamento do caso (b) (13/12/2026)
+
+**Escrito ANTES de rodar.** Pedido do usuário: o caso (b) é sinal para vender a descoberto, ou ao
+menos protege de ficar comprado? O projeto não tem modelo para desmontar posição; se este servir,
+vira candidato à v6. **Só a lista dos 95 papéis** (decisão do usuário). ⚠️ **A hipótese nasceu destes
+dados** (a direção do caso b apareceu como descrição no resultado acima), então nada aqui confirma:
+mede tamanho e desconto. A confirmação só pode vir do acompanhamento a partir de 14/12/2026.
+
+- **Dados, régua, divisões, setor, correlação e "referência fora do fundo":** exatamente os do
+  registro anterior (`estudos/colados/dados.pkl`, baixado em 13/12/2026). Roteiro novo
+  `estudos/colados/vende.py`.
+- **Grupo principal:** caso (b) com o terço **mais** colado. **Escada:** o mesmo caso (b) com o terço
+  do meio e o terço **menos** colado.
+- **Principal — proteção:** frequência de **"caiu"** (retorno menor ou igual a zero) nos dias do
+  grupo menos a taxa de queda do próprio papel na divisão; média por dia, depois média das nove
+  janelas. **8 testes** (2 referências × 2 cortes × 2 horizontes), desconto pelo máximo padronizado.
+- **Secundárias, sem desconto:**
+  - **Escada:** proteção do terço mais colado menos a do menos colado (cresce com a correlação?).
+  - **Venda:** retorno médio em h pregões nos dias do grupo, menos o retorno médio do papel na
+    divisão (valor-p do lado de baixo); e, descritivos, o retorno médio absoluto e a frequência
+    absoluta de "caiu" (venda só faz sentido se ela passar de 50% e o retorno for negativo).
+  - Por divisão; episódios de mercado; e a lista dos episódios (papel, datas, retorno) em planilha.
+- **Acaso:** 200 séries, sementes 42000 a 42199, uma moeda por data para todos os papéis e o Ibovespa.
+- **Critério:** a proteção passa com valor-p com desconto abaixo de 0,05 **e** o mesmo sinal em pelo
+  menos quatro das cinco divisões. Para "venda", além disso: retorno médio absoluto negativo e
+  "caiu" acima de 50% no mesmo teste.
+
+**PREVISÃO DO ASSISTENTE, registrada antes do resultado:** a proteção passa o desconto com o setor
+nos dois cortes em 45 pregões (de +10 a +17 pontos de "caiu"), e com o Ibovespa fica entre +3 e +6,
+na fronteira. A escada sobe com a correlação. Como venda, só o setor no corte de 2,5% em 45 pregões
+tem "caiu" acima de 50% e retorno médio negativo; o resto protege, mas não paga a venda.
+
+### 📊 RESULTADO — o colado que se descolou (13/12/2026) — 1 de 8 passa, e serve para vender; hipótese nascida dos dados
+
+**Rodado depois do registro acima**, 200 séries. Planilha `src/output/colado_descolado_resultado.xlsx`
+(abas principais, episodios, dicionario); roteiros `estudos/colados/vende.py` e `le_vende.py`.
+Proteção = "caiu" nos dias do grupo menos a taxa de queda do papel, em pontos (o acaso dá cerca de −2).
+
+| referência | corte | h | proteção | valor-p cru | com desconto | divisões (2006 → 2022) | terços (menos → mais colado) | retorno médio | caiu |
+|---|---|---|---|---|---|---|---|---|---|
+| Ibovespa | 2,5% | 20 | +2,0 | 0,189 | 0,463 | −12,7 −13,5 +9,1 +7,7 +4,2 | −0,8 +5,2 +2,0 | −1,1% | 51% |
+| Ibovespa | 2,5% | 45 | +3,1 | 0,114 | 0,299 | −16,9 −11,4 +21,8 +4,2 +2,7 | −3,7 +3,6 +3,1 | −3,4% | 52% |
+| Ibovespa | 5% | 20 | +2,2 | 0,090 | 0,308 | −13,0 −8,0 +7,7 +8,4 +2,7 | −2,3 +2,6 +2,2 | −0,5% | 51% |
+| Ibovespa | 5% | 45 | +3,2 | 0,045 | 0,149 | −9,7 −5,4 +17,2 +7,7 +1,5 | −1,5 +2,0 +3,2 | −2,2% | 52% |
+| setor | 2,5% | 20 | +10,5 | 0,015 | 0,080 | +10,4 −40,3 +24,5 +31,3 +12,7 | −3,0 +5,1 +10,5 | −7,3% | 60% |
+| **setor** | **2,5%** | **45** | **+17,2** | **0,005** | **0,010** | +46,7 −20,7 +34,6 +39,6 +15,4 | −6,5 +5,6 +17,2 | **−15,0%** | **65%** |
+| setor | 5% | 20 | +3,4 | 0,134 | 0,378 | +9,6 −31,8 +21,6 +28,0 +3,7 | −0,2 +2,1 +3,4 | −3,5% | 53% |
+| setor | 5% | 45 | +8,7 | 0,015 | 0,060 | +33,8 −18,7 +25,3 +38,7 +7,9 | −4,0 +2,3 +8,7 | −7,9% | 57% |
+
+**Veredito pelo critério registrado:** **um** dos oito passa — setor, corte de 2,5%, 45 pregões
+(desconto 0,010, quatro de cinco divisões) — e atende também ao critério de venda (retorno médio
+−15,0%, "caiu" em 65% dos dias). O setor no corte de 5% em 45 pregões fica na fronteira (0,060).
+Contra o Ibovespa, nenhum.
+
+**Secundárias:** a escada sobe do terço menos colado para o mais colado nos quatro testes do setor
+(valor-p de 0,005 a 0,224; em 45 pregões, 0,005 e 0,020); com o Ibovespa, fraca (0,07 a 0,25). O
+retorno do grupo abaixo do retorno do próprio papel tem valor-p entre 0,005 e 0,020 nos **oito**.
+Com o Ibovespa, as divisões de 2006 e 2010 são negativas e as de 2014 em diante, positivas; com o
+setor, a de 2010 é a negativa.
+
+**Onde o resultado se apoia (aba episodios, média de 90, setor 2,5% 45 pregões):** 15 episódios
+papel a papel. Os que caíram são poucos e longos: GOAU4 em 2015 (dois, 26 e 8 dias, −56% e −36%),
+PETR3 e PETR4 em fevereiro e março de 2020 (−32% e −30%), TEND3 em 2022 (42 dias, −39%) e CSNA3 em
+2026 (10 dias, −3%). Os que subiram são de 1 a 4 dias (PETR3 2010, SANB11, BBDC3 e BBDC4 2022,
+PETR3 e PETR4 2025, USIM5 2025, ENGI11 2022). Como a medida conta dias, os episódios longos pesam mais.
+
+**Furos encontrados ao ler os episódios (registrados antes de qualquer refação):**
+- **Classes irmãs no índice do setor:** PETR3 e PETR4, BBDC3 e BBDC4 são a mesma empresa, e cada
+  uma entra no índice do setor da outra. Isso infla a correlação "com o setor" e conta o mesmo
+  episódio duas vezes. Antes de travar uma regra, o índice do setor de um papel deve excluir as
+  classes da mesma empresa (os quatro primeiros caracteres do código).
+- **Poucos eventos independentes:** cerca de cinco quedas sustentam o resultado.
+
+**A previsão do assistente:** acertou que, como venda, só o setor no corte de 2,5% em 45 pregões
+serviria, e que a escada sobe (no setor). Errou que o setor passaria nos dois cortes em 45 pregões
+(o de 5% ficou em 0,060), e o Ibovespa ficou um pouco abaixo da faixa prevista (+2,0 a +3,2, previ
++3 a +6).
+
+### 📌 PRÉ-REGISTRO — o colado que se descolou, sem classes irmãs: medida única com a regra travada (13/12/2026)
+
+**Escrito ANTES de rodar. Aprovado pelo usuário ("Pode seguir").** Corrige o furo das classes irmãs
+e mede **uma vez** a regra que passou, travada aqui:
+
+- **Regra (candidata à v6):** papel do **terço mais correlacionado com o seu setor** (retornos
+  diários, só no treino), abaixo do corte de **2,5%** da v3 na janela, com o índice do setor
+  **acima** do corte de 30% do próprio treino; desfecho em **45 pregões**.
+- **Correção:** o índice do setor de um papel exclui o próprio papel **e as classes da mesma
+  empresa** (mesmos quatro primeiros caracteres do código); continua exigindo dois ou mais papéis
+  de outras empresas no dia. Todo o resto como no registro anterior (dados de 13/12/2026, nove
+  janelas, cinco divisões, peso por dia, média das janelas).
+- **Acaso:** 200 séries novas, sementes 43000 a 43199. **Um teste só**, sem desconto.
+- **Critério:** proteção (caiu menos a taxa de queda do papel) com valor-p abaixo de 0,05 e positiva
+  em pelo menos quatro das cinco divisões; **venda**, além disso, retorno médio negativo e "caiu"
+  acima de 50%. Os outros sete cortes, horizontes e referências saem na mesma execução, só como
+  descrição.
+- Continua sendo a mesma amostra em que a hipótese nasceu: passar aqui **não confirma**; autoriza a
+  regra a ir para a observação.
+
+**PREVISÃO DO ASSISTENTE:** passa, menor que antes: proteção entre +11 e +17 pontos, valor-p abaixo
+de 0,02, retorno médio entre −8% e −15%, "caiu" entre 58% e 65%. PETR3 e PETR4 podem sair do terço
+mais colado, porque sem a irmã a correlação delas com o setor cai.
+
+### 📊 RESULTADO — o colado que se descolou, sem classes irmãs (13/12/2026) — ✅ PASSA, e serve para vender; mas com 12 episódios
+
+**Rodado depois do registro acima**, 200 séries. Planilha `src/output/colado_descolado_sem_irmas_resultado.xlsx`
+(abas principais, episodios, dicionario); `SEM_IRMAS=1` nos roteiros `vende.py` e `le_vende.py`.
+
+**O teste único (setor, 2,5%, 45 pregões, terço mais colado):** proteção **+25,2 pontos** (acaso
+−2,2), valor-p **0,005** (o real ficou acima das 200 séries; é o menor valor possível com 200),
+divisões +46,7, −26,2, +34,2, +11,2, +21,8 (quatro de cinco); retorno médio **−16,3%**, "caiu" em
+**72%** dos dias. **Passa pelo critério registrado, inclusive o de venda.**
+
+**Descrição (os outros sete):** com o setor, os quatro passam do mesmo jeito (2,5% em 20 pregões:
++21,1, caiu 70%, retorno −7,9%; 5% em 20: +12,9, 61%, −4,3%; 5% em 45: +16,2, 63%, −9,3%), todos com
+valor-p 0,005 e a divisão de 2010 negativa. A escada sobe nos quatro (terço menos colado de −0,9 a
+−9,2; mais colado de +12,9 a +25,2). Com o Ibovespa, nada muda (+2,0 a +3,2, sem passar).
+
+**Por que subiu em vez de cair:** sem a irmã, PETR3 e PETR4 saíram do terço mais colado ao setor
+(levaram embora os episódios de 2010, 2020 e 2025, dois deles de alta) e BBAS3 entrou.
+
+**⚠️ Onde se apoia (aba episodios, média de 90): 12 episódios papel a papel.**
+
+| papel | início → fim | dias | retorno médio | caiu |
+|---|---|---|---|---|
+| BBAS3 | 16/12/2011 → 19/12/2011 | 2 | +23,0% | 0% |
+| SANB11 | 03/11/2014 | 1 | +4,3% | 0% |
+| GOAU4 | 18/05/2015 → 23/06/2015 | 26 | −56,3% | 100% |
+| GOAU4 | 18/11/2015 → 04/12/2015 | 8 | −35,8% | 100% |
+| SANB11 | 06/04/2017 → 13/04/2017 | 4 | +1,6% | 25% |
+| TEND3 | 10/02/2022 → 24/05/2022 | 42 | −38,8% | 100% |
+| ENGI11 | 24/06/2022 → 20/07/2022 | 9 | +12,7% | 0% |
+| BBDC3 e BBDC4 | 09/11/2022 → 16/11/2022 | 5 e 5 | +4,0% e +1,7% | 0% |
+| BBAS3 | 29/05/2025 → 06/08/2025 | 26 | −4,4% | 73% |
+| USIM5 | 18/07/2025 | 1 | +14,8% | 0% |
+| CSNA3 | 06/03/2026 → 07/04/2026 | 10 | −3,0% | 70% |
+
+Contando **por episódio**, e não por dia, caíram 5 de 12 (42%), abaixo da taxa de queda de um dia
+qualquer: os episódios **curtos** (1 a 9 dias) subiram, os **longos** (10 dias ou mais) caíram
+todos. O resultado por dia é o que o protocolo mede desde o achado W, e o placebo é medido do mesmo
+jeito; mas ele depende de três quedas longas (GOAU4 duas vezes em 2015 e TEND3 em 2022).
+
+**A previsão do assistente errou:** previ proteção menor (+11 a +17) e ela subiu para +25,2.
+
+### 📌 PRÉ-REGISTRO — réplica do colado que se descolou em papéis FORA da lista (13/12/2026)
+
+**Escrito ANTES de rodar. Aprovado pelo usuário ("Pode seguir").** Os papéis de fora não
+participaram do nascimento da hipótese: é uma réplica limpa nos papéis (não nas datas).
+
+- **Universo de fora:** fonte pública de liquidez (Fundamentus, `resultado.php`, 13/12/2026), média de
+  dois meses de R$ 1 milhão por dia ou mais; uma classe por empresa (a mais líquida); sem recibos de
+  ações estrangeiras (códigos terminados em 32 a 39); sem empresas da lista. 93 candidatos; **57**
+  passam a mesma limpeza e a peneira por divisão (papéis por divisão: 3, 9, 8, 44, 36). Setor da
+  mesma fonte, uma página por papel. Roteiro `estudos/colados/baixa_fora.py`, dados em `dados_fora.pkl`.
+- **Índice do setor:** média de peso igual dos retornos das **outras empresas** do setor, da lista e
+  de fora juntas, sem classes irmãs, com duas ou mais no dia. Setores com três papéis ou mais no
+  conjunto; "Diversos" fora.
+- **Regra, a mesma travada:** terço mais correlacionado com o setor (só no treino), corte de 2,5% da
+  v3, setor acima do corte de 30% do próprio treino, 45 pregões. **O terço é calculado entre os
+  papéis de fora**, em cada divisão.
+- **O teste único:** proteção ("caiu" menos a taxa de queda do papel) nos papéis de fora, contra 200
+  séries (sementes 44000 a 44199; uma moeda por data para os 152 papéis e o Ibovespa).
+- **Critério:** valor-p abaixo de 0,05 e positiva em pelo menos metade das divisões com dias (as de
+  fora quase só têm 2018 e 2022); venda: além disso, retorno médio negativo e "caiu" acima de 50%.
+- **Descrição, sem teste:** os outros cortes e horizontes; os 95 da lista com o índice do setor agora
+  incluindo os papéis de fora; os dois juntos; episódios, com a duração, para ler "curto sobe, longo
+  cai" com mais casos.
+
+**PREVISÃO DO ASSISTENTE:** **não passa**. A proteção fica positiva mas menor que na lista (+5 a +15
+pontos), com valor-p entre 0,05 e 0,30, porque os papéis de fora são menos líquidos e o terço é
+escolhido entre poucos papéis antes de 2018. Os episódios longos continuam caindo mais que os curtos.
+
+### 📊 RESULTADO — réplica fora da lista (13/12/2026) — ❌ não passa, mas quase sem casos: INCONCLUSIVA
+
+**Rodado depois do registro acima**, 200 séries (a execução foi interrompida por falta de memória com
+140 e retomada em primeiro plano). Planilha `src/output/colado_descolado_fora_resultado.xlsx`;
+roteiros `estudos/colados/fora.py` e `le_fora.py`.
+
+**O teste único (fora, 2,5%, 45 pregões):** proteção **+0,4 ponto** (acaso −5,6), valor-p **0,294**;
+retorno médio −6,8%, "caiu" 55%. **Não passa.** Mas a amostra é quase vazia: mediana de **32
+dias-papel** entre as janelas e, na média de 90, **um episódio só** (HBOR3, 2 dias, em 2018). Os
+papéis de fora quase não produzem dias do caso (b) no terço mais colado. O teste não tem poder para
+confirmar nem para derrubar.
+
+**Descrição:**
+
+| universo | corte / h | proteção | valor-p | retorno médio | caiu | dias-papel |
+|---|---|---|---|---|---|---|
+| fora | 2,5% / 20 | +0,2 | 0,308 | −3,5% | 56% | 31 |
+| fora | 5% / 20 | +4,6 | 0,100 | −2,1% | 59% | 88 |
+| fora | 5% / 45 | +5,7 | 0,085 | −3,1% | 59% | 99 |
+| lista | 2,5% / 45 | +17,6 | 0,005 | −4,0% | 63% | 106 |
+| lista | 5% / 45 | +11,1 | 0,005 | −1,1% | 57% | 277 |
+| juntos | 2,5% / 45 | +15,2 | 0,005 | −4,7% | 62% | 140 |
+| juntos | 5% / 45 | +8,9 | 0,005 | −1,2% | 57% | 359 |
+
+- **A lista com o índice do setor ampliado** (agora com os papéis de fora) continua passando na
+  proteção, mas o retorno médio da regra caiu de −16,3% para **−4,0%**: o tamanho da venda depende de
+  como o setor é medido.
+- **Juntar não aumentou os episódios de forma útil:** os de fora somam cerca de 30 dias-papel aos 106
+  da lista.
+- **Curto sobe, longo cai (média de 90, lista, 2,5%, 45 pregões):** 8 episódios curtos, nenhum caiu;
+  4 longos, os 4 caíram. Em 5% e 45: 17 curtos (3 caíram) e 8 longos (4 caíram).
+
+**A previsão do assistente:** acertou que não passa e a faixa do valor-p (0,294). Errou o tamanho
+(+0,4, previ +5 a +15) e não previu que a amostra seria quase vazia.
+
+### 🛠️ v3.2 NA TELA — "caiu sozinho, longe do setor" (13/12/2026, local, sem commit)
+
+**Decisão do usuário:** o sinal não vira v6 (página própria); ele é um **reforço da v3**, porque todo
+dia da regra já é um dia da faixa extrema, e para aquele papel a leitura se inverte. O rascunho da
+v6 (`gerar_colados.py`, `template_colados.html`, `estudo/colados_*` lá; `exporta_v6.py` aqui) ficou
+sem uso, à espera de decisão do usuário sobre apagar.
+
+- **Aqui:** `estudos/colados/exporta_v32.py` grava lá `estudo/colados_v32.csv` (24 papéis do terço
+  mais colado, as empresas pares de cada um e o corte de 30% do índice delas por média, história
+  completa) e `PROVENIENCIA_COLADOS_V32.md`. É arquivo de refação periódica, como os da v4.
+- **Lá:** `gerar_extremos.py` refaz o índice das pares com os preços que a v3 já baixa (conferido:
+  o escore bate com o do laboratório até a quarta casa decimal), marca a linha com **"caiu sozinho"**
+  na cor de alerta e a tira do título, dos cartões e do contador da aba. Glossário com a síntese
+  ("caiu sozinho, costuma continuar caindo"; proteção, não venda) e nota de 13/12/2026 em
+  `versoes.py`. 141 testes passam (7 novos). No pregão de 11/12/2026, nenhum papel caiu sozinho.
+- **Correção do mesmo dia, pedida pelo usuário:** a marca sozinha perdeu a explicação que a v6
+  carregava. A marca **"caiu sozinho"** passou a ser um link para a **tela da v6** (`colados.html`),
+  subpágina da faixa extrema gravada todo dia por `gerar_extremos.py` (módulo `gerar_colados.py`):
+  paleta de alerta (classe `tela-alerta`), quadro dos 72% sintetizado, "caiu sozinho (descolou)"
+  explicado no glossário, colunas de histórico por papel retiradas (de 8 a 28 dias: ruído), a
+  duração como "caindo sozinho desde" (data e pregões, informação e não regra) e "Quem é
+  acompanhado" com **todos** os setores e o motivo de quem fica de fora (o corte do terço é 0,66,
+  da lista inteira; elétricas 1 de 10, petróleo e varejo 0). O laboratório passou a exportar também
+  `estudo/colados_correlacoes.csv`. 150 testes passam lá.
+
 ### 🎯 LINHA DA PROTEÇÃO (achados N a R, 30/08/2026) — leia antes de retomar
 
 **O enquadramento mudou, por decisão do usuário, e não deve ser re-litigado.** O objetivo deixou de

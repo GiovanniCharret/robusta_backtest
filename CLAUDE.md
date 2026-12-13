@@ -177,6 +177,7 @@ Isso criou uma **segunda obrigação de resincronização**, além do `nucleo/`:
 | `estudo/faixa_extrema_cortes.csv`, `faixa_extrema_medidas.csv` e `faixa_extrema_por_janela.csv` | `robusta_ml.faixa_extrema`, aqui | o fluxo de lá mede todo dia; a cópia do repositório é a reserva, refeita quando a medida ou a lista mudar |
 | `estudo/setores_cortes.csv` e `setores_por_janela.csv` (v4) | `robusta_ml.setores_v4`, aqui | periodicamente, para os cortes acompanharem a história; a lista de 18 papéis é **travada** e não muda |
 | `estudo/painel/*.json` (página de painel da v3) | `robusta_ml.painel_classificacao`, aqui | o fluxo de lá mede todo dia, só os destaques; a pasta não é versionada |
+| `estudo/colados_v32.csv` e `colados_correlacoes.csv` (v3.2 e v6, "caiu sozinho") | `estudos/colados/exporta_v32.py`, aqui | periodicamente, como os da v4; e sempre que a classificação de setores mudar |
 | `lista_tickers_liquidos.xlsx` | cópia manual de `scripts legados/src/entrada/tickers_liquidos.xlsx` | sempre que a lista daqui mudar |
 | `nucleo/*.py` | cópia manual | ao mudar `data`, `target`, `features_mma`, `qualidade_dados` ou as funções de faixa |
 
