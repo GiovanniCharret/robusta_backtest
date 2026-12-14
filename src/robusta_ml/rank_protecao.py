@@ -39,9 +39,10 @@ from robusta_ml.extremos import add_dist_zscore, quantis_do_treino      # escore
 import numpy as np                                                      # quantis
 
 
-# Onde vive a lista dos papéis líquidos. Fica no pacote arquivado do rebuild #1, que é referência
-# de especificação e não deve ser editado — por isso o caminho é lido, nunca reescrito.
-ARQUIVO_TICKERS = Path("scripts legados/src/entrada/tickers_liquidos.xlsx")
+# Onde vive a lista dos papéis líquidos. Desde 13/12/2026 é a lista "pro" do usuário (134 papéis, com
+# grupo, controladora e receita dolarizada na aba `tickers`); a de `scripts legados/` (100 papéis) fica
+# como legado e não é mais lida. A v3 da tela mede os papéis desta lista.
+ARQUIVO_TICKERS = Path("src/entrada/tickers_liquidos_pro.xlsx")
 
 # Horizontes varridos. Sem o de 1 pregão, pelo motivo do cabeçalho.
 HORIZONTES = [h for h in config.SETUP_HORIZONS if h > 1]

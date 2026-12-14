@@ -2095,6 +2095,78 @@ sem uso, à espera de decisão do usuário sobre apagar.
   da lista inteira; elétricas 1 de 10, petróleo e varejo 0). O laboratório passou a exportar também
   `estudo/colados_correlacoes.csv`. 150 testes passam lá.
 
+### 📌 PRÉ-REGISTRO — o colado que caiu sozinho, com os grupos do usuário e a lista pro (13/12/2026)
+
+**Escrito ANTES de rodar. Aprovado pelo usuário ("Pode escrever o pré-registro e rodar").** O usuário
+apontou que a classificação setorial da bolsa junta negócios diferentes (RAIL3 com as rodovias, EMBJ3
+com a POMO4, VBBR3 com a Petrobras) e criou `src/entrada/tickers_liquidos_pro.xlsx`, a lista daqui
+em diante: 134 papéis (a lista antiga sem JBSS3, mais RECV3 e 33 papéis da revisão de liquidez de
+R$ 15 milhões por dia ou mais), com **grupo** (classificação do usuário), **controladora** e receita
+dolarizada. A lista antiga fica como legado.
+
+- **Dados:** baixados de novo em 13/12/2026 (`estudos/colados/baixa_pro.py`, `dados_pro.pkl`): 124 dos
+  131 papéis com grupo passam a limpeza e a peneira por divisão (fora AUAU3, RAIZ4, PASS3, MDNE3,
+  VTRU3, PINE4, TFCO4). Os três fundos de índice ficam de fora.
+- **Índice do grupo:** média de peso igual dos retornos das **outras empresas do mesmo grupo**, sem o
+  próprio papel, sem as classes da mesma empresa e **sem a controladora** (nos dois sentidos); duas
+  ou mais no dia; grupo com menos de três empresas fica sem índice.
+- **A regra, a mesma travada:** terço mais correlacionado com o grupo (correlação dos retornos
+  diários só no treino de cada divisão, terço entre os papéis da divisão), corte de 2,5% da v3, índice
+  do grupo acima do corte de 30% do próprio treino, **45 pregões**. Nove janelas, cinco divisões,
+  peso por dia, média das janelas.
+- **O teste único:** proteção ("caiu" menos a taxa de queda do papel na divisão) contra 200 séries
+  sorteadas (sementes 45000 a 45199, uma moeda por data para todos os papéis e o Ibovespa).
+- **Critério:** valor-p abaixo de 0,05 e positiva em pelo menos quatro das cinco divisões com dias;
+  **venda**, além disso, retorno médio negativo e "caiu" acima de 50%.
+- **Descrição, sem teste:** os outros três pares de corte e horizonte; os terços do meio e menos
+  colado; por divisão; a lista dos episódios (média de 90) com a duração.
+- **Não é réplica:** a hipótese nasceu na lista antiga, que está quase toda aqui dentro, e boa parte
+  dos 33 papéis novos estava na réplica "fora da lista". É a mesma pergunta numa amostra maior e com
+  grupos melhores.
+
+**PREVISÃO DO ASSISTENTE:** passa, menor que na lista antiga. Proteção entre +10 e +20 pontos (era
++25,2), valor-p abaixo de 0,05, "caiu" entre 60% e 70%, retorno médio entre −5% e −12%, e mais
+episódios (de 15 a 25, contra 12). A exclusão da controladora tira força da siderurgia (GOAU4 deixa de
+estar no índice da GGBR4), mas os grupos mais coerentes (vestuário, locação) acrescentam casos.
+
+### 📊 RESULTADO — o colado que caiu sozinho, grupos do usuário e lista pro (13/12/2026) — ✅ PASSA, e serve para vender
+
+**Rodado depois do registro acima**, 200 séries, em primeiro plano. Planilha
+`src/output/colado_grupos_pro_resultado.xlsx` (principais, episodios, dicionario); roteiros
+`estudos/colados/baixa_pro.py`, `correlacoes_pro.py`, `vende_pro.py` e `le_pro.py`.
+
+**O teste único (2,5%, 45 pregões, terço mais colado ao grupo):** proteção **+18,9 pontos** (acaso
+−2,6), valor-p **0,005** (o real acima das 200 séries); divisões +18,8, −30,3, +31,8, +13,9, +15,0
+(quatro de cinco); retorno médio **−11,3%**, "caiu" em **68%** dos dias; **19 episódios** (eram 12).
+**Passa pelo critério registrado, inclusive o de venda.**
+
+| corte / horizonte | proteção | valor-p | terços (menos → mais colado) | retorno médio | caiu | dias-papel |
+|---|---|---|---|---|---|---|
+| 2,5% / 20 | +15,5 | 0,005 | +0,8 · +6,1 · +15,5 | −5,9% | 66% | 172 |
+| **2,5% / 45** | **+18,9** | **0,005** | −0,7 · −2,5 · +18,9 | **−11,3%** | **68%** | 172 |
+| 5% / 20 | +8,2 | 0,010 | +0,3 · +3,4 · +8,2 | −3,0% | 59% | 410 |
+| 5% / 45 | +11,2 | 0,005 | −0,4 · +1,1 · +11,2 | −5,9% | 61% | 416 |
+
+- O sinal continua só no terço mais colado; os outros dois ficam perto de zero.
+- A divisão de 2010 segue negativa em todos (−30 a −39).
+- **Curto sobe, longo cai** (média de 90, 2,5%, 45 pregões): 12 episódios curtos, 2 caíram; 7 longos,
+  6 caíram. Episódios novos em relação à lista antiga: MOTV3 2018 (22 dias, −10,6%), COGN3 2020
+  (1 dia, −48%), MOVI3 2022 (11 dias, −22%), YDUQ3 2022 e 2023, ECOR3 2022 e 2024, MRVE3 2025.
+
+**A previsão do assistente acertou todas as faixas:** proteção +10 a +20 (deu +18,9), valor-p abaixo
+de 0,05, "caiu" de 60% a 70% (68%), retorno médio de −5% a −12% (−11,3%), episódios de 15 a 25 (19).
+
+**Continua não sendo confirmação:** é a mesma pergunta numa amostra maior que contém a amostra onde a
+hipótese nasceu. A confirmação limpa segue sendo o acompanhamento na tela.
+
+**PRODUÇÃO — a lista pro na v3 (13/12/2026, local, sem commit).** Decisão do usuário: a v3 inteira passa
+a medir `src/entrada/tickers_liquidos_pro.xlsx` (`rank_protecao.ARQUIVO_TICKERS`). Medida local: 129
+papéis com corte, 97 com medida, em menos de 2 minutos; no pregão de 11/12/2026, 31 papéis na faixa
+extrema (eram 22) e 8 destaques. `exporta_v32.py` passou a usar os grupos do usuário e a controladora:
+38 papéis acompanhados (corte de 0,63). Textos das telas com os números novos (68%, 49%, 19 casos);
+nota de 13/12/2026 em `versoes.py`. Fica pendente: os limiares da amplitude (v3.1) foram medidos com 70
+papéis; como são fração dos outros papéis, continuam aplicáveis, mas não foram refeitos.
+
 ### 🎯 LINHA DA PROTEÇÃO (achados N a R, 30/08/2026) — leia antes de retomar
 
 **O enquadramento mudou, por decisão do usuário, e não deve ser re-litigado.** O objetivo deixou de
