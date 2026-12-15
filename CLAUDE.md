@@ -53,6 +53,16 @@ baixar só o BOVA11.
 Atenção: com o BOVA11 e a média de 90, só **três** das cinco divisões têm treino (o escore começa em
 abril de 2010); para as cinco, use o Ibovespa (`^BVSP`).
 
+**13/12/2026 — o colado que caiu sozinho (v3.2 e v6) e a lista pro** (ver `PLAN.md`, "Terceiro
+retorno, 13/12/2026"). O papel do terço mais colado ao próprio grupo que chega ao corte de 2,5% com o
+grupo fora do fundo caiu em 68% dos dias em 45 pregões (49% num dia qualquer; valor-p 0,005; 19
+episódios; hipótese nascida dos dados). No ar como **v3.2**: a marca "caiu sozinho" na linha da v3,
+que abre a **tela da v6** (`colados.html`). O que a tela lê sai de `estudos/colados/exporta_v32.py`
+(depois de `baixa_pro.py`). **A lista de papéis passou a ser `src/entrada/tickers_liquidos_pro.xlsx`**
+(grupos do usuário por negócio, controladora, receita dolarizada); a de `scripts legados/` é legado. A
+fase do dólar (`estudos/dolar/`) fechou sem sinal. **Em 14/12/2026, a v3.3** (queda velha ou nova, a ajustada pelo tempo na faixa e o ranking), exportada por `estudos/formato/exporta_v33.py`; esperar o papel sair da faixa leu pior. Estudos de 13/12 em `estudos/colados/` e
+`estudos/dolar/`, cada um com `LEIA.md`.
+
 **Fase anterior (12/10 a 04/11/2026): EXPLORAÇÃO COM UM PAPEL SÓ.** Quatro páginas estão no ar (v1, v3, v4 e método); a v2 foi descontinuada em 04/11/2026, e a v4 (bancos e elétricas, decil 0) entrou no mesmo dia como hipótese em observação. Depois
 de um mês de uso real, o usuário passou a testar ideias novas de forma barata: **só a VALE3, sempre
 com o período `max`** do provedor de dados (nunca uma janela curta de pregões). `src/output/` foi
@@ -177,6 +187,7 @@ Isso criou uma **segunda obrigação de resincronização**, além do `nucleo/`:
 | `estudo/faixa_extrema_cortes.csv`, `faixa_extrema_medidas.csv` e `faixa_extrema_por_janela.csv` | `robusta_ml.faixa_extrema`, aqui | o fluxo de lá mede todo dia; a cópia do repositório é a reserva, refeita quando a medida ou a lista mudar |
 | `estudo/setores_cortes.csv` e `setores_por_janela.csv` (v4) | `robusta_ml.setores_v4`, aqui | periodicamente, para os cortes acompanharem a história; a lista de 18 papéis é **travada** e não muda |
 | `estudo/painel/*.json` (página de painel da v3) | `robusta_ml.painel_classificacao`, aqui | o fluxo de lá mede todo dia, só os destaques; a pasta não é versionada |
+| `estudo/formato_medianas.csv` e `formato_deslocamentos.csv` (v3.3, queda velha ou nova) | `estudos/formato/exporta_v33.py`, aqui | periodicamente, como os da v4 |
 | `estudo/colados_v32.csv` e `colados_correlacoes.csv` (v3.2 e v6, "caiu sozinho") | `estudos/colados/exporta_v32.py`, aqui | periodicamente, como os da v4; e sempre que a classificação de setores mudar |
 | `lista_tickers_liquidos.xlsx` | cópia manual de `src/entrada/tickers_liquidos_pro.xlsx` (desde 13/12/2026) | sempre que a lista daqui mudar |
 | `nucleo/*.py` | cópia manual | ao mudar `data`, `target`, `features_mma`, `qualidade_dados` ou as funções de faixa |

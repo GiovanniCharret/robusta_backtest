@@ -77,6 +77,10 @@ são títulos de seção do `planning/PLAN.md` (busque pelo trecho entre aspas);
 | colado que se descolou (13/12) | papel do terço mais colado ao setor, no fundo, com o setor fora do fundo: "caiu" +17,2 pontos, retorno médio −15% em 45 pregões (corte de 2,5%) | 1 de 8 passa o desconto (0,010) e o critério de venda; **hipótese nascida dos dados**, cerca de cinco quedas, classes irmãs no índice do setor | "RESULTADO — o colado que se descolou"; `colado_descolado_resultado.xlsx` |
 | **colado que se descolou, sem irmãs (13/12)** | **regra travada (setor, 2,5%, 45 pregões): caiu em 72% dos dias, retorno médio −16,3%, +25,2 pontos sobre a taxa de queda** | **PASSA (valor-p 0,005) e serve para vender**, mas são 12 episódios: os curtos subiram, os longos (GOAU4 2015, TEND3 2022) caíram | "RESULTADO — o colado que se descolou, sem classes irmãs"; `colado_descolado_sem_irmas_resultado.xlsx` |
 | **colado que caiu sozinho, grupos do usuário (13/12)** | **lista pro (124 papéis), grupos do usuário, sem controladora: caiu em 68% dos dias, retorno médio −11,3% em 45 pregões, +18,9 pontos, 19 episódios** | **PASSA (valor-p 0,005) e serve para vender**; amostra maior, não réplica; 2010 negativa | "RESULTADO — o colado que caiu sozinho, grupos do usuário e lista pro"; `colado_grupos_pro_resultado.xlsx` |
+| **formato da queda (14/12)** | **na faixa extrema da v3, a queda velha (médias longas tão fundas quanto as curtas) lê melhor que a nova: +10,1 contra +2,0 pontos em 45 pregões (5%); a duração aponta igual; a velocidade, nada** | **1 de 4 passa (desconto 0,030), direção contrária à prevista**; indício no mesmo teste | "RESULTADO — o formato da queda"; `formato_da_queda_resultado.xlsx` |
+| **sair da faixa (14/12)** | **esperar o papel sair da faixa lê 3 a 4 pontos pior que entrar com ele dentro; a saída sozinha fica perto da taxa-base** | **2 de 4 passam (corte de 5%, desconto 0,035), as cinco divisões no mesmo sinal** | "RESULTADO — sair da faixa como gatilho" |
+| dolarizadas nos preços (13/12) | descontado o Ibovespa, os "sim" ficam perto de zero diante do dólar (+0,06) e os "não" negativos (−0,19); celulose e Vale sobem com o dólar, petróleo e grãos vão contra | descritivo, sem valor-p | "DADOS — fase 3, etapa descritiva"; `dolar_descritivo.xlsx` |
+| dólar disparando na v3 (13/12) | com o dólar no topo do próprio treino, a faixa extrema dos domésticos e das dolarizadas não lê diferente dos outros dias além do acaso | não passa, sem indício (desconto ≥ 0,647) | "RESULTADO — fase 3, teste do dólar disparando" |
 | réplica fora da lista (13/12) | 57 papéis de fora: +0,4 ponto, valor-p 0,294, com 32 dias-papel e um episódio; na lista, com o setor ampliado, o retorno da regra cai de −16% para −4% | **inconclusiva** (sem casos); a venda depende de como o setor é medido | "RESULTADO — réplica fora da lista"; `colado_descolado_fora_resultado.xlsx` |
 
 Quando um teste novo terminar, a linha entra nesta tabela **no mesmo momento** em que o resultado
@@ -93,17 +97,20 @@ entra no `PLAN.md`.
 **O que é recente e ainda está decantando** (recapitule antes de usar):
 - a linha "caiu junto com os pares": índice na cauda, setor e amplitude, os três de 25/11/2026,
   todos na mesma direção e nenhum com indício pelo teste principal;
-- o decil 9 do Ibovespa como alerta de "ganhar menos", publicado na v1 em 25/11/2026.
+- o decil 9 do Ibovespa como alerta de "ganhar menos", publicado na v1 em 25/11/2026;
+- **13/12/2026:** o papel colado ao grupo que **caiu sozinho** (v3.2 e tela da v6, no ar), a lista pro
+  do usuário com grupos por negócio, e a fase do dólar fechada sem sinal. Ao retomar, recapitule com
+  o "Terceiro retorno, 13/12/2026" do `PLAN.md`.
 
 **Frente aberta e fila** (o usuário pediu uma por vez, com tempo entre elas, em 25/11/2026):
 
 | ideia | situação |
 |---|---|
 | 1. quantos papéis estão na cauda ao mesmo tempo (amplitude) | **feita em 25/11/2026; limiar travado em 26/11/2026, indício**; próximos passos à espera do usuário |
-| 2. S&P 500 e dólar no fundo | em espera |
+| 2. S&P 500 e dólar no fundo | **o dólar foi feito em 13/12/2026** (pelo lado da receita dolarizada e do dólar disparando): sem sinal; o S&P 500 segue em espera |
 | 3. volume acima da própria média | em espera |
 | 4. velocidade da queda, e o inverso: velocidade da alta para fora da zona (acréscimo de 26/11/2026) | em espera |
-| 5. há quanto tempo o papel está na faixa | em espera |
+| 5. há quanto tempo o papel está na faixa | em espera; **ganhou motivo em 13/12/2026**: no "caiu sozinho", os episódios curtos subiram e os longos caíram (descrição, na tela da v6) |
 | 6. a saída da faixa como gatilho | em espera |
 | 7. o regime da média de 200, com 70 papéis | em espera |
 | 8. long and short: comprado no papel da faixa extrema, vendido no BOVA11 no mesmo valor; desfecho "a dupla não perdeu" (ideia do usuário, 26/11/2026) | em espera |

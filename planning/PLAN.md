@@ -4,7 +4,7 @@
 
 ---
 
-## ✅ STATUS (atualizado 2026-11-30): Tasks 1–13 + experimentos + quatro páginas (v1, v3, v4 em observação, método) + linha da proteção
+## ✅ STATUS (atualizado 2026-12-13): Tasks 1–13 + experimentos + páginas v1, v3 (com a v3.2 e a tela da v6), v4 em observação e método + lista pro
 
 **Todas as 13 tasks abaixo estão implementadas, testadas e commitadas** (branch `feat/mma-ml`,
 depois mesclada em `main`; **116 testes verdes** hoje, offline, depois da faxina de 30/11/2026 (eram 135, ficaram 97) e do painel de classificação). As caixas `- [ ]` no corpo das tasks são
@@ -53,6 +53,27 @@ o `nucleo/`, os três arquivos `estudo/faixa_extrema_*.csv` (v3), os dois `estud
   elétricas e bancos no decil 0 ficaram no topo. Eles viraram uma **hipótese travada**, publicada
   como v4 ("em observação"). Ver a seção "Hipótese travada e a v4 da tela", abaixo do resultado do
   teste por setor.
+
+**Terceiro retorno, 13/12/2026 — o colado que caiu sozinho, a lista pro e o dólar** (detalhes nas
+seções de 13/12/2026, do "PRÉ-REGISTRO — os papéis colados no setor e no Ibovespa" ao "RESULTADO —
+fase 3, teste do dólar disparando"):
+- **Achado do dia:** o papel do terço mais colado ao próprio grupo que chega ao corte de 2,5% da v3
+  com o grupo fora do fundo **caiu em 68% dos dias** nos 45 pregões seguintes (49% num dia qualquer),
+  retorno médio −11,3%, 19 episódios, valor-p 0,005. Hipótese nascida dos dados (a réplica fora da
+  lista ficou sem casos); os episódios curtos subiram e os longos caíram. É o primeiro sinal do
+  projeto para **desmontar posição** (proteção, não venda a descoberto).
+- **Na tela (publicado, commit `957c83b` de lá; laboratório fixado em `f995c5d`):** a **v3.2** marca a
+  linha da v3 com **"caiu sozinho"** (cor de alerta, fora da contagem de destaques), e a marca abre a
+  **tela da v6** (`colados.html`): o que quer dizer, desde quando o papel cai sozinho e quem é
+  acompanhado (38 papéis). Gravada todo dia por `gerar_extremos.py`.
+- **A lista de papéis passou a ser a do usuário:** `src/entrada/tickers_liquidos_pro.xlsx` (134
+  papéis, grupos por negócio, controladora, receita dolarizada). A de `scripts legados/` é legado. A
+  v3 mede 129 papéis com corte.
+- **Fase 3 (dólar) encerrada sem sinal:** a receita dolarizada aparece fraca nos preços (petróleo e
+  grãos andam contra o dólar) e o dólar disparando não muda a leitura da v3. Reabrir só com a
+  classificação refinada (quem ganha com o dólar e quem ganha com a commodity), por decisão do usuário.
+- **Pendências:** os limiares da amplitude (v3.1) seguem os de 70 papéis; os roteiros de
+  `estudos/dolar/` e estes registros não foram commitados (o usuário dispensou em 13/12/2026).
 
 ### 🧹 Faxina de 30/11/2026 — 56 arquivos fora do repositório
 
@@ -2166,6 +2187,297 @@ extrema (eram 22) e 8 destaques. `exporta_v32.py` passou a usar os grupos do usu
 38 papéis acompanhados (corte de 0,63). Textos das telas com os números novos (68%, 49%, 19 casos);
 nota de 13/12/2026 em `versoes.py`. Fica pendente: os limiares da amplitude (v3.1) foram medidos com 70
 papéis; como são fração dos outros papéis, continuam aplicáveis, mas não foram refeitos.
+
+### 📌 REGISTRO — fase 3, etapa descritiva: as empresas dolarizadas nos preços (13/12/2026)
+
+**Escrito ANTES de rodar. Pedido do usuário ("pode seguir com a fase 3").** Ideia do usuário: separar
+as empresas com receita em dólar das de consumo interno, "quase um BOVA11 de dolarizadas contra
+domésticas". A classificação é a coluna `receita_dolarizada` da lista pro, revista pelo usuário: 20
+"sim", 14 "parcial", 97 "não". **Etapa descritiva, sem placebo e sem valor-p:** não decide nada, só diz
+se a classificação aparece nos preços e se vale desenhar um teste. Roteiro `estudos/dolar/`.
+
+- **Dados:** `dados_pro.pkl` (13/12/2026) e a cotação do dólar em reais (`BRL=X`, baixada hoje, desde
+  2003). **Retornos semanais** (sexta a sexta), porque o dólar e a bolsa fecham em horários diferentes
+  e o retorno diário mistura dias.
+- **Por papel:** (1) correlação com o dólar; (2) **sensibilidade ao dólar além do mercado**: o
+  coeficiente do dólar numa regressão do retorno do papel no retorno do Ibovespa e no do dólar. Na
+  história toda e de 2022 em diante.
+- **Por classe:** a mediana de cada medida em "sim", "parcial" e "não"; e os papéis que destoam (um
+  "sim" com sensibilidade negativa, um "não" acima da mediana dos "sim").
+- **Dois índices de peso igual:** dolarizadas ("sim") e domésticas ("não"). A correlação entre eles, de
+  cada um com o dólar e com o Ibovespa, por época; e a sensibilidade da diferença entre os dois ao
+  dólar.
+- **Colado à classe:** a correlação de cada papel com o índice da própria classe, sem ele, sem classes
+  irmãs e sem a controladora. Descritivo, para uma eventual regra como a da v3.2.
+- **Saída:** `src/output/dolar_descritivo.xlsx`, com aba de dicionário.
+
+**PREVISÃO DO ASSISTENTE:** a classificação aparece nos preços. Sensibilidade ao dólar além do mercado
+com mediana entre +0,3 e +0,5 nos "sim", entre −0,1 e −0,3 nos "não", e os "parcial" no meio; dois a
+cinco papéis destoando em cada ponta. Correlação semanal entre os índices de dolarizadas e domésticas
+entre 0,5 e 0,7, menor nas épocas de dólar disparando (2008, 2015, 2020).
+
+### 📊 DADOS — fase 3, etapa descritiva (13/12/2026)
+
+**Rodado depois do registro acima.** Planilha `src/output/dolar_descritivo.xlsx` (por_papel,
+por_classe, epocas, dicionario); roteiro `estudos/dolar/dolar.py`. Retornos semanais, 2004 a 2026.
+
+| classe | papéis | correlação com o dólar | sensibilidade ao dólar além do mercado | idem, 2022 em diante | colado à classe |
+|---|---|---|---|---|---|
+| sim | 20 | −0,22 | **+0,06** | +0,09 | 0,36 |
+| parcial | 13 | −0,24 | −0,12 | +0,02 | 0,41 |
+| não | 91 | −0,34 | **−0,19** | −0,09 | 0,61 |
+
+- **A ordem aparece, o tamanho é pequeno.** Todas as classes têm correlação negativa com o dólar (a
+  bolsa inteira cai quando o dólar sobe); descontado o Ibovespa, os "sim" ficam perto de zero e os
+  "não" negativos.
+- **Dentro dos "sim", dois comportamentos opostos.** Celulose e minério da Vale sobem com o dólar
+  (SUZB3 +0,68, KLBN11 +0,44, VALE3 +0,32, BRAP4 +0,28, GGBR4 +0,22, MBRF3 +0,20). As **produtoras de
+  petróleo e de grãos** vão ao contrário (RECV3 −0,34, TASA4 −0,31, SLCE3 −0,24, CMIN3 −0,21, PRIO3 e
+  BRAV3 −0,17, PETR4 −0,04): quando o petróleo ou o grão sobe, o real tende a se valorizar, e o preço da
+  commodity pesa mais que a moeda da receita.
+- **Os "não" mais negativos** são locação, educação, turismo e incorporação (MOVI3 −0,71, MILS3 −0,61,
+  COGN3 −0,55, ANIM3 −0,54, CVCB3 −0,53, ECOR3 −0,52). Destoam para cima: PCAR3 +0,46, GMAT3 +0,18,
+  USIM5, VIVT3, XPBR31 e CPFE3 (de +0,06 a +0,09). ROXO34 ("parcial") dá +0,51: o recibo é cotado em
+  dólar.
+- **Os dois índices** (dolarizadas e domésticas): correlação semanal de 0,58 na história toda, de
+  0,44 (2004–2007) a **0,91 (2008–2009)**. A diferença entre eles sobe com o dólar em todas as épocas
+  (+0,21 a +0,50) menos 2008–2009 (−0,13), quando tudo caiu junto.
+
+**A previsão do assistente:** acertou a ordem das classes, a mediana dos "não" (−0,19) e a correlação
+entre os índices (0,58). Errou o tamanho dos "sim" (+0,06, previ +0,3 a +0,5), porque não previu que
+petróleo e grãos andam contra o dólar, e errou a direção das épocas: em 2008 a correlação entre os
+índices **subiu** (0,91), em vez de cair.
+
+### 📌 PRÉ-REGISTRO — fase 3, teste: o dólar disparando muda a leitura da v3? (13/12/2026)
+
+**Escrito ANTES de rodar. Escolha do usuário: o caminho de menor custo, com a classificação como
+está** (`receita_dolarizada` da lista pro: 20 "sim", 91 "não" com dados; os 13 "parcial" ficam só na
+descrição).
+
+- **Dados:** `dados_pro.pkl` (124 papéis) e o dólar em reais (`estudos/dolar/brl_20261213.pkl`), no
+  calendário do Ibovespa, lacunas preenchidas com o dia anterior.
+- **A régua da v3, sem mudança:** nove janelas, cortes de 2,5% e 5% do treino de cada divisão,
+  horizontes de 20 e 45 pregões, desfecho "não caiu" contado por dia, menos a taxa-base do papel na
+  divisão; média das nove janelas.
+- **Dólar disparando:** o escore do dólar (a mesma régua: distância à média dividida pelo desvio
+  móvel dela) na mesma janela, **acima do corte de 80% do próprio treino** da divisão.
+- **Estatísticas (duas por corte e horizonte, 8 no total):** S1 = excesso dos "não" na faixa com o
+  dólar disparando **menos** excesso dos "não" na faixa nos outros dias; S2 = o mesmo para os "sim".
+  **Valor-p bilateral** (a direção não foi prevista com segurança): fração das séries sorteadas com
+  afastamento da média do acaso igual ou maior, em valor absoluto. Desconto pelo máximo padronizado
+  absoluto das 8.
+- **Acaso:** 200 séries, sementes 46000 a 46199, **uma moeda por data para os papéis, o Ibovespa e o
+  dólar** (a relação entre a bolsa e o dólar se mantém; some só a memória de direção).
+- **Critério:** passa com valor-p com desconto abaixo de 0,05. **Indício:** valor-p cru abaixo de 0,05
+  com o mesmo sinal em pelo menos quatro das cinco divisões.
+- **Descrição:** o excesso de cada grupo (sim, parcial, não; dólar disparando ou não), dias e
+  episódios.
+
+**PREVISÃO DO ASSISTENTE:** nos domésticos, a faixa com o dólar disparando lê **melhor** que nos
+outros dias (S1 entre +3 e +8 pontos), porque a queda vem do mercado inteiro e tende a voltar, como a
+queda larga da v3.1. Nas dolarizadas, **pior** (S2 entre −3 e −10): cair com o dólar a favor é
+problema da empresa. Nenhum dos 8 passa o desconto; no máximo um indício nos domésticos em 45 pregões.
+
+### 📊 RESULTADO — fase 3, teste do dólar disparando (13/12/2026) — ❌ não passa, sem indício
+
+**Rodado depois do registro acima**, 200 séries (cerca de 13 minutos). Roteiro
+`estudos/dolar/dolar_v3.py`. A divisão de 2006 ficou sem medida: o dólar só tem dados desde dezembro
+de 2003, e o escore dele não tem treino bastante antes de 2006. Valem as quatro divisões seguintes.
+
+| estatística | corte / h | faixa com dólar disparando | nos outros dias | diferença | valor-p | com desconto | divisões (2010 → 2022) |
+|---|---|---|---|---|---|---|---|
+| S1 (não) | 2,5% / 20 | +4,7 | +3,1 | +1,7 | 0,821 | 1,000 | +16,1 −6,6 +1,7 +5,8 |
+| S1 (não) | 2,5% / 45 | +10,7 | +6,1 | +4,6 | 0,498 | 0,920 | +27,8 −0,2 +10,2 −0,6 |
+| S1 (não) | 5% / 20 | +3,8 | +4,3 | −0,5 | 0,900 | 1,000 | +14,8 −5,4 +0,6 +2,2 |
+| S1 (não) | 5% / 45 | +9,7 | +5,3 | +4,4 | 0,473 | 0,896 | +21,6 −1,1 +10,0 +2,3 |
+| S2 (sim) | 2,5% / 20 | +8,8 | +4,8 | +4,0 | 0,736 | 1,000 | +18,1 −1,3 −13,4 +17,5 |
+| S2 (sim) | 2,5% / 45 | +10,9 | +0,0 | +10,9 | 0,259 | 0,647 | +38,9 +3,8 +5,9 +13,3 |
+| S2 (sim) | 5% / 20 | +7,4 | +4,9 | +2,6 | 0,731 | 1,000 | +19,5 −8,5 −6,7 +14,6 |
+| S2 (sim) | 5% / 45 | +8,6 | +0,5 | +8,1 | 0,264 | 0,672 | +33,4 −3,4 +8,2 +9,8 |
+
+**Veredito pelo critério registrado: nenhum passa (o menor valor-p com desconto é 0,647) e não há
+indício (nenhum valor-p cru abaixo de 0,05).** O dólar disparando não muda a leitura da faixa extrema
+de forma que se separe do acaso, nem nos domésticos nem nas dolarizadas.
+
+**Descrição, sem teste:** a maior parte dos dias de faixa extrema coincide com o dólar disparando (nos
+domésticos, cerca de dois terços dos dias); as diferenças grandes vêm da divisão de 2010 (+15 a +39). Os
+"parcial" ficam iguais nos dois estados.
+
+**A previsão do assistente:** acertou que nada passaria e o tamanho nos domésticos em 45 pregões (+4,4
+e +4,6, previ +3 a +8). **Errou a direção nas dolarizadas:** previ pior com o dólar a favor, e elas
+leram melhor (+8,1 e +10,9 em 45 pregões, sem passar no acaso).
+
+### 🗂️ A FILA REORGANIZADA DEPOIS DA v6 (14/12/2026)
+
+**Combinada com o usuário.** O que funcionou até aqui fala do **contexto da queda** (quantos caíram
+junto, se caiu com o grupo ou sozinho, quanto tempo durou); falharam os modelos flexíveis, a razão
+contra o índice e o dólar. A fila de 25/11/2026 e as notas do usuário (`minhas_notas/ideias.md`) ficam
+reorganizadas assim, uma frente por vez:
+
+- **Bloco A, o formato da queda (primeiro):** (1) a duração na faixa, a velocidade da queda e a
+  combinação de médias curtas e longas, num estudo só, "o formato da queda" — a ideia do usuário de
+  ler as médias combinadas, e não somadas, cobre os três; (2) **sair da faixa como gatilho** (ideia 6 da
+  fila), logo depois.
+- **Bloco B, o grupo:** o espelho do "caiu sozinho" (o grupo caiu e o colado não); quem puxa o grupo
+  (o mais colado cai e os pares seguem?); comprado no que caiu com o grupo e vendido no que caiu
+  sozinho (versão nova da ideia 8 da fila e da ideia 3 das notas).
+- **Bloco C, contexto de mercado:** volume na queda (ideia 3 da fila), a média de 200 do Ibovespa
+  como regime (ideia 7), o S&P 500 no fundo (o que sobrou da ideia 2).
+- **Fora por ora:** Thompson Sampling e UCB (ideia 4 das notas) é ferramenta da fase de observação, um
+  radar de qual sinal está acertando, e não teste; regressão logística para o dia seguinte com dezenas
+  de colunas (ideia 5 das notas) repete o que os sete modelos de 01/12 já mostraram; agrupar suportes e
+  resistências (ideia 2 das notas) sai do universo das médias.
+
+### 📌 PRÉ-REGISTRO — o formato da queda: médias curtas contra longas, duração e velocidade (14/12/2026)
+
+**Escrito ANTES de rodar. Aprovado pelo usuário ("Concordo").** Ideia do usuário: as médias **combinadas**
+(uma curta com uma longa) dizem mais que as médias somadas, e casam com a duração e a velocidade da
+queda. O 20+200 do estudo das médias duas a duas foi só exemplo: **não** é escolhido por ter vencido lá.
+Roteiro `estudos/formato/`.
+
+- **Dados:** `estudos/colados/dados_pro.pkl` (lista pro, 124 papéis, baixada em 13/12/2026; o último
+  pregão, 11/12, é o mesmo de hoje).
+- **A régua da v3, sem mudança:** nove janelas, cortes de 2,5% e 5% do treino de cada divisão,
+  horizontes de 20 e 45 pregões, cinco divisões, "não caiu" por dia menos a taxa-base do papel na
+  divisão, média das nove janelas.
+- **O formato (principal), por blocos fixados pela lógica:** **curtas** = média dos escores nas janelas
+  de 5, 10, 20 e 30; **longas** = média nas de 90, 130 e 200 (as de 45 e 60 ficam fora, no meio).
+  Índice de formato D = curtas − longas: D muito negativo é **queda nova** (curtas fundas, longas rasas);
+  D perto de zero ou positivo é **queda velha** (as longas tão fundas quanto as curtas).
+- **A separação:** em cada papel e divisão, a mediana de D **nos dias de faixa do treino**; nos dias de
+  faixa do teste, D abaixo dela é "nova", acima é "velha".
+- **Estatística principal:** excesso dos dias "nova" **menos** excesso dos dias "velha". **4 testes** (2
+  cortes × 2 horizontes), **valor-p bilateral**, desconto pelo máximo padronizado absoluto dos 4.
+- **Secundárias, com valor-p cru e desconto só dentro de cada família:**
+  - **duração:** pregões seguidos na faixa, naquela janela, até o dia; mediana do treino; "curta" menos
+    "longa" (4 testes);
+  - **velocidade:** retorno dos últimos 10 pregões; mediana do treino; "rápida" (queda maior) menos
+    "lenta" (4 testes);
+  - **os seis pares** de 20, 50, 90 e 200 (D do par = escore da curta − escore da longa), com a mesma
+    separação (24 testes, desconto entre os 24).
+  - Descrição: a correlação, nos dias de faixa, entre D, a duração e a velocidade (o formato já carrega
+    as outras duas?).
+- **Acaso:** 200 séries, sementes 47000 a 47199, uma moeda por data para todos os papéis.
+- **Critério:** passa com valor-p com desconto abaixo de 0,05. **Indício:** valor-p cru abaixo de 0,05
+  com o mesmo sinal em pelo menos quatro das cinco divisões.
+
+**PREVISÃO DO ASSISTENTE:** a queda **nova** lê melhor que a velha, de +3 a +8 pontos em 45 pregões, com
+valor-p com desconto entre 0,05 e 0,20 (na fronteira, sem passar). A duração curta lê melhor que a longa
+(+2 a +6) e a queda rápida melhor que a lenta (+2 a +6), sem passar. D, duração e velocidade têm
+correlação de 0,4 a 0,7 entre si nos dias de faixa: o formato carrega boa parte das outras duas. Os
+pares ficam parecidos com os blocos, nenhum passa o desconto entre os 24.
+
+### 📊 RESULTADO — o formato da queda (14/12/2026) — ✅ 1 de 4 passa, na direção CONTRÁRIA à prevista: a queda velha lê melhor
+
+**Rodado depois do registro acima**, 200 séries, em primeiro plano. Planilha
+`src/output/formato_da_queda_resultado.xlsx` (resultados, correlacao, dicionario); roteiros
+`estudos/formato/formato.py` e `le_formato.py`. Excesso = "não caiu" menos a taxa-base, em pontos.
+
+**Principal — o formato (blocos curtas 5–30 contra longas 90–200):**
+
+| corte / h | queda nova | queda velha | nova − velha | acaso | valor-p | com desconto | divisões (2006 → 2022) |
+|---|---|---|---|---|---|---|---|
+| 2,5% / 20 | +3,2 | +6,0 | −2,8 | −2,5 | 0,891 | 1,000 | +6,2 +3,3 −6,7 −7,8 +0,6 |
+| 2,5% / 45 | +4,2 | +11,9 | −7,7 | −3,3 | 0,060 | 0,169 | +7,7 −6,2 −11,0 −13,6 −3,7 |
+| 5% / 20 | +1,9 | +5,6 | −3,7 | −2,2 | 0,423 | 0,726 | +6,2 +0,7 −5,8 −8,7 −1,7 |
+| **5% / 45** | **+2,0** | **+10,1** | **−8,1** | −3,1 | **0,015** | **0,030** | +4,5 −9,7 −9,9 −14,0 −4,4 |
+
+**Veredito pelo critério registrado: um dos quatro passa (5%, 45 pregões, desconto 0,030, quatro de
+cinco divisões com o mesmo sinal)**, e o de 2,5% em 45 pregões fica perto (cru 0,060). **A direção é a
+oposta da prevista:** a **queda velha** (as médias longas tão fundas quanto as curtas) lê melhor que a
+queda nova, e o lado novo quase não tem excesso (+2 a +4). O acaso também pende para o mesmo lado
+(cerca de −3 pontos, efeito mecânico da separação); o real fica cerca de 5 pontos além dele. A
+divisão de 2006 é a única ao contrário.
+
+**Secundárias:**
+- **Duração:** a curta lê **pior** que a longa em todos (−2,7 a −4,5; cru de 0,06 a 0,20; desconto de
+  0,095 a 0,348), com quatro ou cinco divisões no mesmo sinal. Mesma direção do formato, sem passar.
+- **Velocidade:** nada (−1,0 a +1,4; cru de 0,39 a 0,78).
+- **Os seis pares:** todos na direção do formato em 45 pregões (−1,4 a −6,6), nenhum passa o desconto
+  entre os 24 (o menor é 0,393, par 20–90 no corte de 5%). Os blocos ficaram mais fortes que qualquer
+  par.
+- **Correlação de postos nos dias de faixa** (8.596 dias): formato e duração 0,58; formato e velocidade
+  0,48; duração e velocidade 0,19. O formato carrega parte das duas.
+
+**Leitura dos dados, sem síntese de regra:** dentro da faixa extrema da v3, o excesso mora quase todo
+nas quedas antigas; a queda recente e abrupta (as médias curtas muito mais fundas que as longas) fica
+perto da taxa-base. Isso **não** contradiz o "caiu sozinho" (lá os episódios longos caíram), porque
+são populações diferentes: lá, um papel colado caindo sem o grupo; aqui, todos os papéis da faixa.
+
+**A previsão do assistente errou a direção** (previ a queda nova melhor, +3 a +8) e acertou que a
+velocidade não passaria, que os pares não passariam o desconto e a faixa da correlação (0,4 a 0,7:
+deu 0,58 e 0,48).
+
+### 📌 PRÉ-REGISTRO — sair da faixa como gatilho (14/12/2026)
+
+**Escrito ANTES de rodar. Pedido do usuário ("pode seguir com sair da faixa").** Ideia 6 da fila: em
+vez de entrar quando o papel está na faixa extrema, entrar quando ele **sai** dela. Roteiro
+`estudos/formato/saida.py`.
+
+- **Dados e régua:** os mesmos do formato da queda (lista pro, 124 papéis; nove janelas; cortes de
+  2,5% e 5% do treino de cada divisão; horizontes de 20 e 45 pregões; cinco divisões; "não caiu" por
+  dia menos a taxa-base do papel na divisão; média das nove janelas).
+- **Dia de saída:** na janela, o papel estava na faixa no pregão anterior (escore no corte ou abaixo)
+  e hoje fechou acima do corte. **Dias da faixa:** os de hoje da v3 (escore no corte ou abaixo).
+- **Estatística principal:** excesso dos dias de saída **menos** excesso dos dias da faixa. **4 testes**
+  (2 cortes × 2 horizontes), **valor-p bilateral**, desconto pelo máximo padronizado absoluto dos 4.
+- **Secundárias, com valor-p cru e desconto dentro de cada família de 4:**
+  - o excesso dos dias de saída sozinho (a saída bate o acaso?);
+  - a **zona de saída**: os 5 pregões a partir da saída, enquanto o papel não volta à faixa, menos os
+    dias da faixa (mais dias que o dia exato);
+  - **saída depois de uma estadia longa contra curta:** a duração na faixa até a véspera da saída,
+    separada pela mediana dos dias de saída do treino; longa menos curta (casa com o formato da queda).
+- **Acaso:** 200 séries, sementes 48000 a 48199, uma moeda por data para todos os papéis.
+- **Critério:** passa com valor-p com desconto abaixo de 0,05. **Indício:** valor-p cru abaixo de 0,05
+  com o mesmo sinal em pelo menos quatro das cinco divisões.
+
+**PREVISÃO DO ASSISTENTE:** a saída lê parecido com a faixa, de −2 a +4 pontos, sem passar: parte da
+alta já aconteceu no dia da saída, e isso compensa o ganho de não pegar a faca caindo. A saída sozinha
+fica acima da taxa-base (+4 a +9 em 45 pregões). A saída depois de estadia longa lê melhor que depois
+de estadia curta (+3 a +8), na direção do formato da queda, sem passar o desconto.
+
+### 📊 RESULTADO — sair da faixa como gatilho (14/12/2026) — ✅ 2 de 4 passam: esperar a saída lê PIOR
+
+**Rodado depois do registro acima**, 200 séries, em primeiro plano. Roteiro `estudos/formato/saida.py`.
+Excesso = "não caiu" menos a taxa-base, em pontos; dias são a mediana das nove janelas.
+
+| corte / h | na faixa | no dia da saída | saída − faixa | valor-p | com desconto | divisões (2006 → 2022) |
+|---|---|---|---|---|---|---|
+| 2,5% / 20 | +4,2 | +1,4 | −2,8 | 0,085 | 0,134 | −6,4 −2,0 −1,6 −6,8 −0,6 |
+| 2,5% / 45 | +7,8 | +4,6 | −3,2 | 0,085 | 0,184 | −3,9 −4,5 −5,4 −4,0 −0,9 |
+| **5% / 20** | +3,9 | +0,4 | **−3,5** | **0,015** | **0,035** | −4,5 −3,8 −3,6 −5,7 −2,3 |
+| **5% / 45** | +6,5 | +2,5 | **−4,1** | **0,020** | **0,035** | −1,4 −3,6 −5,7 −5,8 −3,1 |
+
+**Veredito pelo critério registrado: dois dos quatro passam (corte de 5%, 20 e 45 pregões, desconto
+0,035), os dois com as cinco divisões negativas.** No corte de 2,5% a direção é a mesma, sem passar.
+**Esperar o papel sair da faixa lê pior do que entrar com ele dentro dela.** A saída é cerca de 1 em
+cada 5 dias de faixa (1.646 contra 7.554 no corte de 2,5%).
+
+**Secundárias:**
+- **A saída sozinha** fica perto da taxa-base (+0,4 a +4,6; valor-p cru de 0,17 a 0,94): não bate o acaso.
+- **A zona de saída** (5 pregões a partir da saída) repete o dia exato (−3,0 a −4,1; cru 0,025 e 0,030
+  no corte de 5%, desconto 0,055; indício pelo critério).
+- **Saída depois de estadia longa contra curta:** +0,4 a +4,1, sem passar (o melhor, 2,5% em 45
+  pregões, cru 0,075). Na direção do formato da queda.
+
+**Leitura dos dados, sem síntese de regra:** junto com o formato da queda, o excesso da v3 aparece
+enquanto o papel está no fundo, sobretudo quando a queda é antiga; quando ele sai, a vantagem já ficou
+para trás e o que sobra fica perto de um dia qualquer.
+
+**A previsão do assistente:** errou que nada passaria (previ −2 a +4, sem passar; deu −2,8 a −4,1, com
+dois passando). Acertou a saída sozinha acima da taxa-base no corte de 2,5% em 45 pregões (+4,6), errou
+no de 5% (+2,5, previ +4 a +9). Acertou a direção da estadia longa e que ela não passaria.
+
+**PRODUÇÃO — v3.3, queda velha ou nova (14/12/2026).** Desenho aprovado pelo usuário num modelo. Na
+v3, cada linha ganhou a marca **queda velha** (verde) ou **queda nova** (cinza), que abre o verbete
+dela no "Como ler"; a coluna **ajustada (muito tempo na faixa)** (a frequência do papel mais o
+deslocamento do lado: cerca de +4 pontos na velha e −4 na nova), ao lado da ajustada pela amplitude,
+que passou a se chamar **ajustada (amplitude)** (as duas não se somam); e o **ranking**: queda velha
+antes da nova, depois mais médias no extremo, empate pelo código, "caiu sozinho" no fim — de
+propósito, **não** pela frequência, que vem de poucos episódios. A página da faixa extrema ficou mais
+larga (1.280 pixels) para a tabela caber. O que a tela lê vem de `estudos/formato/exporta_v33.py`:
+`estudo/formato_medianas.csv` (a mediana do formato nos dias de faixa de cada papel, por corte) e
+`estudo/formato_deslocamentos.csv`. Sem página própria: é uma leitura da v3, como a v3.1.
 
 ### 🎯 LINHA DA PROTEÇÃO (achados N a R, 30/08/2026) — leia antes de retomar
 
