@@ -2478,6 +2478,13 @@ propósito, **não** pela frequência, que vem de poucos episódios. A página d
 larga (1.280 pixels) para a tabela caber. O que a tela lê vem de `estudos/formato/exporta_v33.py`:
 `estudo/formato_medianas.csv` (a mediana do formato nos dias de faixa de cada papel, por corte) e
 `estudo/formato_deslocamentos.csv`. Sem página própria: é uma leitura da v3, como a v3.1.
+- **15/12/2026, explicação refeita a pedido do usuário.** A KLBN11 saiu "queda nova" com as nove médias
+  no fundo, e o verbete dizia, errado, que na queda nova "as longas ainda não" estão no fundo. A regra
+  é **relativa ao próprio papel**: queda nova quer dizer que as curtas estão mais fundas que as longas
+  além do normal dele (KLBN11: 0,56 abaixo, contra 0,18 típico). Os verbetes foram reescritos e o
+  "Como ler" ganhou o quadro **"o formato de hoje"**, com curtas, longas, diferença de hoje e
+  diferença típica de cada destaque (`formato_detalhe`, `_formato_hoje_html`). Numa queda velha, as
+  curtas muitas vezes já estão mais rasas que as longas (o papel repicou dentro de uma queda de meses).
 
 ### 🎯 LINHA DA PROTEÇÃO (achados N a R, 30/08/2026) — leia antes de retomar
 
